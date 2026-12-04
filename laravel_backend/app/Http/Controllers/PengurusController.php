@@ -11,10 +11,13 @@ use App\Models\KategoriSampah;
 use App\Models\Pengumuman;
 use App\Models\MutasiSaldo;
 use App\Models\PengaturanPencairan;
+use App\Models\VerifikasiLaporan;
+use App\Services\SimpleXlsxExport;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
+use Laravel\Sanctum\PersonalAccessToken;
 
 class PengurusController extends Controller
 {
@@ -688,58 +691,372 @@ class PengurusController extends Controller
      * Laporan rekapitulasi data bulanan untuk pengurus posko.
      * GET /api/pengurus/laporan
      */
+    /**
+     * Laporan rekapitulasi bulanan pengurus (US-09).
+     * GET /api/pengurus/laporan?bulan=&tahun=
+     */
     public function laporanRekap(Request $request)
     {
         $bulan = (int) $request->get('bulan', Carbon::now()->month);
         $tahun = (int) $request->get('tahun', Carbon::now()->year);
 
+        return response()->json([
+            'success' => true,
+            'data' => $this->buildLaporanData($bulan, $tahun),
+        ]);
+    }
+
+    /**
+     * Pengurus mengirim atau mengedit/revisi laporan bulanan ke DLH (US-09).
+     * POST /api/pengurus/laporan/kirim
+     */
+    public function kirimLaporan(Request $request)
+    {
+        $user = $request->user();
+        if (!$user || $user->role !== 'pengurus') {
+            return response()->json([
+                'success' => false,
+                'message' => 'Hanya pengurus yang dapat mengirim laporan ke DLH.',
+            ], 403);
+        }
+
+        $validator = Validator::make($request->all(), [
+            'bulan' => 'required|integer|between:1,12',
+            'tahun' => 'required|integer|min:2020',
+            'total_volume_kg' => 'nullable|numeric|min:0',
+            'total_insentif_rp' => 'nullable|numeric|min:0',
+            'catatan' => 'nullable|string|max:500',
+        ]);
+
+        if ($validator->fails()) {
+            return response()->json([
+                'success' => false,
+                'message' => $validator->errors()->first(),
+            ], 422);
+        }
+
+        $bulan = (int) $request->bulan;
+        $tahun = (int) $request->tahun;
+
+        $existing = VerifikasiLaporan::where('bulan', $bulan)->where('tahun', $tahun)->first();
+        if ($existing && $existing->status === 'diverifikasi') {
+            return response()->json([
+                'success' => false,
+                'message' => 'Laporan periode ini sudah diverifikasi DLH dan tidak dapat diubah lagi.',
+            ], 422);
+        }
+
+        $sistemBerat = round((float) Setoran::whereMonth('tanggal', $bulan)->whereYear('tanggal', $tahun)->sum('total_berat_kg'), 2);
+        $sistemNilai = round((float) Setoran::whereMonth('tanggal', $bulan)->whereYear('tanggal', $tahun)->sum('total_nilai_rp'), 2);
+
+        $volumeDilaporkan = $request->filled('total_volume_kg') ? round((float) $request->total_volume_kg, 2) : $sistemBerat;
+        $nilaiDilaporkan = $request->filled('total_insentif_rp') ? round((float) $request->total_insentif_rp, 2) : $sistemNilai;
+
+        VerifikasiLaporan::updateOrCreate(
+            ['bulan' => $bulan, 'tahun' => $tahun],
+            [
+                'status' => 'menunggu',
+                'total_volume_kg' => $volumeDilaporkan,
+                'total_insentif_rp' => $nilaiDilaporkan,
+                'catatan' => $request->filled('catatan')
+                    ? trim((string) $request->catatan)
+                    : 'Laporan diajukan oleh pengurus posko untuk pemeriksaan DLH.',
+                'tanggal_verifikasi' => null,
+            ]
+        );
+
+        $periodeLabel = Carbon::createFromDate($tahun, $bulan, 1)->translatedFormat('F Y');
+
+        return response()->json([
+            'success' => true,
+            'message' => $existing && $existing->status === 'ditolak'
+                ? "Revisi laporan {$periodeLabel} berhasil dikirim ulang ke DLH."
+                : "Laporan {$periodeLabel} berhasil dikirim ke DLH.",
+            'data' => $this->buildLaporanData($bulan, $tahun),
+        ]);
+    }
+
+    /**
+     * Ekspor Laporan Bulanan Pengurus ke Excel (.xlsx) asli.
+     * GET /api/pengurus/download/excel?bulan=&tahun=&token=
+     */
+    public function exportLaporanExcel(Request $request)
+    {
+        $user = $this->resolveExportUser($request);
+        if (!$user || $user->role !== 'pengurus') {
+            return response()->json(['success' => false, 'message' => 'Akses ditolak. Khusus pengurus.'], 403);
+        }
+
+        $bulan = (int) $request->get('bulan', Carbon::now()->month);
+        $tahun = (int) $request->get('tahun', Carbon::now()->year);
+        $data = $this->buildLaporanData($bulan, $tahun);
+
+        $jabatan = (string) ($user->pengurus?->jabatan ?? 'Ketua Posko BSU');
+        $xlsxPath = SimpleXlsxExport::generatePengurusReport($data, $user->nama_lengkap, $jabatan);
+        $filename = 'laporan-bsu-ecoplamo-' . $tahun . '-' . str_pad((string) $bulan, 2, '0', STR_PAD_LEFT) . '.xlsx';
+
+        return response()->download($xlsxPath, $filename, [
+            'Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+            'Cache-Control' => 'no-store, no-cache',
+        ])->deleteFileAfterSend(true);
+    }
+
+    /**
+     * Ekspor Laporan Rekapitulasi Bulanan Pengurus dalam format PDF siap cetak A4.
+     * GET /api/pengurus/download/pdf?bulan=&tahun=&token=
+     */
+    public function exportLaporanPdf(Request $request)
+    {
+        $user = $this->resolveExportUser($request);
+        if (!$user || $user->role !== 'pengurus') {
+            return response('Akses ditolak. Khusus pengurus.', 403);
+        }
+
+        $bulan = (int) $request->get('bulan', Carbon::now()->month);
+        $tahun = (int) $request->get('tahun', Carbon::now()->year);
+        $data = $this->buildLaporanData($bulan, $tahun);
+
+        $ringkasan = $data['ringkasan'];
+        $periodeLabel = htmlspecialchars((string) $data['periode']['nama_bulan']);
+        $namaPengurus = htmlspecialchars($user->nama_lengkap);
+        $jabatan = htmlspecialchars((string) ($user->pengurus?->jabatan ?? 'Ketua Posko BSU'));
+        $statusVer = htmlspecialchars((string) $data['status_verifikasi_dlh']['label']);
+        $tanggalCetak = Carbon::now()->translatedFormat('d F Y');
+
+        $totalKg = number_format((float) $ringkasan['total_berat_kg'], 2, ',', '.');
+        $totalNilai = number_format((float) $ringkasan['total_nilai_rp'], 0, ',', '.');
+        $totalCair = number_format((float) $ringkasan['total_pencairan_rp'], 0, ',', '.');
+
+        $rows = '';
+        foreach ($data['rincian_kategori'] as $idx => $kat) {
+            $no = $idx + 1;
+            $nama = htmlspecialchars((string) $kat['nama_kategori']);
+            $itemCount = (int) $kat['jumlah_item'];
+            $trx = (int) $kat['jumlah_transaksi'];
+            $berat = number_format((float) $kat['total_berat_kg'], 2, ',', '.');
+            $nilai = number_format((float) $kat['total_nilai_rp'], 0, ',', '.');
+            $persen = (int) $kat['persentase'];
+            $rows .= "<tr>
+                <td class='tc'>{$no}</td>
+                <td><strong>{$nama}</strong></td>
+                <td class='tr'>{$itemCount} item</td>
+                <td class='tr'>{$trx}x</td>
+                <td class='tr'>{$berat} Kg ({$persen}%)</td>
+                <td class='tr'>Rp {$nilai}</td>
+            </tr>";
+        }
+        if ($rows === '') {
+            $rows = "<tr><td colspan='6' class='tc'>Belum ada transaksi setoran pada periode ini.</td></tr>";
+        }
+
+        $html = <<<HTML
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<title>Laporan Rekapitulasi BSU - {$periodeLabel}</title>
+<style>
+  @page { size: A4 portrait; margin: 18mm; }
+  * { box-sizing: border-box; }
+  body { font-family: 'Plus Jakarta Sans', 'Segoe UI', Arial, sans-serif; color: #111827; font-size: 11pt; line-height: 1.5; margin: 0; padding: 24px; background: #F9FAFB; }
+  .toolbar { max-width: 780px; margin: 0 auto 14px auto; display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+  .btn-print { background: #005E3F; color: #FFFFFF; border: none; padding: 10px 18px; border-radius: 10px; font-weight: 600; font-size: 13px; cursor: pointer; }
+  .sheet { max-width: 780px; margin: 0 auto; background: #FFFFFF; padding: 32px; border: 1px solid #E5E7EB; border-radius: 12px; }
+  .kop { border-bottom: 3px double #005E3F; padding-bottom: 12px; margin-bottom: 18px; display: flex; justify-content: space-between; align-items: flex-end; }
+  .kop h1 { font-size: 15pt; margin: 0 0 2px 0; color: #005E3F; }
+  .kop p { margin: 0; font-size: 9.5pt; color: #414B45; }
+  .badge { display: inline-block; padding: 4px 10px; border-radius: 6px; font-size: 9pt; font-weight: 700; background: #E8F7F1; color: #005E3F; border: 1px solid #005E3F; }
+  .title { text-align: center; margin: 16px 0; }
+  .title h2 { font-size: 13pt; margin: 0; text-decoration: underline; }
+  .title p { margin: 4px 0 0 0; font-size: 10pt; color: #414B45; }
+  .summary-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 14px 0 18px 0; }
+  .sum-box { border: 1px solid #E5E7EB; border-radius: 8px; padding: 10px 12px; background: #F6FAF7; }
+  .sum-lbl { font-size: 8.5pt; color: #414B45; }
+  .sum-val { font-size: 12pt; font-weight: 700; color: #111827; margin-top: 2px; font-variant-numeric: tabular-nums; }
+  table { width: 100%; border-collapse: collapse; margin: 12px 0 18px 0; font-size: 10pt; }
+  th, td { border: 1px solid #D1D5DB; padding: 7px 9px; }
+  th { background: #F6FAF7; color: #111827; font-weight: 700; text-align: left; }
+  .tc { text-align: center; }
+  .tr { text-align: right; font-variant-numeric: tabular-nums; }
+  .total-row td { background: #E8F7F1; font-weight: 700; color: #005E3F; }
+  .sign-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 36px; margin-top: 28px; text-align: center; }
+  .sign-space { height: 68px; }
+  .sign-name { font-weight: 700; text-decoration: underline; }
+  .sign-sub { font-size: 9pt; color: #414B45; }
+  @media print {
+    body { background: #FFFFFF; padding: 0; }
+    .sheet { border: none; border-radius: 0; padding: 0; max-width: 100%; }
+    .toolbar { display: none; }
+  }
+</style>
+</head>
+<body>
+  <div class="toolbar">
+    <span style="font-size:13px;color:#414B45;">Pratinjau Laporan Bulanan BSU — pilih <strong>Save as PDF</strong> pada dialog cetak.</span>
+    <button class="btn-print" onclick="window.print()">Cetak / Simpan PDF</button>
+  </div>
+  <div class="sheet">
+    <div class="kop">
+      <div>
+        <h1>BANK SAMPAH UNIT (BSU) · ECO PLAMO</h1>
+        <p>Laporan Rekapitulasi Setoran &amp; Penyerahan Sampah ke DLH</p>
+      </div>
+      <span class="badge">{$statusVer}</span>
+    </div>
+    <div class="title">
+      <h2>REKAPITULASI BULANAN TABUNGAN SAMPAH</h2>
+      <p>Periode: <strong>{$periodeLabel}</strong> · Tanggal Cetak: {$tanggalCetak}</p>
+    </div>
+    <div class="summary-grid">
+      <div class="sum-box">
+        <div class="sum-lbl">Total Berat Sampah</div>
+        <div class="sum-val">{$totalKg} Kg</div>
+      </div>
+      <div class="sum-box">
+        <div class="sum-lbl">Total Nilai Konversi (1:1)</div>
+        <div class="sum-val">Rp {$totalNilai}</div>
+      </div>
+      <div class="sum-box">
+        <div class="sum-lbl">Total Klaim Cair Warga</div>
+        <div class="sum-val">Rp {$totalCair}</div>
+      </div>
+    </div>
+    <table>
+      <thead>
+        <tr>
+          <th class="tc" style="width:40px;">No</th>
+          <th>Kategori Sampah</th>
+          <th class="tr">Jenis Item</th>
+          <th class="tr">Setoran</th>
+          <th class="tr">Berat (Kg)</th>
+          <th class="tr">Nilai Konversi (Rp)</th>
+        </tr>
+      </thead>
+      <tbody>
+        {$rows}
+        <tr class="total-row">
+          <td colspan="4" class="tr">TOTAL PERIODE INI</td>
+          <td class="tr">{$totalKg} Kg</td>
+          <td class="tr">Rp {$totalNilai}</td>
+        </tr>
+      </tbody>
+    </table>
+    <div class="sign-grid">
+      <div>
+        <p>Disusun oleh,<br>{$jabatan}</p>
+        <div class="sign-space"></div>
+        <div class="sign-name">{$namaPengurus}</div>
+        <div class="sign-sub">Pengurus BSU Eco Plamo</div>
+      </div>
+      <div>
+        <p>Diterima oleh,<br>Petugas Dinas Lingkungan Hidup (DLH)</p>
+        <div class="sign-space"></div>
+        <div class="sign-name">________________________</div>
+        <div class="sign-sub">NIP. ____________________</div>
+      </div>
+    </div>
+  </div>
+</body>
+</html>
+HTML;
+
+        return response($html, 200, ['Content-Type' => 'text/html; charset=UTF-8']);
+    }
+
+    private function buildLaporanData(int $bulan, int $tahun): array
+    {
         $totalSetoran = Setoran::whereMonth('tanggal', $bulan)
             ->whereYear('tanggal', $tahun)
             ->count();
 
-        $totalKg = (float) Setoran::whereMonth('tanggal', $bulan)
+        $totalKg = round((float) Setoran::whereMonth('tanggal', $bulan)
             ->whereYear('tanggal', $tahun)
-            ->sum('total_berat_kg');
+            ->sum('total_berat_kg'), 2);
 
-        $totalNilaiRp = (float) Setoran::whereMonth('tanggal', $bulan)
+        $totalNilaiRp = round((float) Setoran::whereMonth('tanggal', $bulan)
             ->whereYear('tanggal', $tahun)
-            ->sum('total_nilai_rp');
+            ->sum('total_nilai_rp'), 2);
 
-        $totalPencairan = (float) Pencairan::whereMonth('tanggal_pengajuan', $bulan)
-            ->whereYear('tanggal_pengajuan', $tahun)
+        $totalPencairan = round((float) Pencairan::whereMonth('tanggal_validasi', $bulan)
+            ->whereYear('tanggal_validasi', $tahun)
             ->where('status', 'disetujui')
-            ->sum('nominal_pencairan');
+            ->sum('nominal_pencairan'), 2);
 
-        // Rincian per kategori
         $rincianKategori = DB::table('detail_setoran')
             ->join('setoran', 'detail_setoran.id_setoran', '=', 'setoran.id_setoran')
             ->join('kategori_sampah', 'detail_setoran.id_kategori', '=', 'kategori_sampah.id_kategori')
             ->whereMonth('setoran.tanggal', $bulan)
             ->whereYear('setoran.tanggal', $tahun)
-            ->groupBy('kategori_sampah.id_kategori', 'kategori_sampah.nama_kategori')
             ->select(
-                'kategori_sampah.nama_kategori',
-                DB::raw('SUM(detail_setoran.berat_kg) as total_berat'),
-                DB::raw('SUM(detail_setoran.subtotal_rp) as total_subtotal')
+                DB::raw("COALESCE(NULLIF(TRIM(kategori_sampah.jenis), ''), 'Lainnya') as kategori_utama"),
+                DB::raw('COUNT(DISTINCT detail_setoran.id_setoran) as jumlah_transaksi'),
+                DB::raw('COUNT(DISTINCT kategori_sampah.id_kategori) as jumlah_item'),
+                DB::raw('SUM(detail_setoran.berat_kg) as total_berat_kg'),
+                DB::raw('SUM(detail_setoran.subtotal_rp) as total_nilai_rp')
             )
-            ->get();
+            ->groupBy('kategori_utama')
+            ->orderByDesc('total_berat_kg')
+            ->get()
+            ->map(function ($row) use ($totalKg) {
+                $berat = round((float) $row->total_berat_kg, 2);
+                return [
+                    'kode' => strtoupper(substr((string) $row->kategori_utama, 0, 3)),
+                    'nama_kategori' => $row->kategori_utama,
+                    'jumlah_item' => (int) $row->jumlah_item,
+                    'jumlah_transaksi' => (int) $row->jumlah_transaksi,
+                    'total_berat_kg' => $berat,
+                    'total_nilai_rp' => round((float) $row->total_nilai_rp, 2),
+                    'persentase' => $totalKg > 0 ? (int) round(($berat / $totalKg) * 100) : 0,
+                ];
+            })
+            ->values()
+            ->all();
 
-        return response()->json([
-            'success' => true,
-            'data' => [
-                'periode' => [
-                    'bulan' => $bulan,
-                    'tahun' => $tahun,
-                    'nama_bulan' => Carbon::createFromDate($tahun, $bulan, 1)->translatedFormat('F Y'),
-                ],
-                'ringkasan' => [
-                    'total_transaksi' => $totalSetoran,
-                    'total_berat_kg' => $totalKg,
-                    'total_nilai_rp' => $totalNilaiRp,
-                    'total_pencairan_rp' => $totalPencairan,
-                ],
-                'rincian_kategori' => $rincianKategori,
+        $verifikasi = VerifikasiLaporan::where('bulan', $bulan)->where('tahun', $tahun)->first();
+        $statusVer = $verifikasi ? $verifikasi->status : 'belum_dikirim';
+        $statusLabel = match ($statusVer) {
+            'diverifikasi' => 'Terverifikasi DLH',
+            'ditolak' => 'Perlu Revisi DLH',
+            'menunggu' => 'Menunggu Pemeriksaan DLH',
+            default => 'Belum Dikirim ke DLH',
+        };
+
+        return [
+            'periode' => [
+                'bulan' => $bulan,
+                'tahun' => $tahun,
+                'nama_bulan' => Carbon::createFromDate($tahun, $bulan, 1)->translatedFormat('F Y'),
             ],
-        ]);
+            'ringkasan' => [
+                'total_transaksi' => $totalSetoran,
+                'total_berat_kg' => $totalKg,
+                'total_nilai_rp' => $totalNilaiRp,
+                'total_pencairan_rp' => $totalPencairan,
+            ],
+            'rincian_kategori' => $rincianKategori,
+            'status_verifikasi_dlh' => [
+                'status' => $statusVer,
+                'label' => $statusLabel,
+                'can_edit' => $statusVer !== 'diverifikasi',
+                'total_volume_dilaporkan' => $verifikasi ? (float) $verifikasi->total_volume_kg : $totalKg,
+                'total_nilai_dilaporkan' => $verifikasi ? (float) $verifikasi->total_insentif_rp : $totalNilaiRp,
+                'catatan' => $verifikasi?->catatan,
+                'tanggal_verifikasi' => $verifikasi?->tanggal_verifikasi
+                    ? Carbon::parse($verifikasi->tanggal_verifikasi)->translatedFormat('d M Y, H:i')
+                    : null,
+            ],
+        ];
+    }
+
+    private function resolveExportUser(Request $request)
+    {
+        if ($request->user()) {
+            return $request->user();
+        }
+        $plainToken = $request->query('token');
+        if (!$plainToken) {
+            return null;
+        }
+        return PersonalAccessToken::findToken($plainToken)?->tokenable;
     }
 }
