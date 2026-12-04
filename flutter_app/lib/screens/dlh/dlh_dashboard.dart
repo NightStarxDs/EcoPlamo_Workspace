@@ -7,20 +7,36 @@ import '../../theme/app_typography.dart';
 import '../../widgets/eco_bottom_nav.dart';
 import '../../widgets/eco_responsive_body.dart';
 
-Color _onGreen([double alpha = 0.85]) => Colors.white.withValues(alpha: alpha);
+String _rupiah(num v) =>
+    'Rp ${v.round().toString().replaceAllMapped(RegExp(r'\B(?=(\d{3})+(?!\d))'), (_) => '.')}';
 
-BoxDecoration _cardDecoration() => BoxDecoration(
-  color: AppColors.cardBg,
-  borderRadius: BorderRadius.circular(16),
-  border: Border.all(color: AppColors.borderLight),
-  boxShadow: [
-    BoxShadow(
-      color: Colors.black.withValues(alpha: 0.03),
-      blurRadius: 10,
-      offset: const Offset(0, 3),
-    ),
-  ],
-);
+String _kg(num v) {
+  final d = v.toDouble();
+  return d == d.roundToDouble()
+      ? '${d.toInt()} Kg'
+      : '${d.toStringAsFixed(1)} Kg';
+}
+
+const List<String> _namaBulan = [
+  'Januari',
+  'Februari',
+  'Maret',
+  'April',
+  'Mei',
+  'Juni',
+  'Juli',
+  'Agustus',
+  'September',
+  'Oktober',
+  'November',
+  'Desember',
+];
+
+BoxDecoration _flatCardDecoration() => BoxDecoration(
+      color: AppColors.cardBg,
+      borderRadius: BorderRadius.circular(AppRadius.card),
+      border: Border.all(color: AppColors.line),
+    );
 
 class DlhDashboard extends StatefulWidget {
   const DlhDashboard({super.key});
@@ -33,8 +49,13 @@ class _DlhDashboardState extends State<DlhDashboard>
     with TickerProviderStateMixin {
   final AuthService _authService = AuthService();
   Map<String, dynamic>? _currentUser;
-  bool _isLoadingUser = true;
+  bool _isLoading = true;
+  bool _isSubmitting = false;
   int _currentNavIndex = 0;
+
+  late int _selectedBulan;
+  late int _selectedTahun;
+  bool _semuaPeriode = false;
 
   late final AnimationController _entranceController;
   late final Animation<double> _bodyFade;
@@ -44,60 +65,198 @@ class _DlhDashboardState extends State<DlhDashboard>
     'total_rt_rw': 0,
     'total_warga': 0,
     'total_sampah_kg': 0,
+    'total_nilai_rp': 0,
+    'total_dicairkan_rp': 0,
     'co2_reduced_kg': 0,
   };
-  List<Map<String, dynamic>> _monitoring = [];
-  Map<String, dynamic> _dataTerkini = {'laporan': 0, 'warga': 0, 'kategori': 0};
+  Map<String, dynamic> _verifikasiPeriode = {'status': 'menunggu'};
+  List<Map<String, dynamic>> _rincianKategori = [];
+  List<Map<String, dynamic>> _riwayatVerifikasi = [];
+  String _periodeLabel = '-';
 
-  String get _displayName => _isLoadingUser
+  String get _displayName => _isLoading
       ? 'Memuat...'
       : (_currentUser?['nama_lengkap'] ?? 'Pegawai DLH');
 
   @override
   void initState() {
     super.initState();
+    final now = DateTime.now();
+    _selectedBulan = now.month;
+    _selectedTahun = now.year;
     _initAnimations();
-    _loadUserData();
+    _loadData();
   }
 
   void _initAnimations() {
     _entranceController = AnimationController(
-      duration: const Duration(milliseconds: 900),
+      duration: const Duration(milliseconds: 500),
       vsync: this,
     );
     _bodyFade = CurvedAnimation(
       parent: _entranceController,
-      curve: const Interval(0.05, 0.75, curve: Curves.easeOut),
+      curve: Curves.easeOut,
     );
-    _bodySlide = Tween<Offset>(begin: const Offset(0, 0.04), end: Offset.zero)
-        .animate(
-          CurvedAnimation(
-            parent: _entranceController,
-            curve: const Interval(0.05, 0.75, curve: Curves.easeOutCubic),
-          ),
-        );
+    _bodySlide = Tween<Offset>(
+      begin: const Offset(0, 0.03),
+      end: Offset.zero,
+    ).animate(
+      CurvedAnimation(
+        parent: _entranceController,
+        curve: const Cubic(0.16, 1, 0.3, 1),
+      ),
+    );
     _entranceController.forward();
   }
 
-  Future<void> _loadUserData() async {
-    final user = await _authService.getCurrentUser();
-    final dash = await _authService.getDlhDashboard();
+  Future<void> _loadData() async {
+    setState(() => _isLoading = true);
+    final results = await Future.wait([
+      _authService.getCurrentUser(),
+      _authService.getDlhDashboard(
+        bulan: _selectedBulan,
+        tahun: _selectedTahun,
+        semuaPeriode: _semuaPeriode,
+      ),
+      _authService.getDlhVerifikasiList(),
+    ]);
+
     if (!mounted) return;
+    final user = results[0] as Map<String, dynamic>?;
+    final dash = results[1] as Map<String, dynamic>?;
+    final riwayat = results[2] as List<Map<String, dynamic>>;
+
     setState(() {
       _currentUser = user;
       if (dash != null) {
+        _periodeLabel = dash['periode']?['label']?.toString() ?? '-';
         if (dash['overview'] != null) {
           _overview = Map<String, dynamic>.from(dash['overview']);
         }
-        if (dash['monitoring'] != null) {
-          _monitoring = List<Map<String, dynamic>>.from(dash['monitoring']);
+        if (dash['verifikasi_periode'] != null) {
+          _verifikasiPeriode =
+              Map<String, dynamic>.from(dash['verifikasi_periode']);
         }
-        if (dash['data_terkini'] != null) {
-          _dataTerkini = Map<String, dynamic>.from(dash['data_terkini']);
+        if (dash['rincian_kategori'] is List) {
+          _rincianKategori = (dash['rincian_kategori'] as List)
+              .map((e) => Map<String, dynamic>.from(e))
+              .toList();
         }
       }
-      _isLoadingUser = false;
+      _riwayatVerifikasi = riwayat;
+      _isLoading = false;
     });
+  }
+
+  Future<void> _handleVerifikasi({int? bulan, int? tahun}) async {
+    final targetBulan = bulan ?? _selectedBulan;
+    final targetTahun = tahun ?? _selectedTahun;
+    final catatanCtrl = TextEditingController();
+    final label = '${_namaBulan[targetBulan - 1]} $targetTahun';
+
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: AppColors.surface,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        title: Text('Verifikasi Laporan $label', style: AppTypography.h3()),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              'Tandai bahwa sampah fisik telah diterima DLH dan dana tunai telah diserahkan kepada pengurus.',
+              style: AppTypography.bodyMedium(),
+            ),
+            const SizedBox(height: 12),
+            TextField(
+              controller: catatanCtrl,
+              maxLines: 3,
+              decoration: InputDecoration(
+                labelText: 'Catatan pemeriksaan (opsional)',
+                hintText: 'Contoh: Timbangan sesuai rekapitulasi sistem.',
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(AppRadius.input),
+                ),
+              ),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: Text(
+              'Batal',
+              style: AppTypography.button(color: AppColors.textSecondary),
+            ),
+          ),
+          ElevatedButton(
+            style: ElevatedButton.styleFrom(
+              backgroundColor: AppColors.primary,
+              foregroundColor: Colors.white,
+              minimumSize: const Size(140, 48),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(AppRadius.input),
+              ),
+            ),
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text('Sahkan Laporan'),
+          ),
+        ],
+      ),
+    );
+
+    if (confirmed != true || !mounted) return;
+    setState(() => _isSubmitting = true);
+    final res = await _authService.simpanDlhVerifikasi(
+      bulan: targetBulan,
+      tahun: targetTahun,
+      status: 'diverifikasi',
+      catatan: catatanCtrl.text,
+    );
+    catatanCtrl.dispose();
+    if (!mounted) return;
+    setState(() => _isSubmitting = false);
+
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(res['message']?.toString() ?? 'Verifikasi diproses.'),
+        backgroundColor:
+            res['success'] == true ? AppColors.primary : AppColors.error,
+      ),
+    );
+    if (res['success'] == true) {
+      await _loadData();
+    }
+  }
+
+  Future<void> _exportFile(String type, {int? bulan, int? tahun}) async {
+    final url = await _authService.getDlhExportUrl(
+      type,
+      bulan: bulan ?? _selectedBulan,
+      tahun: tahun ?? _selectedTahun,
+      semuaPeriode: bulan == null && _semuaPeriode,
+    );
+    if (!mounted) return;
+    if (url == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Sesi login tidak ditemukan. Silakan login ulang.'),
+          backgroundColor: AppColors.error,
+        ),
+      );
+      return;
+    }
+    final uri = Uri.parse(url);
+    final launched = await launchUrl(uri, mode: LaunchMode.externalApplication);
+    if (!launched && mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Tidak dapat membuka tautan ekspor.'),
+          backgroundColor: AppColors.error,
+        ),
+      );
+    }
   }
 
   Future<void> _handleLogout() async {
@@ -106,24 +265,7 @@ class _DlhDashboardState extends State<DlhDashboard>
       builder: (ctx) => AlertDialog(
         backgroundColor: AppColors.surface,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-        title: Row(
-          children: [
-            Container(
-              padding: const EdgeInsets.all(8),
-              decoration: BoxDecoration(
-                color: AppColors.error.withValues(alpha: 0.1),
-                borderRadius: BorderRadius.circular(8),
-              ),
-              child: const Icon(
-                Icons.logout_rounded,
-                color: AppColors.error,
-                size: 20,
-              ),
-            ),
-            const SizedBox(width: 12),
-            Text('Keluar Akun', style: AppTypography.h3()),
-          ],
-        ),
+        title: Text('Keluar Akun', style: AppTypography.h3()),
         content: Text(
           'Apakah Anda yakin ingin keluar dari akun Eco Plamo?',
           style: AppTypography.bodyMedium(),
@@ -139,7 +281,8 @@ class _DlhDashboardState extends State<DlhDashboard>
           ElevatedButton(
             style: ElevatedButton.styleFrom(
               backgroundColor: AppColors.error,
-              minimumSize: const Size(96, 44),
+              foregroundColor: Colors.white,
+              minimumSize: const Size(96, 48),
             ),
             onPressed: () => Navigator.pop(ctx, true),
             child: const Text('Keluar'),
@@ -165,58 +308,64 @@ class _DlhDashboardState extends State<DlhDashboard>
     void onNavTap(int index) {
       HapticFeedback.selectionClick();
       setState(() => _currentNavIndex = index);
+      if (index == 4) {
+        Navigator.pushNamed(context, '/profile');
+      } else if (index == 3) {
+        Navigator.pushNamed(context, '/info');
+      } else if (index == 1) {
+        Navigator.pushNamed(context, '/katalog');
+      }
     }
 
-    return AnnotatedRegion<SystemUiOverlayStyle>(
-      value: const SystemUiOverlayStyle(
-        statusBarColor: Colors.transparent,
-        statusBarIconBrightness: Brightness.dark,
-      ),
-      child: Scaffold(
-        backgroundColor: AppColors.background,
-        appBar: _buildAppBar(),
-        body: EcoResponsiveBody(
-          currentIndex: _currentNavIndex,
-          onTap: onNavTap,
-          child: RefreshIndicator(
-            color: AppColors.primary,
-            onRefresh: _loadUserData,
-            child: FadeTransition(
-              opacity: _bodyFade,
-              child: SlideTransition(
-                position: _bodySlide,
-                child: ListView(
-                  physics: const AlwaysScrollableScrollPhysics(
-                    parent: BouncingScrollPhysics(),
-                  ),
-                  padding: const EdgeInsets.only(bottom: 32),
-                  children: [
-                    _buildHeader(),
-                    const SizedBox(height: 14),
-                    _buildWebPortalBanner(),
-                    const SizedBox(height: 18),
-                    _buildOverviewCard(),
-                    const SizedBox(height: 16),
-                    _buildMonitoringSection(),
-                    const SizedBox(height: 16),
-                    _buildDataSection(),
-                    const SizedBox(height: 16),
-                    _buildActionSection(),
-                  ],
+    return Scaffold(
+      backgroundColor: AppColors.background,
+      appBar: _buildAppBar(),
+      body: EcoResponsiveBody(
+        currentIndex: _currentNavIndex,
+        onTap: onNavTap,
+        child: RefreshIndicator(
+          color: AppColors.primary,
+          onRefresh: _loadData,
+          child: FadeTransition(
+            opacity: _bodyFade,
+            child: SlideTransition(
+              position: _bodySlide,
+              child: ListView(
+                physics: const AlwaysScrollableScrollPhysics(
+                  parent: BouncingScrollPhysics(),
                 ),
+                padding: const EdgeInsets.fromLTRB(16, 20, 16, 32),
+                children: [
+                  _buildHeaderGreeting(),
+                  const SizedBox(height: 16),
+                  _buildPeriodFilter(),
+                  const SizedBox(height: 16),
+                  _buildHeroAgregatCard(),
+                  const SizedBox(height: 24),
+                  _buildKpiGrid(),
+                  const SizedBox(height: 24),
+                  _buildExportActions(),
+                  const SizedBox(height: 24),
+                  _buildKategoriSection(),
+                  const SizedBox(height: 24),
+                  _buildRiwayatVerifikasiSection(),
+                  const SizedBox(height: 24),
+                  _buildWebPortalBanner(),
+                ],
               ),
             ),
           ),
         ),
-        bottomNavigationBar: EcoBottomNavBar(
-          currentIndex: _currentNavIndex,
-          onTap: onNavTap,
-        ),
+      ),
+      bottomNavigationBar: EcoBottomNavBar(
+        currentIndex: _currentNavIndex,
+        onTap: onNavTap,
       ),
     );
   }
 
   PreferredSizeWidget _buildAppBar() {
+    final nip = _currentUser?['role_data']?['nip_pegawai'] ?? '-';
     return AppBar(
       backgroundColor: AppColors.primary,
       foregroundColor: Colors.white,
@@ -228,6 +377,7 @@ class _DlhDashboardState extends State<DlhDashboard>
         child: Image.asset(
           'assets/images/Logo-Without-BG.png',
           fit: BoxFit.contain,
+          excludeFromSemantics: true,
           errorBuilder: (_, _, _) =>
               const Icon(Icons.eco_rounded, color: Colors.white, size: 28),
         ),
@@ -235,6 +385,11 @@ class _DlhDashboardState extends State<DlhDashboard>
       titleSpacing: 6,
       title: Text('Eco Plamo', style: AppTypography.h2(color: Colors.white)),
       actions: [
+        IconButton(
+          tooltip: 'Muat ulang',
+          onPressed: _loadData,
+          icon: const Icon(Icons.refresh_rounded, color: Colors.white, size: 24),
+        ),
         IconButton(
           tooltip: 'Notifikasi',
           icon: Stack(
@@ -245,33 +400,38 @@ class _DlhDashboardState extends State<DlhDashboard>
                 color: Colors.white,
                 size: 26,
               ),
-              Positioned(
-                right: -1,
-                top: -1,
-                child: Container(
-                  width: 9,
-                  height: 9,
-                  decoration: BoxDecoration(
-                    color: AppColors.error,
-                    shape: BoxShape.circle,
-                    border: Border.all(color: AppColors.surface, width: 1.5),
+              if (_verifikasiPeriode['status'] != 'diverifikasi')
+                Positioned(
+                  right: -1,
+                  top: -1,
+                  child: Container(
+                    width: 10,
+                    height: 10,
+                    decoration: BoxDecoration(
+                      color: AppColors.error,
+                      shape: BoxShape.circle,
+                      border: Border.all(color: AppColors.surface, width: 1.5),
+                    ),
                   ),
                 ),
-              ),
             ],
           ),
           onPressed: () {
             HapticFeedback.lightImpact();
+            final pending = _verifikasiPeriode['status'] != 'diverifikasi';
             ScaffoldMessenger.of(context).showSnackBar(
-              const SnackBar(
-                content: Text('Tidak ada notifikasi baru saat ini.'),
-                duration: Duration(seconds: 2),
+              SnackBar(
+                content: Text(
+                  pending
+                      ? 'Laporan periode $_periodeLabel menunggu verifikasi DLH.'
+                      : 'Semua laporan periode $_periodeLabel telah diverifikasi.',
+                ),
               ),
             );
           },
         ),
         Padding(
-          padding: const EdgeInsets.only(right: 16),
+          padding: const EdgeInsets.only(right: 12),
           child: PopupMenuButton<String>(
             tooltip: 'Menu Profil',
             color: AppColors.surface,
@@ -304,14 +464,8 @@ class _DlhDashboardState extends State<DlhDashboard>
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      _currentUser?['nama_lengkap'] ?? 'Pegawai DLH',
-                      style: AppTypography.h3(),
-                    ),
-                    Text(
-                      'NIP: ${_currentUser?['role_data']?['nip_pegawai'] ?? '-'}',
-                      style: AppTypography.caption(),
-                    ),
+                    Text(_displayName, style: AppTypography.h3()),
+                    Text('Petugas DLH · NIP $nip', style: AppTypography.caption()),
                   ],
                 ),
               ),
@@ -323,7 +477,7 @@ class _DlhDashboardState extends State<DlhDashboard>
                     const Icon(
                       Icons.logout_rounded,
                       color: AppColors.error,
-                      size: 18,
+                      size: 20,
                     ),
                     const SizedBox(width: 8),
                     Text(
@@ -340,370 +494,449 @@ class _DlhDashboardState extends State<DlhDashboard>
     );
   }
 
-  Widget _buildHeader() {
+  Widget _buildHeaderGreeting() {
     final nip = _currentUser?['role_data']?['nip_pegawai'] ?? '-';
-
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 20, 20, 0),
-      child: Row(
-        children: [
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text.rich(
-                  TextSpan(
-                    children: [
-                      TextSpan(
-                        text: 'Halo, ',
-                        style: AppTypography.bodyLarge(
-                          color: AppColors.textSecondary,
-                        ).copyWith(fontWeight: FontWeight.w400),
-                      ),
-                      TextSpan(
-                        text: '$_displayName!',
-                        style: AppTypography.h3(),
-                      ),
-                    ],
-                  ),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
-                const SizedBox(height: 8),
-                Row(
-                  children: [
-                    const Icon(Icons.badge, size: 16, color: AppColors.primary),
-                    const SizedBox(width: 6),
-                    Flexible(
-                      child: Text(
-                        'NIP: $nip',
-                        style: AppTypography.caption(),
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                    ),
-                  ],
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildWebPortalBanner() {
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16),
-      child: Container(
-        padding: const EdgeInsets.all(16),
-        decoration: BoxDecoration(
-          gradient: const LinearGradient(
-            colors: [Color(0xFF0D1F15), Color(0xFF005232)],
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-          ),
-          borderRadius: BorderRadius.circular(16),
-          boxShadow: [
-            BoxShadow(
-              color: const Color(0xFF006D44).withValues(alpha: 0.2),
-              blurRadius: 10,
-              offset: const Offset(0, 4),
-            ),
-          ],
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                Container(
-                  width: 40,
-                  height: 40,
-                  decoration: BoxDecoration(
-                    color: Colors.white.withValues(alpha: 0.12),
-                    borderRadius: BorderRadius.circular(10),
-                  ),
-                  child: const Icon(
-                    Icons.desktop_windows_rounded,
-                    color: Color(0xFF5EE3A0),
-                    size: 22,
-                  ),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        children: [
-                          Text(
-                            'Web Portal DLH',
-                            style: AppTypography.bodyLarge(
-                              color: Colors.white,
-                            ).copyWith(fontWeight: FontWeight.bold),
-                          ),
-                          const SizedBox(width: 8),
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 6,
-                              vertical: 2,
-                            ),
-                            decoration: BoxDecoration(
-                              color: const Color(0xFF10B981),
-                              borderRadius: BorderRadius.circular(4),
-                            ),
-                            child: const Text(
-                              'Disarankan',
-                              style: TextStyle(
-                                color: Colors.white,
-                                fontSize: 9,
-                                fontWeight: FontWeight.w700,
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 2),
-                      Text(
-                        'Akses layar penuh untuk kelola data & monitoring',
-                        style: AppTypography.caption(
-                          color: Colors.white.withValues(alpha: 0.7),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 12),
-            SizedBox(
-              width: double.infinity,
-              height: 38,
-              child: ElevatedButton.icon(
-                onPressed: () async {
-                  final uri = Uri.parse(AuthService.getDlhWebUrl());
-                  try {
-                    final canLaunch = await canLaunchUrl(uri);
-                    if (canLaunch) {
-                      await launchUrl(
-                        uri,
-                        mode: LaunchMode.externalApplication,
-                      );
-                    } else {
-                      if (!context.mounted) return;
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        SnackBar(
-                          content: const Text(
-                            'Tidak dapat membuka web. Pastikan Laragon berjalan.',
-                          ),
-                          action: SnackBarAction(
-                            label: 'Lihat URL',
-                            onPressed: () {
-                              showDialog(
-                                context: context,
-                                builder: (ctx) => AlertDialog(
-                                  title: const Text('URL Web Dashboard'),
-                                  content: SelectableText(
-                                    AuthService.getDlhWebUrl(),
-                                  ),
-                                  actions: [
-                                    TextButton(
-                                      onPressed: () => Navigator.pop(ctx),
-                                      child: const Text('Tutup'),
-                                    ),
-                                  ],
-                                ),
-                              );
-                            },
-                          ),
-                        ),
-                      );
-                    }
-                  } catch (e) {
-                    if (!context.mounted) return;
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(
-                        content: Text(
-                          'Error: Pastikan Laragon web server berjalan di port 80',
-                        ),
-                        backgroundColor: Colors.red,
-                      ),
-                    );
-                  }
-                },
-                icon: const Icon(Icons.open_in_browser_rounded, size: 16),
-                label: const Text('Buka Web Dashboard'),
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: const Color(0xFF006D44),
-                  foregroundColor: Colors.white,
-                  elevation: 0,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(8),
-                    side: BorderSide(
-                      color: Colors.white.withValues(alpha: 0.2),
-                    ),
-                  ),
-                  textStyle: const TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text.rich(
+          TextSpan(
+            children: [
+              TextSpan(
+                text: 'Halo, ',
+                style: AppTypography.bodyLarge(
+                  color: AppColors.textSecondary,
+                ).copyWith(fontWeight: FontWeight.w400),
               ),
-            ),
-          ],
+              TextSpan(text: '$_displayName!', style: AppTypography.h3()),
+            ],
+          ),
+          maxLines: 2,
+          overflow: TextOverflow.ellipsis,
         ),
-      ),
+        const SizedBox(height: 6),
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+          decoration: BoxDecoration(
+            color: AppColors.primaryLight,
+            borderRadius: BorderRadius.circular(999),
+          ),
+          child: Text(
+            'Petugas DLH · NIP: $nip',
+            style: AppTypography.caption(color: AppColors.primary)
+                .copyWith(fontWeight: FontWeight.w600),
+          ),
+        ),
+      ],
     );
   }
 
-  Widget _buildOverviewCard() {
+  Widget _buildPeriodFilter() {
+    final currentYear = DateTime.now().year;
+    final years = List.generate(4, (i) => currentYear - i);
+
     return Container(
-      margin: const EdgeInsets.symmetric(horizontal: 16),
-      padding: const EdgeInsets.all(20),
-      decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          colors: [AppColors.primary, AppColors.primaryDark],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ),
-        borderRadius: BorderRadius.circular(20),
-        boxShadow: [
-          BoxShadow(
-            color: AppColors.primary.withValues(alpha: 0.3),
-            blurRadius: 20,
-            offset: const Offset(0, 10),
-          ),
-        ],
-      ),
+      padding: const EdgeInsets.all(12),
+      decoration: _flatCardDecoration(),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            'Sistem Monitoring',
-            style: AppTypography.caption(color: _onGreen()),
-          ),
-          const SizedBox(height: 4),
-          Text(
-            'DLH & Lingkungan',
-            style: AppTypography.displayBold(color: Colors.white),
-          ),
-          const SizedBox(height: 16),
           Row(
             children: [
-              _pocketBadge(
-                icon: Icons.settings,
-                iconColor: Colors.white,
-                label: 'RT/RW',
-                value: '${_overview['total_rt_rw'] ?? 0}',
+              Expanded(
+                child: DropdownButtonFormField<int>(
+                  value: _selectedBulan,
+                  decoration: InputDecoration(
+                    labelText: 'Bulan',
+                    contentPadding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 10,
+                    ),
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(AppRadius.input),
+                    ),
+                  ),
+                  items: List.generate(12, (i) {
+                    return DropdownMenuItem(
+                      value: i + 1,
+                      child: Text(_namaBulan[i]),
+                    );
+                  }),
+                  onChanged: _semuaPeriode
+                      ? null
+                      : (v) {
+                          if (v == null) return;
+                          setState(() => _selectedBulan = v);
+                          _loadData();
+                        },
+                ),
               ),
               const SizedBox(width: 12),
-              _pocketBadge(
-                icon: Icons.person,
-                iconColor: Colors.white,
-                label: 'Warga',
-                value: '${_overview['total_warga'] ?? 0}',
+              SizedBox(
+                width: 112,
+                child: DropdownButtonFormField<int>(
+                  value: _selectedTahun,
+                  decoration: InputDecoration(
+                    labelText: 'Tahun',
+                    contentPadding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 10,
+                    ),
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(AppRadius.input),
+                    ),
+                  ),
+                  items: years
+                      .map((y) => DropdownMenuItem(value: y, child: Text('$y')))
+                      .toList(),
+                  onChanged: _semuaPeriode
+                      ? null
+                      : (v) {
+                          if (v == null) return;
+                          setState(() => _selectedTahun = v);
+                          _loadData();
+                        },
+                ),
               ),
             ],
           ),
-        ],
-      ),
-    );
-  }
-
-  Widget _pocketBadge({
-    required IconData icon,
-    required Color iconColor,
-    required String label,
-    required String value,
-  }) {
-    return Expanded(
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
-        decoration: BoxDecoration(
-          color: Colors.black.withValues(alpha: 0.18),
-          borderRadius: BorderRadius.circular(12),
-        ),
-        child: Column(
-          children: [
-            Icon(icon, size: 20, color: iconColor),
-            const SizedBox(height: 6),
-            Text(value, style: AppTypography.h2(color: Colors.white)),
-            const SizedBox(height: 2),
-            Text(
-              label,
-              style: AppTypography.caption(
-                color: Colors.white,
-              ).copyWith(fontWeight: FontWeight.w500, fontSize: 10),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildMonitoringSection() {
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          _sectionHeader('Monitoring Lingkungan', icon: Icons.monitor),
-          const SizedBox(height: 12),
-          Container(
-            decoration: _cardDecoration(),
-            child: _monitoring.isEmpty
-                ? Padding(
-                    padding: const EdgeInsets.all(20),
-                    child: Center(
-                      child: Text(
-                        'Memuat data monitoring...',
-                        style: AppTypography.caption(),
-                      ),
-                    ),
-                  )
-                : Column(
-                    children: [
-                      for (final m in _monitoring)
-                        _monitorItem(
-                          icon: m['title'].toString().contains('Air')
-                              ? Icons.water_drop
-                              : (m['title'].toString().contains('Daur')
-                                    ? Icons.recycling_rounded
-                                    : Icons.eco),
-                          title: m['title'] ?? '',
-                          status: m['status'] ?? '',
-                          color: m['color'] == 'accentDark'
-                              ? AppColors.accentDark
-                              : (m['color'] == 'warningDark'
-                                    ? AppColors.warningDark
-                                    : AppColors.primary),
-                        ),
-                    ],
+          const SizedBox(height: 8),
+          InkWell(
+            onTap: () {
+              setState(() => _semuaPeriode = !_semuaPeriode);
+              _loadData();
+            },
+            borderRadius: BorderRadius.circular(8),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 4),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Checkbox(
+                    value: _semuaPeriode,
+                    activeColor: AppColors.primary,
+                    onChanged: (v) {
+                      setState(() => _semuaPeriode = v ?? false);
+                      _loadData();
+                    },
                   ),
+                  Text(
+                    'Tampilkan agregat semua periode',
+                    style: AppTypography.bodyMedium(),
+                  ),
+                ],
+              ),
+            ),
           ),
         ],
       ),
     );
   }
 
-  Widget _monitorItem({
-    required IconData icon,
-    required String title,
-    required String status,
-    required Color color,
-  }) {
+  Widget _buildHeroAgregatCard() {
+    final totalKg = (_overview['total_sampah_kg'] as num?) ?? 0;
+    final totalRp = (_overview['total_nilai_rp'] as num?) ?? 0;
+    final verified = _verifikasiPeriode['status'] == 'diverifikasi';
+    final waktu = _verifikasiPeriode['tanggal_verifikasi']?.toString();
+
+    return Container(
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(
+        gradient: const LinearGradient(
+          colors: [AppColors.heroFrom, AppColors.heroTo],
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+        ),
+        borderRadius: BorderRadius.circular(AppRadius.hero),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Text(
+                'Agregat · $_periodeLabel',
+                style: AppTypography.bodyMedium(
+                  color: Colors.white.withValues(alpha: 0.9),
+                ),
+              ),
+              Container(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                decoration: BoxDecoration(
+                  color: verified
+                      ? AppColors.accentLight
+                      : Colors.white.withValues(alpha: 0.2),
+                  borderRadius: BorderRadius.circular(999),
+                ),
+                child: Text(
+                  verified ? 'Terverifikasi' : 'Menunggu Verifikasi',
+                  style: AppTypography.caption(
+                    color: verified ? AppColors.textPrimary : Colors.white,
+                  ).copyWith(fontWeight: FontWeight.w700),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          Text(
+            _kg(totalKg),
+            style: AppTypography.displayBold(color: Colors.white),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            'Nilai Konversi / Dana Tunai: ${_rupiah(totalRp)}',
+            style: AppTypography.bodyLarge(
+              color: Colors.white.withValues(alpha: 0.92),
+            ),
+          ),
+          if (verified && waktu != null) ...[
+            const SizedBox(height: 6),
+            Text(
+              'Diverifikasi pada: $waktu',
+              style: AppTypography.caption(
+                color: Colors.white.withValues(alpha: 0.85),
+              ),
+            ),
+          ],
+          const SizedBox(height: 16),
+          SizedBox(
+            width: double.infinity,
+            height: 48,
+            child: ElevatedButton.icon(
+              style: ElevatedButton.styleFrom(
+                backgroundColor: Colors.white,
+                foregroundColor: AppColors.primary,
+                disabledBackgroundColor: Colors.white.withValues(alpha: 0.25),
+                disabledForegroundColor: Colors.white.withValues(alpha: 0.85),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(AppRadius.card),
+                ),
+              ),
+              onPressed: (_semuaPeriode || verified || _isSubmitting)
+                  ? null
+                  : () => _handleVerifikasi(),
+              icon: Icon(
+                verified ? Icons.verified_rounded : Icons.task_alt_rounded,
+                size: 20,
+              ),
+              label: Text(
+                _semuaPeriode
+                    ? 'Pilih Bulan untuk Verifikasi'
+                    : (verified
+                        ? 'Laporan Sudah Terverifikasi'
+                        : (_isSubmitting
+                            ? 'Menyimpan...'
+                            : 'Verifikasi Laporan')),
+                style: AppTypography.button(
+                  color: (_semuaPeriode || verified)
+                      ? Colors.white
+                      : AppColors.primary,
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildKpiGrid() {
+    final dicairkan = (_overview['total_dicairkan_rp'] as num?) ?? 0;
+    final warga = (_overview['total_warga'] as num?) ?? 0;
+    final co2 = (_overview['co2_reduced_kg'] as num?) ?? 0;
+    final posko = (_overview['total_rt_rw'] as num?) ?? 0;
+
+    return Container(
+      decoration: _flatCardDecoration(),
+      child: Column(
+        children: [
+          Row(
+            children: [
+              _kpiCell(
+                'Dana Dicairkan Warga',
+                _rupiah(dicairkan),
+                'Disetujui periode ini',
+              ),
+              Container(width: 1, height: 84, color: AppColors.line),
+              _kpiCell(
+                'Nasabah Aktif',
+                '$warga Warga',
+                '$posko Posko RT/RW',
+              ),
+            ],
+          ),
+          const Divider(height: 1, color: AppColors.line),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Text('Estimasi Reduksi CO₂', style: AppTypography.bodyMedium()),
+                Text(_kg(co2), style: AppTypography.h3()),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _kpiCell(String label, String value, String sub) {
+    return Expanded(
+      child: Padding(
+        padding: const EdgeInsets.all(14),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(label, style: AppTypography.caption()),
+            const SizedBox(height: 4),
+            Text(value, style: AppTypography.h3()),
+            const SizedBox(height: 2),
+            Text(sub, style: AppTypography.caption()),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildExportActions() {
+    return Row(
+      children: [
+        Expanded(
+          child: SizedBox(
+            height: 48,
+            child: OutlinedButton.icon(
+              style: OutlinedButton.styleFrom(
+                foregroundColor: AppColors.primary,
+                side: const BorderSide(color: AppColors.primary),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(AppRadius.input),
+                ),
+              ),
+              onPressed: () => _exportFile('berita-acara'),
+              icon: const Icon(Icons.picture_as_pdf_outlined, size: 20),
+              label: const Text('Ekspor PDF'),
+            ),
+          ),
+        ),
+        const SizedBox(width: 12),
+        Expanded(
+          child: SizedBox(
+            height: 48,
+            child: OutlinedButton.icon(
+              style: OutlinedButton.styleFrom(
+                foregroundColor: AppColors.primary,
+                side: const BorderSide(color: AppColors.primary),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(AppRadius.input),
+                ),
+              ),
+              onPressed: () => _exportFile('excel'),
+              icon: const Icon(Icons.table_view_outlined, size: 20),
+              label: const Text('Ekspor Excel'),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _sectionHeader(String title, {required IconData icon}) {
+    return Row(
+      children: [
+        Container(
+          width: 32,
+          height: 32,
+          decoration: BoxDecoration(
+            color: AppColors.primaryLight,
+            borderRadius: BorderRadius.circular(8),
+          ),
+          child: Icon(icon, color: AppColors.primary, size: 18),
+        ),
+        const SizedBox(width: 10),
+        Expanded(child: Text(title, style: AppTypography.h3())),
+      ],
+    );
+  }
+
+  IconData _kategoriIcon(String nama) {
+    final lower = nama.toLowerCase();
+    if (lower.contains('plastik')) return Icons.local_drink_rounded;
+    if (lower.contains('kertas') || lower.contains('kardus')) {
+      return Icons.inventory_2_rounded;
+    }
+    if (lower.contains('logam') || lower.contains('kaleng')) {
+      return Icons.build_circle_rounded;
+    }
+    if (lower.contains('minyak') || lower.contains('jelantah')) {
+      return Icons.water_drop_rounded;
+    }
+    return Icons.recycling_rounded;
+  }
+
+  Widget _buildKategoriSection() {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        _sectionHeader('Rincian per Kategori', icon: Icons.category_rounded),
+        const SizedBox(height: 6),
+        Text(
+          'Cocokkan berat fisik sampah yang disetor pengurus dengan data di bawah ini.',
+          style: AppTypography.bodyMedium(),
+        ),
+        const SizedBox(height: 12),
+        Container(
+          decoration: _flatCardDecoration(),
+          child: _isLoading
+              ? const Padding(
+                  padding: EdgeInsets.all(24),
+                  child: Center(child: CircularProgressIndicator()),
+                )
+              : _rincianKategori.isEmpty
+                  ? Padding(
+                      padding: const EdgeInsets.all(24),
+                      child: Center(
+                        child: Text(
+                          'Belum ada transaksi setoran pada periode ini.',
+                          style: AppTypography.bodyMedium(),
+                        ),
+                      ),
+                    )
+                  : Column(
+                      children: [
+                        for (int i = 0; i < _rincianKategori.length; i++) ...[
+                          if (i > 0)
+                            const Divider(height: 1, color: AppColors.line),
+                          _kategoriRow(_rincianKategori[i]),
+                        ],
+                      ],
+                    ),
+        ),
+      ],
+    );
+  }
+
+  Widget _kategoriRow(Map<String, dynamic> row) {
+    final nama = row['nama_kategori']?.toString() ?? '-';
+    final trx = row['jumlah_transaksi'] ?? 0;
+    final jmlItem = row['jumlah_item'] ?? 1;
+    final berat = (row['total_berat_kg'] as num?) ?? 0;
+    final nilai = (row['total_nilai_rp'] as num?) ?? 0;
+
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
       child: Row(
         children: [
           Container(
             width: 40,
             height: 40,
             decoration: BoxDecoration(
-              color: color.withValues(alpha: 0.12),
+              color: AppColors.primaryLight,
               borderRadius: BorderRadius.circular(12),
             ),
-            child: Icon(icon, color: color, size: 22),
+            child: Icon(_kategoriIcon(nama), color: AppColors.primary, size: 22),
           ),
           const SizedBox(width: 12),
           Expanded(
@@ -711,198 +944,200 @@ class _DlhDashboardState extends State<DlhDashboard>
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  title,
-                  style: AppTypography.bodyMedium().copyWith(
-                    fontWeight: FontWeight.w600,
-                  ),
+                  nama,
+                  style: AppTypography.bodyLarge()
+                      .copyWith(fontWeight: FontWeight.w600),
                 ),
-                const SizedBox(height: 2),
-                Text(status, style: AppTypography.caption()),
+                Text(
+                  '$trx setoran · $jmlItem jenis item',
+                  style: AppTypography.caption(),
+                ),
               ],
             ),
           ),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-            decoration: BoxDecoration(
-              color: color.withValues(alpha: 0.1),
-              borderRadius: BorderRadius.circular(8),
-            ),
-            child: Text(
-              status,
-              style: AppTypography.caption(
-                color: color,
-              ).copyWith(fontWeight: FontWeight.w700, fontSize: 10),
-            ),
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              Text(
+                _kg(berat),
+                style: AppTypography.bodyLarge()
+                    .copyWith(fontWeight: FontWeight.w700),
+              ),
+              Text(
+                _rupiah(nilai),
+                style: AppTypography.caption(color: AppColors.link)
+                    .copyWith(fontWeight: FontWeight.w600),
+              ),
+            ],
           ),
         ],
       ),
     );
   }
 
-  Widget _buildDataSection() {
+  Widget _buildRiwayatVerifikasiSection() {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        _sectionHeader(
+          'Riwayat Verifikasi Laporan',
+          icon: Icons.verified_rounded,
+        ),
+        const SizedBox(height: 12),
+        Container(
+          decoration: _flatCardDecoration(),
+          child: _riwayatVerifikasi.isEmpty
+              ? Padding(
+                  padding: const EdgeInsets.all(24),
+                  child: Center(
+                    child: Text(
+                      'Belum ada catatan verifikasi laporan.',
+                      style: AppTypography.bodyMedium(),
+                    ),
+                  ),
+                )
+              : Column(
+                  children: [
+                    for (int i = 0; i < _riwayatVerifikasi.length; i++) ...[
+                      if (i > 0) const Divider(height: 1, color: AppColors.line),
+                      _riwayatRow(_riwayatVerifikasi[i]),
+                    ],
+                  ],
+                ),
+        ),
+      ],
+    );
+  }
+
+  Widget _riwayatRow(Map<String, dynamic> item) {
+    final isVerified = item['status'] == 'diverifikasi';
+    final periode = item['periode']?.toString() ?? '-';
+    final vol = (item['total_volume_kg'] as num?) ?? 0;
+    final rp = (item['total_insentif_rp'] as num?) ?? 0;
+    final waktu = item['tanggal_verifikasi']?.toString();
+
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16),
+      padding: const EdgeInsets.all(14),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          _sectionHeader('Data Terkini', icon: Icons.table_chart_rounded),
-          const SizedBox(height: 12),
           Row(
             children: [
-              _dataChip(
-                icon: Icons.insert_drive_file_rounded,
-                label: 'Laporan',
-                count: '${_dataTerkini['laporan'] ?? 0}',
-                color: AppColors.primary,
-              ),
-              const SizedBox(width: 12),
-              _dataChip(
-                icon: Icons.people_rounded,
-                label: 'Warga',
-                count: '${_dataTerkini['warga'] ?? 0}',
-                color: AppColors.accentDark,
-              ),
-              const SizedBox(width: 12),
-              _dataChip(
-                icon: Icons.category_rounded,
-                label: 'Kategori',
-                count: '${_dataTerkini['kategori'] ?? 0}',
-                color: AppColors.warningDark,
-              ),
-            ],
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _dataChip({
-    required IconData icon,
-    required String label,
-    required String count,
-    required Color color,
-  }) {
-    return Expanded(
-      child: FilledButton.tonalIcon(
-        icon: Icon(icon, color: color),
-        label: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              label,
-              style: AppTypography.caption(color: AppColors.textSecondary),
-            ),
-            Text(count, style: AppTypography.h3(color: AppColors.textPrimary)),
-          ],
-        ),
-        onPressed: () {
-          HapticFeedback.lightImpact();
-          ScaffoldMessenger.of(
-            context,
-          ).showSnackBar(SnackBar(content: Text('Fitur $label')));
-        },
-      ),
-    );
-  }
-
-  Widget _sectionHeader(String title, {IconData? icon}) {
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(0, 0, 0, 12),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.center,
-        children: [
-          if (icon != null) ...[
-            Container(
-              width: 32,
-              height: 32,
-              decoration: BoxDecoration(
-                color: AppColors.primaryLight,
-                borderRadius: BorderRadius.circular(8),
-              ),
-              child: Icon(icon, color: AppColors.primary, size: 18),
-            ),
-            const SizedBox(width: 10),
-          ],
-          Expanded(child: Text(title, style: AppTypography.h3())),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildActionSection() {
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16),
-      child: Container(
-        decoration: _cardDecoration(),
-        child: Padding(
-          padding: const EdgeInsets.all(16),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                'Aksi Cepat',
-                style: AppTypography.bodyMedium().copyWith(
-                  fontWeight: FontWeight.w600,
+              Expanded(
+                child: Text(
+                  periode,
+                  style: AppTypography.bodyLarge()
+                      .copyWith(fontWeight: FontWeight.w600),
                 ),
               ),
-              const SizedBox(height: 16),
-              _quickAction(
-                icon: Icons.add_rounded,
-                label: 'Tambah Warga',
-                color: AppColors.primary,
-              ),
-              const SizedBox(height: 12),
-              _quickAction(
-                icon: Icons.description_rounded,
-                label: 'Buat Laporan',
-                color: AppColors.accentDark,
-              ),
-              const SizedBox(height: 12),
-              _quickAction(
-                icon: Icons.filter_alt_rounded,
-                label: 'Filter Data',
-                color: AppColors.warningDark,
+              Container(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                decoration: BoxDecoration(
+                  color: isVerified
+                      ? AppColors.primaryLight
+                      : const Color(0xFFFFF4DD),
+                  borderRadius: BorderRadius.circular(999),
+                ),
+                child: Text(
+                  isVerified ? 'Terverifikasi' : 'Menunggu',
+                  style: AppTypography.caption(
+                    color: isVerified
+                        ? AppColors.link
+                        : const Color(0xFF724A00),
+                  ).copyWith(fontWeight: FontWeight.w700),
+                ),
               ),
             ],
           ),
-        ),
+          const SizedBox(height: 6),
+          Text(
+            '${_kg(vol)} · ${_rupiah(rp)}${waktu != null ? ' · $waktu' : ''}',
+            style: AppTypography.caption(),
+          ),
+          const SizedBox(height: 10),
+          Row(
+            children: [
+              if (!isVerified) ...[
+                SizedBox(
+                  height: 40,
+                  child: ElevatedButton(
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: AppColors.primary,
+                      foregroundColor: Colors.white,
+                      minimumSize: const Size(100, 40),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                    ),
+                    onPressed: () => _handleVerifikasi(
+                      bulan: item['bulan'] as int?,
+                      tahun: item['tahun'] as int?,
+                    ),
+                    child: const Text('Verifikasi'),
+                  ),
+                ),
+                const SizedBox(width: 8),
+              ],
+              TextButton(
+                onPressed: () => _exportFile(
+                  'berita-acara',
+                  bulan: item['bulan'] as int?,
+                  tahun: item['tahun'] as int?,
+                ),
+                child: const Text('PDF'),
+              ),
+              TextButton(
+                onPressed: () => _exportFile(
+                  'excel',
+                  bulan: item['bulan'] as int?,
+                  tahun: item['tahun'] as int?,
+                ),
+                child: const Text('Excel'),
+              ),
+            ],
+          ),
+        ],
       ),
     );
   }
 
-  Widget _quickAction({
-    required IconData icon,
-    required String label,
-    required Color color,
-  }) {
+  Widget _buildWebPortalBanner() {
     return InkWell(
-      borderRadius: BorderRadius.circular(12),
-      onTap: () {
-        HapticFeedback.lightImpact();
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(SnackBar(content: Text('Aksi: $label')));
+      onTap: () async {
+        final uri = Uri.parse(AuthService.getDlhWebUrl());
+        await launchUrl(uri, mode: LaunchMode.externalApplication);
       },
+      borderRadius: BorderRadius.circular(AppRadius.card),
       child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+        padding: const EdgeInsets.all(16),
         decoration: BoxDecoration(
-          color: color.withValues(alpha: 0.08),
-          borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: color.withValues(alpha: 0.2)),
+          color: AppColors.surface,
+          borderRadius: BorderRadius.circular(AppRadius.card),
+          border: Border.all(color: AppColors.line),
         ),
         child: Row(
           children: [
-            Icon(icon, color: color, size: 20),
+            const Icon(Icons.open_in_browser_rounded, color: AppColors.primary),
             const SizedBox(width: 12),
-            Text(
-              label,
-              style: AppTypography.bodyMedium().copyWith(
-                fontWeight: FontWeight.w500,
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Buka Portal Web DLH',
+                    style: AppTypography.bodyLarge()
+                        .copyWith(fontWeight: FontWeight.w600),
+                  ),
+                  Text(
+                    'Tampilan layar penuh desktop untuk cetak & audit',
+                    style: AppTypography.caption(),
+                  ),
+                ],
               ),
             ),
-            const Spacer(),
-            Icon(Icons.chevron_right_rounded, color: AppColors.textSecondary),
+            const Icon(Icons.chevron_right_rounded,
+                color: AppColors.textSecondary),
           ],
         ),
       ),
