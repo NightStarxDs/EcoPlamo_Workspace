@@ -1,812 +1,1472 @@
 <!DOCTYPE html>
 <html lang="id">
+
 <head>
-<meta charset="UTF-8"/>
-<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
-<title>DLH Portal Pengawasan — Eco Plamo</title>
-<meta name="description" content="Portal pengawasan agregat, verifikasi laporan, dan ekspor berita acara Dinas Lingkungan Hidup Eco Plamo."/>
-<link rel="icon" type="image/png" href="logo.png"/>
-<link rel="preconnect" href="https://fonts.googleapis.com"/>
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
-<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Poppins:wght@600;700&display=swap" rel="stylesheet"/>
-<link href="https://fonts.googleapis.com/icon?family=Material+Icons+Round" rel="stylesheet"/>
-<style>
-:root{
-  --primary:#005E3F;
-  --primary-hover:#00422D;
-  --primary-dark:#005136;
-  --hero-from:#00573B;
-  --hero-to:#006544;
-  --bg:#F9FAFB;
-  --surface:#F6FAF7;
-  --header:#FAFAFA;
-  --card:#FFFFFF;
-  --chip-selesai:#E8F7F1;
-  --line:#E5E7EB;
-  --text-primary:#111827;
-  --text-secondary:#414B45;
-  --border-input:#77857D;
-  --nav-inactive:#26302B;
-  --accent:#B0F0D6;
-  --link:#115E39;
-  --disabled:#E1E4E3;
-  --focus:#0095FF;
-  --error:#A31515;
-  --warning-bg:#FFF4DD;
-  --warning-text:#724A00;
-  --info-bg:#E6F4FF;
-  --info-border:#0EA5E9;
-  --success-bg:#ECFBF4;
-  --sidebar-w:248px;
-  --header-h:64px;
-  --ease:cubic-bezier(0.16,1,0.3,1);
-}
-*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
-body{
-  font-family:'Plus Jakarta Sans',sans-serif;
-  background:var(--bg);
-  color:var(--text-primary);
-  font-size:14px;
-  line-height:1.5;
-  min-height:100vh;
-  display:flex;
-  -webkit-font-smoothing:antialiased;
-}
-h1,h2,h3,h4,.font-heading{font-family:'Poppins',sans-serif;letter-spacing:-0.01em}
-.tabular{font-variant-numeric:tabular-nums}
-:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
-@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1.0" />
+  <title>DLH Portal Pengawasan - Eco Plamo</title>
+  <meta name="description"
+    content="Portal pengawasan agregat, verifikasi laporan, dan ekspor berita acara Dinas Lingkungan Hidup Eco Plamo." />
+  <link rel="icon" type="image/png" href="logo.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Poppins:wght@600;700&display=swap"
+    rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/icon?family=Material+Icons+Round" rel="stylesheet" />
+  <style>
+    :root {
+      --primary: #005E3F;
+      --primary-hover: #00422D;
+      --primary-dark: #005136;
+      --hero-from: #00573B;
+      --hero-to: #006544;
+      --bg: #F9FAFB;
+      --surface: #F6FAF7;
+      --header: #FAFAFA;
+      --card: #FFFFFF;
+      --chip-selesai: #E8F7F1;
+      --line: #E5E7EB;
+      --text-primary: #111827;
+      --text-secondary: #414B45;
+      --border-input: #77857D;
+      --nav-inactive: #26302B;
+      --accent: #B0F0D6;
+      --link: #115E39;
+      --disabled: #E1E4E3;
+      --focus: #0095FF;
+      --error: #A31515;
+      --warning-bg: #FFF4DD;
+      --warning-text: #724A00;
+      --info-bg: #E6F4FF;
+      --info-border: #0EA5E9;
+      --success-bg: #ECFBF4;
+      --sidebar-w: 248px;
+      --header-h: 64px;
+      --ease: cubic-bezier(0.16, 1, 0.3, 1);
+    }
 
-/* Sidebar (Surface #F6FAF7 + 1px line) */
-.sb{
-  width:var(--sidebar-w);
-  background:var(--surface);
-  border-right:1px solid var(--line);
-  min-height:100vh;
-  position:fixed;
-  top:0;left:0;bottom:0;
-  display:flex;
-  flex-direction:column;
-  z-index:100;
-}
-.sb-brand{
-  padding:20px;
-  display:flex;
-  align-items:center;
-  gap:12px;
-  border-bottom:1px solid var(--line);
-}
-.sb-logo{
-  width:40px;height:40px;
-  background:var(--primary);
-  border-radius:12px;
-  display:flex;align-items:center;justify-content:center;
-  color:#fff;flex-shrink:0;
-}
-.sb-brand-title{font-family:'Poppins',sans-serif;font-size:16px;font-weight:700;color:var(--text-primary)}
-.sb-brand-sub{font-size:12px;color:var(--text-secondary)}
-.sb-nav{flex:1;padding:16px 12px;overflow-y:auto}
-.nav-lbl{font-size:12px;font-weight:600;color:var(--text-secondary);padding:8px 12px 6px}
-.ni{
-  display:flex;align-items:center;gap:12px;
-  width:100%;min-height:44px;padding:10px 12px;
-  border-radius:10px;border:none;background:transparent;
-  color:var(--nav-inactive);font-family:'Plus Jakarta Sans',sans-serif;
-  font-size:14px;font-weight:500;text-align:left;cursor:pointer;
-  transition:background .2s var(--ease),transform .1s var(--ease),color .2s var(--ease);
-  margin-bottom:4px;
-}
-.ni:hover{background:var(--chip-selesai);color:var(--primary)}
-.ni:active{transform:scale(0.97)}
-.ni.active{background:var(--chip-selesai);color:var(--primary);font-weight:600}
-.ni .material-icons-round{font-size:20px;flex-shrink:0}
-.sb-foot{padding:16px;border-top:1px solid var(--line)}
-.sb-user{margin-bottom:12px}
-.sb-user .nm{font-size:14px;font-weight:600;color:var(--text-primary)}
-.sb-user .np{font-size:12px;color:var(--text-secondary)}
-.btn-logout{
-  display:flex;align-items:center;gap:8px;width:100%;min-height:44px;
-  padding:8px 12px;border-radius:10px;border:1px solid var(--line);
-  background:var(--card);color:var(--error);font-family:'Plus Jakarta Sans',sans-serif;
-  font-size:13px;font-weight:600;cursor:pointer;transition:transform .1s var(--ease),background .2s var(--ease);
-}
-.btn-logout:hover{background:#FEF2F2}
-.btn-logout:active{transform:scale(0.97)}
+    *,
+    *::before,
+    *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0
+    }
 
-/* Main Shell */
-.main{margin-left:var(--sidebar-w);flex:1;min-width:0;display:flex;flex-direction:column}
-.hdr{
-  position:sticky;top:0;z-index:50;height:var(--header-h);
-  background:var(--header);border-bottom:1px solid var(--line);
-  display:flex;align-items:center;padding:0 24px;gap:16px;
-}
-.hdr-menu{
-  display:none;width:44px;height:44px;border-radius:10px;
-  border:1px solid var(--line);background:var(--card);
-  color:var(--text-primary);align-items:center;justify-content:center;cursor:pointer;
-}
-.hdr-ttl{font-family:'Poppins',sans-serif;font-size:20px;font-weight:600;color:var(--text-primary);flex:1}
-.nip-pill{
-  display:inline-flex;align-items:center;gap:6px;
-  background:var(--chip-selesai);color:var(--primary);
-  border-radius:999px;padding:6px 14px;font-size:12px;font-weight:600;
-}
-.av{
-  width:40px;height:40px;background:var(--primary);color:#fff;
-  border-radius:999px;display:flex;align-items:center;justify-content:center;
-  font-family:'Poppins',sans-serif;font-size:15px;font-weight:700;flex-shrink:0;
-}
-.con{flex:1;padding:24px;max-width:1280px;width:100%}
+    body {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      background: var(--bg);
+      color: var(--text-primary);
+      font-size: 14px;
+      line-height: 1.5;
+      min-height: 100vh;
+      display: flex;
+      -webkit-font-smoothing: antialiased;
+    }
 
-/* Filter & Action Toolbar */
-.toolbar{
-  display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;
-  gap:12px;margin-bottom:24px;
-}
-.filter-group{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
-.sel,.inp{
-  min-height:44px;padding:8px 12px;border-radius:10px;
-  border:1px solid var(--border-input);background:var(--bg);
-  color:var(--text-primary);font-family:'Plus Jakarta Sans',sans-serif;font-size:14px;
-}
-.sel:focus,.inp:focus{border-color:var(--focus);outline:none;background:var(--card)}
-.action-group{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+    h1,
+    h2,
+    h3,
+    h4,
+    .font-heading {
+      font-family: 'Poppins', sans-serif;
+      letter-spacing: -0.01em
+    }
 
-/* Buttons (DESIGN_SYSTEM.md: height 48px, radius 10/16, scale 0.97) */
-.btn-primary{
-  display:inline-flex;align-items:center;justify-content:center;gap:8px;
-  min-height:44px;padding:10px 18px;border-radius:10px;border:none;
-  background:var(--primary);color:#fff;font-family:'Poppins',sans-serif;
-  font-size:14px;font-weight:600;cursor:pointer;
-  transition:background .2s var(--ease),transform .1s var(--ease);
-}
-.btn-primary:hover:not(:disabled){background:var(--primary-hover)}
-.btn-primary:active:not(:disabled){transform:scale(0.97)}
-.btn-primary:disabled{background:var(--disabled);color:var(--text-secondary);cursor:not-allowed}
-.btn-outline{
-  display:inline-flex;align-items:center;justify-content:center;gap:8px;
-  min-height:44px;padding:10px 16px;border-radius:10px;
-  border:1px solid var(--border-input);background:var(--card);
-  color:var(--text-primary);font-family:'Poppins',sans-serif;
-  font-size:14px;font-weight:600;cursor:pointer;
-  transition:background .2s var(--ease),transform .1s var(--ease);
-}
-.btn-outline:hover{background:var(--surface);border-color:var(--primary);color:var(--primary)}
-.btn-outline:active{transform:scale(0.97)}
+    .tabular {
+      font-variant-numeric: tabular-nums
+    }
 
-/* Hero Aggregate Banner (Hanya di sini pakai hero-from -> hero-to) */
-.hero-card{
-  background:linear-gradient(135deg,var(--hero-from),var(--hero-to));
-  color:#fff;border-radius:20px;padding:24px;margin-bottom:24px;
-  display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:20px;
-}
-.hero-meta{font-size:13px;color:rgba(255,255,255,0.88);margin-bottom:4px}
-.hero-num{font-family:'Poppins',sans-serif;font-size:32px;font-weight:700;line-height:1.2}
-.hero-sub{font-size:14px;color:rgba(255,255,255,0.9);margin-top:6px}
-.hero-actions{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
-.btn-hero{
-  display:inline-flex;align-items:center;gap:8px;min-height:48px;padding:10px 20px;
-  border-radius:16px;border:none;background:#fff;color:var(--primary);
-  font-family:'Poppins',sans-serif;font-size:14px;font-weight:600;cursor:pointer;
-  transition:transform .1s var(--ease),background .2s var(--ease);
-}
-.btn-hero:hover:not(:disabled){background:var(--chip-selesai)}
-.btn-hero:active:not(:disabled){transform:scale(0.97)}
-.btn-hero:disabled{background:rgba(255,255,255,0.22);color:rgba(255,255,255,0.85);cursor:default}
+    :focus-visible {
+      outline: 2px solid var(--focus);
+      outline-offset: 2px
+    }
 
-/* KPI Strip (1 container split by 1px dividers, no icon-in-circle, per app-screens.md) */
-.kpi-strip{
-  display:grid;grid-template-columns:repeat(4,1fr);
-  background:var(--card);border:1px solid var(--line);border-radius:16px;
-  margin-bottom:24px;overflow:hidden;
-}
-.kpi-cell{padding:18px 20px;border-right:1px solid var(--line)}
-.kpi-cell:last-child{border-right:none}
-.kpi-lbl{font-size:13px;color:var(--text-secondary);font-weight:500;margin-bottom:6px}
-.kpi-val{font-family:'Poppins',sans-serif;font-size:22px;font-weight:700;color:var(--text-primary)}
-.kpi-sub{font-size:12px;color:var(--text-secondary);margin-top:4px}
+    @media(prefers-reduced-motion:reduce) {
+      * {
+        animation: none !important;
+        transition: none !important
+      }
+    }
 
-/* Cards & Tables (1px border, no shadow) */
-.card{
-  background:var(--card);border:1px solid var(--line);border-radius:16px;
-  padding:20px;margin-bottom:24px;
-}
-.card-head{
-  display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;
-  gap:12px;margin-bottom:16px;
-}
-.card-title{font-family:'Poppins',sans-serif;font-size:18px;font-weight:600;color:var(--text-primary)}
-.card-sub{font-size:13px;color:var(--text-secondary);margin-top:2px}
-.tw{overflow-x:auto}
-.tb{width:100%;border-collapse:collapse;font-size:14px}
-.tb thead th{
-  padding:10px 12px;text-align:left;font-size:12px;font-weight:600;
-  color:var(--text-secondary);border-bottom:1px solid var(--line);background:var(--bg);
-}
-.tb tbody td{padding:12px;border-bottom:1px solid var(--line);color:var(--text-primary);vertical-align:middle}
-.tb tbody tr:last-child td{border-bottom:none}
-.tb tfoot td{padding:12px;font-weight:700;background:var(--surface);color:var(--primary);border-top:1px solid var(--line)}
-.tr{text-align:right!important}
-.tc{text-align:center!important}
+    /* Sidebar (Surface #F6FAF7 + 1px line) */
+    .sb {
+      width: var(--sidebar-w);
+      background: var(--surface);
+      border-right: 1px solid var(--line);
+      min-height: 100vh;
+      position: fixed;
+      top: 0;
+      left: 0;
+      bottom: 0;
+      display: flex;
+      flex-direction: column;
+      z-index: 100;
+    }
 
-/* Status Chips */
-.badge{
-  display:inline-flex;align-items:center;gap:6px;padding:4px 12px;
-  border-radius:999px;font-size:12px;font-weight:600;
-}
-.badge-ok{background:var(--success-bg);color:var(--link)}
-.badge-wait{background:var(--warning-bg);color:var(--warning-text)}
-.badge-err{background:#FEF2F2;color:var(--error)}
-.badge-info{background:var(--info-bg);color:var(--text-primary)}
+    .sb-brand {
+      padding: 20px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      border-bottom: 1px solid var(--line);
+    }
 
-/* Two-column layout */
-.grid-2{display:grid;grid-template-columns:1.2fr 1fr;gap:24px;align-items:start}
+    .sb-logo {
+      width: 40px;
+      height: 40px;
+      background: var(--primary);
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #fff;
+      flex-shrink: 0;
+    }
 
-/* Login Overlay */
-#lo{
-  position:fixed;inset:0;background:var(--bg);
-  display:flex;align-items:center;justify-content:center;z-index:1000;padding:20px;
-}
-#lo.hidden{display:none}
-.lc{
-  background:var(--card);border:1px solid var(--line);border-radius:20px;
-  padding:32px;width:100%;max-width:420px;
-}
-.ll{
-  width:48px;height:48px;background:var(--primary);border-radius:14px;
-  display:flex;align-items:center;justify-content:center;color:#fff;margin-bottom:16px;
-}
-.lt{font-family:'Poppins',sans-serif;font-size:22px;font-weight:700;color:var(--text-primary)}
-.ls{font-size:14px;color:var(--text-secondary);margin-top:4px;margin-bottom:24px}
-.fg{margin-bottom:16px}
-.fl{display:block;font-size:14px;font-weight:600;color:var(--text-primary);margin-bottom:6px}
-.fi{
-  width:100%;height:48px;padding:10px 14px;border:1px solid var(--border-input);
-  border-radius:10px;background:var(--bg);color:var(--text-primary);
-  font-family:'Plus Jakarta Sans',sans-serif;font-size:14px;
-}
-.fi:focus{border-color:var(--focus);outline:none;background:var(--card)}
-.pw-wrap{position:relative}
-.pw-toggle{
-  position:absolute;right:8px;top:50%;transform:translateY(-50%);
-  width:36px;height:36px;border:none;background:transparent;color:var(--text-secondary);
-  cursor:pointer;display:flex;align-items:center;justify-content:center;border-radius:8px;
-}
-.err-box{
-  background:#FEF2F2;border:1px solid #FECACA;color:var(--error);
-  border-radius:10px;padding:10px 14px;font-size:13px;font-weight:500;
-  margin-bottom:16px;display:flex;align-items:center;gap:8px;
-}
-.err-box.hidden{display:none}
+    .sb-brand-title {
+      font-family: 'Poppins', sans-serif;
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--text-primary)
+    }
 
-/* Modal Verifikasi */
-.modal-backdrop{
-  position:fixed;inset:0;background:rgba(17,24,39,0.45);
-  display:none;align-items:center;justify-content:center;z-index:500;padding:16px;
-}
-.modal-backdrop.open{display:flex}
-.modal-box{
-  background:var(--card);border-radius:20px;padding:24px;width:100%;max-width:460px;
-  box-shadow:0 20px 40px rgba(0,0,0,0.12);
-}
-.ta{
-  width:100%;min-height:88px;padding:12px;border:1px solid var(--border-input);
-  border-radius:10px;background:var(--bg);color:var(--text-primary);
-  font-family:'Plus Jakarta Sans',sans-serif;font-size:14px;resize:vertical;
-}
-.ta:focus{border-color:var(--focus);outline:none;background:var(--card)}
+    .sb-brand-sub {
+      font-size: 12px;
+      color: var(--text-secondary)
+    }
 
-/* Toast (3 detik sesuai DESIGN_SYSTEM.md) */
-#tos{
-  position:fixed;top:20px;right:20px;background:var(--primary);color:#fff;
-  padding:12px 18px;border-radius:12px;font-size:13px;font-weight:600;
-  display:flex;align-items:center;gap:8px;z-index:9999;
-  transform:translateY(-20px);opacity:0;pointer-events:none;
-  transition:all .25s var(--ease);box-shadow:0 8px 24px rgba(0,0,0,0.14);
-}
-#tos.show{transform:translateY(0);opacity:1}
+    .sb-nav {
+      flex: 1;
+      padding: 16px 12px;
+      overflow-y: auto
+    }
 
-/* Responsive */
-@media(max-width:1024px){
-  .kpi-strip{grid-template-columns:repeat(2,1fr)}
-  .kpi-cell{border-bottom:1px solid var(--line)}
-  .grid-2{grid-template-columns:1fr}
-}
-@media(max-width:768px){
-  .sb{transform:translateX(-100%);transition:transform .25s var(--ease)}
-  .sb.open{transform:translateX(0)}
-  .main{margin-left:0}
-  .hdr-menu{display:flex}
-  .con{padding:16px}
-  .kpi-strip{grid-template-columns:1fr}
-  .kpi-cell{border-right:none}
-}
-</style>
+    .nav-lbl {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-secondary);
+      padding: 8px 12px 6px
+    }
+
+    .ni {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      width: 100%;
+      min-height: 44px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: none;
+      background: transparent;
+      color: var(--nav-inactive);
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      font-size: 14px;
+      font-weight: 500;
+      text-align: left;
+      cursor: pointer;
+      transition: background .2s var(--ease), transform .1s var(--ease), color .2s var(--ease);
+      margin-bottom: 4px;
+    }
+
+    .ni:hover {
+      background: var(--chip-selesai);
+      color: var(--primary)
+    }
+
+    .ni:active {
+      transform: scale(0.97)
+    }
+
+    .ni.active {
+      background: var(--chip-selesai);
+      color: var(--primary);
+      font-weight: 600
+    }
+
+    .ni .material-icons-round {
+      font-size: 20px;
+      flex-shrink: 0
+    }
+
+    .sb-foot {
+      padding: 16px;
+      border-top: 1px solid var(--line)
+    }
+
+    .sb-user {
+      margin-bottom: 12px
+    }
+
+    .sb-user .nm {
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--text-primary)
+    }
+
+    .sb-user .np {
+      font-size: 12px;
+      color: var(--text-secondary)
+    }
+
+    .btn-logout {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      width: 100%;
+      min-height: 44px;
+      padding: 8px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--line);
+      background: var(--card);
+      color: var(--error);
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: transform .1s var(--ease), background .2s var(--ease);
+    }
+
+    .btn-logout:hover {
+      background: #FEF2F2
+    }
+
+    .btn-logout:active {
+      transform: scale(0.97)
+    }
+
+    /* Main Shell */
+    .main {
+      margin-left: var(--sidebar-w);
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      flex-direction: column
+    }
+
+    .hdr {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      height: var(--header-h);
+      background: var(--header);
+      border-bottom: 1px solid var(--line);
+      display: flex;
+      align-items: center;
+      padding: 0 24px;
+      gap: 16px;
+    }
+
+    .hdr-menu {
+      display: none;
+      width: 44px;
+      height: 44px;
+      border-radius: 10px;
+      border: 1px solid var(--line);
+      background: var(--card);
+      color: var(--text-primary);
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+
+    .hdr-ttl {
+      font-family: 'Poppins', sans-serif;
+      font-size: 20px;
+      font-weight: 600;
+      color: var(--text-primary);
+      flex: 1
+    }
+
+    .nip-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--chip-selesai);
+      color: var(--primary);
+      border-radius: 999px;
+      padding: 6px 14px;
+      font-size: 12px;
+      font-weight: 600;
+    }
+
+    .av {
+      width: 40px;
+      height: 40px;
+      background: var(--primary);
+      color: #fff;
+      border-radius: 999px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: 'Poppins', sans-serif;
+      font-size: 15px;
+      font-weight: 700;
+      flex-shrink: 0;
+    }
+
+    .con {
+      flex: 1;
+      padding: 24px;
+      max-width: 1280px;
+      width: 100%
+    }
+
+    /* Filter & Action Toolbar */
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 24px;
+    }
+
+    .filter-group {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px
+    }
+
+    .sel,
+    .inp {
+      min-height: 44px;
+      padding: 8px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border-input);
+      background: var(--bg);
+      color: var(--text-primary);
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      font-size: 14px;
+    }
+
+    .sel:focus,
+    .inp:focus {
+      border-color: var(--focus);
+      outline: none;
+      background: var(--card)
+    }
+
+    .action-group {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px
+    }
+
+    /* Buttons (DESIGN_SYSTEM.md: height 48px, radius 10/16, scale 0.97) */
+    .btn-primary {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      min-height: 44px;
+      padding: 10px 18px;
+      border-radius: 10px;
+      border: none;
+      background: var(--primary);
+      color: #fff;
+      font-family: 'Poppins', sans-serif;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background .2s var(--ease), transform .1s var(--ease);
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background: var(--primary-hover)
+    }
+
+    .btn-primary:active:not(:disabled) {
+      transform: scale(0.97)
+    }
+
+    .btn-primary:disabled {
+      background: var(--disabled);
+      color: var(--text-secondary);
+      cursor: not-allowed
+    }
+
+    .btn-outline {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      min-height: 44px;
+      padding: 10px 16px;
+      border-radius: 10px;
+      border: 1px solid var(--border-input);
+      background: var(--card);
+      color: var(--text-primary);
+      font-family: 'Poppins', sans-serif;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background .2s var(--ease), transform .1s var(--ease);
+    }
+
+    .btn-outline:hover {
+      background: var(--surface);
+      border-color: var(--primary);
+      color: var(--primary)
+    }
+
+    .btn-outline:active {
+      transform: scale(0.97)
+    }
+
+    /* Hero Aggregate Banner (Hanya di sini pakai hero-from -> hero-to) */
+    .hero-card {
+      background: linear-gradient(135deg, var(--hero-from), var(--hero-to));
+      color: #fff;
+      border-radius: 20px;
+      padding: 24px;
+      margin-bottom: 24px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 20px;
+    }
+
+    .hero-meta {
+      font-size: 13px;
+      color: rgba(255, 255, 255, 0.88);
+      margin-bottom: 4px
+    }
+
+    .hero-num {
+      font-family: 'Poppins', sans-serif;
+      font-size: 32px;
+      font-weight: 700;
+      line-height: 1.2
+    }
+
+    .hero-sub {
+      font-size: 14px;
+      color: rgba(255, 255, 255, 0.9);
+      margin-top: 6px
+    }
+
+    .hero-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px
+    }
+
+    .btn-hero {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      min-height: 48px;
+      padding: 10px 20px;
+      border-radius: 16px;
+      border: none;
+      background: #fff;
+      color: var(--primary);
+      font-family: 'Poppins', sans-serif;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: transform .1s var(--ease), background .2s var(--ease);
+    }
+
+    .btn-hero:hover:not(:disabled) {
+      background: var(--chip-selesai)
+    }
+
+    .btn-hero:active:not(:disabled) {
+      transform: scale(0.97)
+    }
+
+    .btn-hero:disabled {
+      background: rgba(255, 255, 255, 0.22);
+      color: rgba(255, 255, 255, 0.85);
+      cursor: default
+    }
+
+    /* KPI Strip (1 container split by 1px dividers, no icon-in-circle, per app-screens.md) */
+    .kpi-strip {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      margin-bottom: 24px;
+      overflow: hidden;
+    }
+
+    .kpi-cell {
+      padding: 18px 20px;
+      border-right: 1px solid var(--line)
+    }
+
+    .kpi-cell:last-child {
+      border-right: none
+    }
+
+    .kpi-lbl {
+      font-size: 13px;
+      color: var(--text-secondary);
+      font-weight: 500;
+      margin-bottom: 6px
+    }
+
+    .kpi-val {
+      font-family: 'Poppins', sans-serif;
+      font-size: 22px;
+      font-weight: 700;
+      color: var(--text-primary)
+    }
+
+    .kpi-sub {
+      font-size: 12px;
+      color: var(--text-secondary);
+      margin-top: 4px
+    }
+
+    /* Cards & Tables (1px border, no shadow) */
+    .card {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      padding: 20px;
+      margin-bottom: 24px;
+    }
+
+    .card-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    .card-title {
+      font-family: 'Poppins', sans-serif;
+      font-size: 18px;
+      font-weight: 600;
+      color: var(--text-primary)
+    }
+
+    .card-sub {
+      font-size: 13px;
+      color: var(--text-secondary);
+      margin-top: 2px
+    }
+
+    .tw {
+      overflow-x: auto
+    }
+
+    .tb {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 14px
+    }
+
+    .tb thead th {
+      padding: 10px 12px;
+      text-align: left;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-secondary);
+      border-bottom: 1px solid var(--line);
+      background: var(--bg);
+    }
+
+    .tb tbody td {
+      padding: 12px;
+      border-bottom: 1px solid var(--line);
+      color: var(--text-primary);
+      vertical-align: middle
+    }
+
+    .tb tbody tr:last-child td {
+      border-bottom: none
+    }
+
+    .tb tfoot td {
+      padding: 12px;
+      font-weight: 700;
+      background: var(--surface);
+      color: var(--primary);
+      border-top: 1px solid var(--line)
+    }
+
+    .tr {
+      text-align: right !important
+    }
+
+    .tc {
+      text-align: center !important
+    }
+
+    /* Status Chips */
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 12px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+    }
+
+    .badge-ok {
+      background: var(--success-bg);
+      color: var(--link)
+    }
+
+    .badge-wait {
+      background: var(--warning-bg);
+      color: var(--warning-text)
+    }
+
+    .badge-err {
+      background: #FEF2F2;
+      color: var(--error)
+    }
+
+    .badge-info {
+      background: var(--info-bg);
+      color: var(--text-primary)
+    }
+
+    /* Two-column layout */
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1.2fr 1fr;
+      gap: 24px;
+      align-items: start
+    }
+
+    /* Login Overlay */
+    #lo {
+      position: fixed;
+      inset: 0;
+      background: var(--bg);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 1000;
+      padding: 20px;
+    }
+
+    #lo.hidden {
+      display: none
+    }
+
+    .lc {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 20px;
+      padding: 32px;
+      width: 100%;
+      max-width: 420px;
+    }
+
+    .ll {
+      width: 48px;
+      height: 48px;
+      background: var(--primary);
+      border-radius: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #fff;
+      margin-bottom: 16px;
+    }
+
+    .lt {
+      font-family: 'Poppins', sans-serif;
+      font-size: 22px;
+      font-weight: 700;
+      color: var(--text-primary)
+    }
+
+    .ls {
+      font-size: 14px;
+      color: var(--text-secondary);
+      margin-top: 4px;
+      margin-bottom: 24px
+    }
+
+    .fg {
+      margin-bottom: 16px
+    }
+
+    .fl {
+      display: block;
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--text-primary);
+      margin-bottom: 6px
+    }
+
+    .fi {
+      width: 100%;
+      height: 48px;
+      padding: 10px 14px;
+      border: 1px solid var(--border-input);
+      border-radius: 10px;
+      background: var(--bg);
+      color: var(--text-primary);
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      font-size: 14px;
+    }
+
+    .fi:focus {
+      border-color: var(--focus);
+      outline: none;
+      background: var(--card)
+    }
+
+    .pw-wrap {
+      position: relative
+    }
+
+    .pw-toggle {
+      position: absolute;
+      right: 8px;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 36px;
+      height: 36px;
+      border: none;
+      background: transparent;
+      color: var(--text-secondary);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 8px;
+    }
+
+    .err-box {
+      background: #FEF2F2;
+      border: 1px solid #FECACA;
+      color: var(--error);
+      border-radius: 10px;
+      padding: 10px 14px;
+      font-size: 13px;
+      font-weight: 500;
+      margin-bottom: 16px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .err-box.hidden {
+      display: none
+    }
+
+    /* Modal Verifikasi */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(17, 24, 39, 0.45);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 500;
+      padding: 16px;
+    }
+
+    .modal-backdrop.open {
+      display: flex
+    }
+
+    .modal-box {
+      background: var(--card);
+      border-radius: 20px;
+      padding: 24px;
+      width: 100%;
+      max-width: 460px;
+      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.12);
+    }
+
+    .ta {
+      width: 100%;
+      min-height: 88px;
+      padding: 12px;
+      border: 1px solid var(--border-input);
+      border-radius: 10px;
+      background: var(--bg);
+      color: var(--text-primary);
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      font-size: 14px;
+      resize: vertical;
+    }
+
+    .ta:focus {
+      border-color: var(--focus);
+      outline: none;
+      background: var(--card)
+    }
+
+    /* Toast (3 detik sesuai DESIGN_SYSTEM.md) */
+    #tos {
+      position: fixed;
+      top: 20px;
+      right: 20px;
+      background: var(--primary);
+      color: #fff;
+      padding: 12px 18px;
+      border-radius: 12px;
+      font-size: 13px;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      z-index: 9999;
+      transform: translateY(-20px);
+      opacity: 0;
+      pointer-events: none;
+      transition: all .25s var(--ease);
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.14);
+    }
+
+    #tos.show {
+      transform: translateY(0);
+      opacity: 1
+    }
+
+    /* Responsive */
+    @media(max-width:1024px) {
+      .kpi-strip {
+        grid-template-columns: repeat(2, 1fr)
+      }
+
+      .kpi-cell {
+        border-bottom: 1px solid var(--line)
+      }
+
+      .grid-2 {
+        grid-template-columns: 1fr
+      }
+    }
+
+    @media(max-width:768px) {
+      .sb {
+        transform: translateX(-100%);
+        transition: transform .25s var(--ease)
+      }
+
+      .sb.open {
+        transform: translateX(0)
+      }
+
+      .main {
+        margin-left: 0
+      }
+
+      .hdr-menu {
+        display: flex
+      }
+
+      .con {
+        padding: 16px
+      }
+
+      .kpi-strip {
+        grid-template-columns: 1fr
+      }
+
+      .kpi-cell {
+        border-right: none
+      }
+    }
+  </style>
 </head>
+
 <body>
 
-<!-- Login Overlay -->
-<div id="lo">
-  <div class="lc">
-    <div class="ll" style="background:var(--primary);padding:6px"><img src="logo.png" alt="Logo Eco Plamo" style="width:100%;height:100%;object-fit:contain"/></div>
-    <h1 class="lt">Portal DLH Eco Plamo</h1>
-    <p class="ls">Masuk sebagai Petugas Dinas Lingkungan Hidup untuk mengakses agregat kawasan, verifikasi laporan, dan ekspor berita acara.</p>
-    <div id="lerr" class="err-box hidden"><span class="material-icons-round" style="font-size:18px">error_outline</span><span id="lmsg">Terjadi kesalahan.</span></div>
-    <form id="lform" onsubmit="doLogin(event)">
-      <div class="fg">
-        <label class="fl" for="wa">Nomor WhatsApp</label>
-        <input id="wa" class="fi" type="tel" placeholder="08xxxxxxxxxx" autocomplete="username" required/>
-      </div>
-      <div class="fg">
-        <label class="fl" for="pw">Kata Sandi</label>
-        <div class="pw-wrap">
-          <input id="pw" class="fi" type="password" placeholder="Masukkan kata sandi" autocomplete="current-password" required style="padding-right:48px"/>
-          <button type="button" class="pw-toggle" onclick="tpw()" aria-label="Tampilkan kata sandi"><span class="material-icons-round" id="pwi">visibility_off</span></button>
-        </div>
-      </div>
-      <button id="lbtn" class="btn-primary" type="submit" style="width:100%;min-height:48px;margin-top:4px">Masuk ke Portal DLH</button>
-    </form>
-    <div style="margin-top:16px;padding-top:16px;border-top:1px solid var(--line)">
-      <button type="button" class="btn-outline" style="width:100%;font-size:13px" onclick="turl()">Konfigurasi URL Server</button>
-      <div id="uw" style="display:none;margin-top:10px">
-        <input id="uinp" class="fi" type="url" placeholder="http://127.0.0.1:8000/api"/>
-        <p style="font-size:12px;color:var(--text-secondary);margin-top:6px">Default: <span id="durl"></span></p>
-      </div>
-    </div>
-  </div>
-</div>
-
-<!-- Sidebar -->
-<nav class="sb" id="sb" aria-label="Navigasi DLH">
-  <div class="sb-brand">
-    <div class="sb-logo" style="padding:5px"><img src="logo.png" alt="Logo Eco Plamo" style="width:100%;height:100%;object-fit:contain"/></div>
-    <div>
-      <div class="sb-brand-title">Eco Plamo</div>
-      <div class="sb-brand-sub">Portal Pengawasan DLH</div>
-    </div>
-  </div>
-  <div class="sb-nav">
-    <div class="nav-lbl">Menu Utama</div>
-    <button class="ni active" id="n-dashboard" onclick="gp('dashboard')"><span class="material-icons-round">dashboard</span>Agregat &amp; Ringkasan</button>
-    <button class="ni" id="n-laporan" onclick="gp('laporan')"><span class="material-icons-round">verified</span>Verifikasi &amp; Ekspor</button>
-    <button class="ni" id="n-warga" onclick="gp('warga')"><span class="material-icons-round">people</span>Data Nasabah</button>
-    <div class="nav-lbl" style="margin-top:12px">Sistem</div>
-    <button class="ni" id="n-pengaturan" onclick="gp('pengaturan')"><span class="material-icons-round">settings</span>Pengaturan Server</button>
-  </div>
-  <div class="sb-foot">
-    <div class="sb-user">
-      <div class="nm" id="sbn">—</div>
-      <div class="np" id="sbnip">NIP: —</div>
-    </div>
-    <button class="btn-logout" onclick="doLogout()"><span class="material-icons-round" style="font-size:18px">logout</span>Keluar</button>
-  </div>
-</nav>
-
-<!-- Main Content -->
-<main class="main">
-  <header class="hdr">
-    <button class="hdr-menu" type="button" onclick="toggleSidebar()" aria-label="Buka menu"><span class="material-icons-round">menu</span></button>
-    <h1 class="hdr-ttl" id="pgt">Agregat &amp; Ringkasan</h1>
-    <span class="nip-pill" id="hnip">NIP: —</span>
-    <div class="av" id="hav" aria-hidden="true">D</div>
-  </header>
-
-  <div class="con">
-    <!-- TAB 1: DASHBOARD AGREGAT -->
-    <section id="p-dashboard">
-      <div class="toolbar">
-        <div class="filter-group">
-          <select id="f-bulan" class="sel" aria-label="Pilih bulan" onchange="loadDash()">
-            <option value="1">Januari</option><option value="2">Februari</option><option value="3">Maret</option>
-            <option value="4">April</option><option value="5">Mei</option><option value="6">Juni</option>
-            <option value="7">Juli</option><option value="8">Agustus</option><option value="9">September</option>
-            <option value="10">Oktober</option><option value="11">November</option><option value="12">Desember</option>
-          </select>
-          <select id="f-tahun" class="sel" aria-label="Pilih tahun" onchange="loadDash()"></select>
-          <label style="display:inline-flex;align-items:center;gap:6px;font-size:13px;color:var(--text-secondary);cursor:pointer;padding:0 6px">
-            <input type="checkbox" id="f-semua" onchange="toggleSemuaPeriode()" style="width:16px;height:16px;accent-color:var(--primary)"/> Semua Periode
-          </label>
-        </div>
-        <div class="action-group">
-          <button type="button" class="btn-outline" onclick="exportFile('berita-acara')"><span class="material-icons-round" style="font-size:18px">picture_as_pdf</span>Ekspor PDF</button>
-          <button type="button" class="btn-outline" onclick="exportFile('excel')"><span class="material-icons-round" style="font-size:18px">table_view</span>Ekspor Excel</button>
-        </div>
-      </div>
-
-      <div id="ld" class="card" style="text-align:center;padding:48px 20px">Memuat data agregat periode...</div>
-
-      <div id="dc" style="display:none">
-        <!-- Hero Status Verifikasi & Total Berat -->
-        <div class="hero-card">
-          <div>
-            <div class="hero-meta">Rekapitulasi Sampah Terkumpul · <strong id="lbl-periode">—</strong></div>
-            <div class="hero-num tabular" id="hero-kg">0 Kg</div>
-            <div class="hero-sub">Total Nilai Konversi: <strong class="tabular" id="hero-rp">Rp 0</strong> · Status: <strong id="hero-status">Menunggu Verifikasi</strong></div>
-          </div>
-          <div class="hero-actions">
-            <button type="button" class="btn-hero" id="btn-verifikasi-hero" onclick="openVerifyModal()">
-              <span class="material-icons-round" style="font-size:20px">verified</span>
-              <span id="btn-verifikasi-txt">Verifikasi Laporan</span>
-            </button>
-          </div>
-        </div>
-
-        <!-- KPI Strip -->
-        <div class="kpi-strip">
-          <div class="kpi-cell">
-            <div class="kpi-lbl">Total Sampah Terkumpul</div>
-            <div class="kpi-val tabular" id="vsampah">0 Kg</div>
-            <div class="kpi-sub">Sesuai detail setoran masuk</div>
-          </div>
-          <div class="kpi-cell">
-            <div class="kpi-lbl">Total Nilai Konversi</div>
-            <div class="kpi-val tabular" id="vnilai">Rp 0</div>
-            <div class="kpi-sub">Tagihan kas 1:1 ke DLH</div>
-          </div>
-          <div class="kpi-cell">
-            <div class="kpi-lbl">Dana Tunai Dicairkan Warga</div>
-            <div class="kpi-val tabular" id="vcair">Rp 0</div>
-            <div class="kpi-sub">Pencairan disetujui periode ini</div>
-          </div>
-          <div class="kpi-cell">
-            <div class="kpi-lbl">Nasabah Aktif &amp; Posko</div>
-            <div class="kpi-val tabular" id="vwarga">0</div>
-            <div class="kpi-sub" id="vrtrw-sub">0 Posko RT/RW terdaftar</div>
-          </div>
-        </div>
-
-        <!-- Rincian Per Kategori & Status Verifikasi -->
-        <div class="grid-2">
-          <div class="card">
-            <div class="card-head">
-              <div>
-                <h2 class="card-title">Rincian per Kategori Sampah</h2>
-                <p class="card-sub">Agregat berat dan nilai konversi untuk pencocokan timbangan fisik</p>
-              </div>
-            </div>
-            <div class="tw">
-              <table class="tb">
-                <thead>
-                  <tr>
-                    <th>Kategori</th>
-                    <th class="tr">Jenis Item</th>
-                    <th class="tr">Setoran</th>
-                    <th class="tr">Berat (Kg)</th>
-                    <th class="tr">Nilai (Rp)</th>
-                  </tr>
-                </thead>
-                <tbody id="kat-body"></tbody>
-                <tfoot id="kat-foot"></tfoot>
-              </table>
-            </div>
-          </div>
-
-          <div class="card">
-            <div class="card-head">
-              <div>
-                <h2 class="card-title">Status Serah Terima &amp; Audit</h2>
-                <p class="card-sub">Catatan pemeriksaan fisik &amp; penyerahan dana tunai</p>
-              </div>
-              <span id="ver-badge" class="badge badge-wait">Menunggu</span>
-            </div>
-            <div style="display:flex;flex-direction:column;gap:12px;font-size:14px">
-              <div style="display:flex;justify-content:space-between;border-bottom:1px solid var(--line);padding-bottom:8px">
-                <span style="color:var(--text-secondary)">Waktu Verifikasi</span>
-                <strong id="ver-waktu" class="tabular">—</strong>
-              </div>
-              <div style="display:flex;justify-content:space-between;border-bottom:1px solid var(--line);padding-bottom:8px">
-                <span style="color:var(--text-secondary)">NIP Verifikator</span>
-                <strong id="ver-nip" class="tabular">—</strong>
-              </div>
-              <div style="display:flex;justify-content:space-between;border-bottom:1px solid var(--line);padding-bottom:8px">
-                <span style="color:var(--text-secondary)">Estimasi Reduksi CO₂</span>
-                <strong id="vco2" class="tabular">0 Kg</strong>
-              </div>
-              <div>
-                <div style="color:var(--text-secondary);font-size:13px;margin-bottom:4px">Catatan Verifikasi</div>
-                <div id="ver-catatan" style="background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-size:13px;color:var(--text-primary)">—</div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- TAB 2: VERIFIKASI & EKSPOR RIWAYAT -->
-    <section id="p-laporan" style="display:none">
-      <div class="card">
-        <div class="card-head">
-          <div>
-            <h2 class="card-title">Riwayat Verifikasi Laporan Periode</h2>
-            <p class="card-sub">Verifikasi kesesuaian timbangan fisik, serah terima kas, dan unduh Berita Acara atau Excel</p>
-          </div>
-          <button type="button" class="btn-primary" onclick="openVerifyModal()"><span class="material-icons-round" style="font-size:18px">add_task</span>Verifikasi Periode Aktif</button>
-        </div>
-        <div id="vld" style="padding:24px;text-align:center;color:var(--text-secondary)">Memuat daftar laporan...</div>
-        <div class="tw" id="vtbl" style="display:none">
-          <table class="tb">
-            <thead>
-              <tr>
-                <th>Periode</th>
-                <th class="tr">Total Berat (Kg)</th>
-                <th class="tr">Nilai Konversi (Rp)</th>
-                <th>Status</th>
-                <th>Waktu Verifikasi</th>
-                <th>Aksi</th>
-              </tr>
-            </thead>
-            <tbody id="vbody"></tbody>
-          </table>
-        </div>
-      </div>
-    </section>
-
-    <!-- TAB 3: DATA NASABAH -->
-    <section id="p-warga" style="display:none">
-      <div class="card">
-        <div class="card-head">
-          <div>
-            <h2 class="card-title">Data Nasabah Terdaftar</h2>
-            <p class="card-sub">Daftar seluruh warga dan saldo tabungan sampah saat ini</p>
-          </div>
-        </div>
-        <div id="wld" style="padding:24px;text-align:center;color:var(--text-secondary)">Memuat data warga...</div>
-        <div class="tw" id="wtbl" style="display:none">
-          <table class="tb">
-            <thead>
-              <tr>
-                <th>#</th>
-                <th>Nama</th>
-                <th>No. WhatsApp</th>
-                <th>Alamat</th>
-                <th class="tr">Saldo (Rp)</th>
-                <th class="tr">Total Setor (Kg)</th>
-                <th class="tc">Frekuensi</th>
-              </tr>
-            </thead>
-            <tbody id="wbody"></tbody>
-          </table>
-        </div>
-      </div>
-    </section>
-
-    <!-- TAB 4: PENGATURAN -->
-    <section id="p-pengaturan" style="display:none">
-      <div class="card" style="max-width:520px">
-        <div class="card-head">
-          <div>
-            <h2 class="card-title">URL Server Backend</h2>
-            <p class="card-sub">Sesuaikan alamat API jika mengakses dari jaringan berbeda</p>
-          </div>
+  <!-- Login Overlay -->
+  <div id="lo">
+    <div class="lc">
+      <div class="ll" style="background:var(--primary);padding:6px"><img src="logo.png" alt="Logo Eco Plamo"
+          style="width:100%;height:100%;object-fit:contain" /></div>
+      <h1 class="lt">Portal DLH Eco Plamo</h1>
+      <p class="ls">Masuk sebagai Petugas Dinas Lingkungan Hidup untuk mengakses agregat kawasan, verifikasi laporan,
+        dan ekspor berita acara.</p>
+      <div id="lerr" class="err-box hidden"><span class="material-icons-round"
+          style="font-size:18px">error_outline</span><span id="lmsg">Terjadi kesalahan.</span></div>
+      <form id="lform" onsubmit="doLogin(event)">
+        <div class="fg">
+          <label class="fl" for="wa">Nomor WhatsApp</label>
+          <input id="wa" class="fi" type="tel" placeholder="08xxxxxxxxxx" autocomplete="username" required />
         </div>
         <div class="fg">
-          <label class="fl" for="surl">Base URL API</label>
-          <input id="surl" class="fi" type="url"/>
+          <label class="fl" for="pw">Kata Sandi</label>
+          <div class="pw-wrap">
+            <input id="pw" class="fi" type="password" placeholder="Masukkan kata sandi" autocomplete="current-password"
+              required style="padding-right:48px" />
+            <button type="button" class="pw-toggle" onclick="tpw()" aria-label="Tampilkan kata sandi"><span
+                class="material-icons-round" id="pwi">visibility_off</span></button>
+          </div>
         </div>
-        <div style="display:flex;gap:10px">
-          <button type="button" class="btn-primary" style="flex:1" onclick="saveUrl()">Simpan URL</button>
-          <button type="button" class="btn-outline" style="flex:1" onclick="rstUrl()">Reset Default</button>
+        <button id="lbtn" class="btn-primary" type="submit" style="width:100%;min-height:48px;margin-top:4px">Masuk ke
+          Portal DLH</button>
+      </form>
+      <div style="margin-top:16px;padding-top:16px;border-top:1px solid var(--line)">
+        <button type="button" class="btn-outline" style="width:100%;font-size:13px" onclick="turl()">Konfigurasi URL
+          Server</button>
+        <div id="uw" style="display:none;margin-top:10px">
+          <input id="uinp" class="fi" type="url" placeholder="http://127.0.0.1:8000/api" />
+          <p style="font-size:12px;color:var(--text-secondary);margin-top:6px">Default: <span id="durl"></span></p>
         </div>
       </div>
-    </section>
-  </div>
-</main>
-
-<!-- Modal Verifikasi Laporan -->
-<div class="modal-backdrop" id="verify-modal" role="dialog" aria-modal="true" aria-labelledby="vm-title">
-  <div class="modal-box">
-    <h2 id="vm-title" style="font-size:18px;font-weight:700;margin-bottom:6px">Verifikasi Laporan &amp; Serah Terima</h2>
-    <p style="font-size:13px;color:var(--text-secondary);margin-bottom:16px">
-      Konfirmasi bahwa sampah fisik periode <strong id="vm-periode">—</strong> telah diterima DLH dan dana tunai telah diserahkan kepada pengurus.
-    </p>
-    <div style="background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-bottom:16px;font-size:13px">
-      <div style="display:flex;justify-content:space-between;margin-bottom:4px">
-        <span style="color:var(--text-secondary)">Total Berat Sampah</span>
-        <strong id="vm-kg" class="tabular">0 Kg</strong>
-      </div>
-      <div style="display:flex;justify-content:space-between">
-        <span style="color:var(--text-secondary)">Total Nilai / Dana Tunai</span>
-        <strong id="vm-rp" class="tabular">Rp 0</strong>
-      </div>
-    </div>
-    <div class="fg">
-      <label class="fl" for="vm-catatan">Catatan Pemeriksaan (Opsional)</label>
-      <textarea id="vm-catatan" class="ta" placeholder="Contoh: Timbangan fisik sesuai rekapitulasi sistem dan dana tunai diserahkan lengkap."></textarea>
-    </div>
-    <div style="display:flex;gap:10px;justify-content:flex-end">
-      <button type="button" class="btn-outline" onclick="closeVerifyModal()">Batal</button>
-      <button type="button" class="btn-primary" id="vm-submit" onclick="submitVerifikasi()">Sahkan &amp; Verifikasi</button>
     </div>
   </div>
-</div>
 
-<div id="tos" role="status" aria-live="polite"><span class="material-icons-round" id="tico" style="font-size:18px">check_circle</span><span id="tmsg">OK</span></div>
+  <!-- Sidebar -->
+  <nav class="sb" id="sb" aria-label="Navigasi DLH">
+    <div class="sb-brand">
+      <div class="sb-logo" style="padding:5px"><img src="logo.png" alt="Logo Eco Plamo"
+          style="width:100%;height:100%;object-fit:contain" /></div>
+      <div>
+        <div class="sb-brand-title">Eco Plamo</div>
+        <div class="sb-brand-sub">Portal Pengawasan DLH</div>
+      </div>
+    </div>
+    <div class="sb-nav">
+      <div class="nav-lbl">Menu Utama</div>
+      <button class="ni active" id="n-dashboard" onclick="gp('dashboard')"><span
+          class="material-icons-round">dashboard</span>Agregat &amp; Ringkasan</button>
+      <button class="ni" id="n-laporan" onclick="gp('laporan')"><span
+          class="material-icons-round">verified</span>Verifikasi &amp; Ekspor</button>
+      <button class="ni" id="n-warga" onclick="gp('warga')"><span class="material-icons-round">people</span>Data
+        Nasabah</button>
+      <div class="nav-lbl" style="margin-top:12px">Sistem</div>
+      <button class="ni" id="n-pengaturan" onclick="gp('pengaturan')"><span
+          class="material-icons-round">settings</span>Pengaturan Server</button>
+    </div>
+    <div class="sb-foot">
+      <div class="sb-user">
+        <div class="nm" id="sbn">—</div>
+        <div class="np" id="sbnip">NIP: —</div>
+      </div>
+      <button class="btn-logout" onclick="doLogout()"><span class="material-icons-round"
+          style="font-size:18px">logout</span>Keluar</button>
+    </div>
+  </nav>
 
-<script>
-const DEF = window.location.origin + '/api';
-const KT = 'dlh_tok', KU = 'dlh_usr', KB = 'dlh_url';
-const G = id => document.getElementById(id);
-const getApi = () => (localStorage.getItem(KB) || DEF).replace(/\/$/, '');
-const getTok = () => localStorage.getItem(KT);
-const getUsr = () => { try { return JSON.parse(localStorage.getItem(KU) || 'null'); } catch { return null; } };
-const esc = s => String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
-const fmt = n => Number(n || 0).toLocaleString('id-ID');
-const fkg = n => parseFloat(n || 0).toLocaleString('id-ID', { minimumFractionDigits: 0, maximumFractionDigits: 2 }) + ' Kg';
+  <!-- Main Content -->
+  <main class="main">
+    <header class="hdr">
+      <button class="hdr-menu" type="button" onclick="toggleSidebar()" aria-label="Buka menu"><span
+          class="material-icons-round">menu</span></button>
+      <h1 class="hdr-ttl" id="pgt">Agregat &amp; Ringkasan</h1>
+      <span class="nip-pill" id="hnip">NIP: —</span>
+      <div class="av" id="hav" aria-hidden="true">D</div>
+    </header>
 
-let currentState = { bulan: new Date().getMonth() + 1, tahun: new Date().getFullYear(), semua: false, data: null };
+    <div class="con">
+      <!-- TAB 1: DASHBOARD AGREGAT -->
+      <section id="p-dashboard">
+        <div class="toolbar">
+          <div class="filter-group">
+            <select id="f-bulan" class="sel" aria-label="Pilih bulan" onchange="loadDash()">
+              <option value="1">Januari</option>
+              <option value="2">Februari</option>
+              <option value="3">Maret</option>
+              <option value="4">April</option>
+              <option value="5">Mei</option>
+              <option value="6">Juni</option>
+              <option value="7">Juli</option>
+              <option value="8">Agustus</option>
+              <option value="9">September</option>
+              <option value="10">Oktober</option>
+              <option value="11">November</option>
+              <option value="12">Desember</option>
+            </select>
+            <select id="f-tahun" class="sel" aria-label="Pilih tahun" onchange="loadDash()"></select>
+            <label
+              style="display:inline-flex;align-items:center;gap:6px;font-size:13px;color:var(--text-secondary);cursor:pointer;padding:0 6px">
+              <input type="checkbox" id="f-semua" onchange="toggleSemuaPeriode()"
+                style="width:16px;height:16px;accent-color:var(--primary)" /> Semua Periode
+            </label>
+          </div>
+          <div class="action-group">
+            <button type="button" class="btn-outline" onclick="exportFile('berita-acara')"><span
+                class="material-icons-round" style="font-size:18px">picture_as_pdf</span>Ekspor PDF</button>
+            <button type="button" class="btn-outline" onclick="exportFile('excel')"><span class="material-icons-round"
+                style="font-size:18px">table_view</span>Ekspor Excel</button>
+          </div>
+        </div>
 
-function initPeriodControls() {
-  const now = new Date();
-  G('f-bulan').value = String(now.getMonth() + 1);
-  const ySel = G('f-tahun');
-  ySel.innerHTML = '';
-  for (let y = now.getFullYear(); y >= now.getFullYear() - 3; y--) {
-    const opt = document.createElement('option');
-    opt.value = String(y);
-    opt.textContent = String(y);
-    ySel.appendChild(opt);
-  }
-  ySel.value = String(now.getFullYear());
-}
+        <div id="ld" class="card" style="text-align:center;padding:48px 20px">Memuat data agregat periode...</div>
 
-function initUrls() {
-  const u = getApi();
-  [G('uinp'), G('surl')].forEach(el => { if (el) el.value = u; });
-  G('durl').textContent = DEF;
-}
-function turl() { const w = G('uw'); w.style.display = w.style.display === 'none' ? 'block' : 'none'; }
-function saveUrl() { const v = (G('surl').value || '').trim() || DEF; localStorage.setItem(KB, v); toast('URL server disimpan'); }
-function rstUrl() { localStorage.removeItem(KB); G('surl').value = DEF; toast('URL direset ke default'); }
-function toggleSidebar() { G('sb').classList.toggle('open'); }
+        <div id="dc" style="display:none">
+          <!-- Hero Status Verifikasi & Total Berat -->
+          <div class="hero-card">
+            <div>
+              <div class="hero-meta">Rekapitulasi Sampah Terkumpul · <strong id="lbl-periode">—</strong></div>
+              <div class="hero-num tabular" id="hero-kg">0 Kg</div>
+              <div class="hero-sub">Total Nilai Konversi: <strong class="tabular" id="hero-rp">Rp 0</strong> · Status:
+                <strong id="hero-status">Menunggu Verifikasi</strong>
+              </div>
+            </div>
+            <div class="hero-actions">
+              <button type="button" class="btn-hero" id="btn-verifikasi-hero" onclick="openVerifyModal(null,null,'diverifikasi')">
+                <span class="material-icons-round" style="font-size:20px">verified</span>
+                <span id="btn-verifikasi-txt">Verifikasi Laporan</span>
+              </button>
+            </div>
+          </div>
 
-let tt;
-function toast(m, ok = true) {
-  G('tmsg').textContent = m;
-  G('tico').textContent = ok ? 'check_circle' : 'error_outline';
-  G('tos').style.background = ok ? '#005E3F' : '#A31515';
-  G('tos').classList.add('show');
-  clearTimeout(tt);
-  tt = setTimeout(() => G('tos').classList.remove('show'), 3000);
-}
+          <!-- KPI Strip -->
+          <div class="kpi-strip">
+            <div class="kpi-cell">
+              <div class="kpi-lbl">Total Sampah Terkumpul</div>
+              <div class="kpi-val tabular" id="vsampah">0 Kg</div>
+              <div class="kpi-sub">Sesuai detail setoran masuk</div>
+            </div>
+            <div class="kpi-cell">
+              <div class="kpi-lbl">Total Nilai Konversi</div>
+              <div class="kpi-val tabular" id="vnilai">Rp 0</div>
+              <div class="kpi-sub">Tagihan kas 1:1 ke DLH</div>
+            </div>
+            <div class="kpi-cell">
+              <div class="kpi-lbl">Dana Tunai Dicairkan Warga</div>
+              <div class="kpi-val tabular" id="vcair">Rp 0</div>
+              <div class="kpi-sub">Pencairan disetujui periode ini</div>
+            </div>
+            <div class="kpi-cell">
+              <div class="kpi-lbl">Nasabah Aktif &amp; Posko</div>
+              <div class="kpi-val tabular" id="vwarga">0</div>
+              <div class="kpi-sub" id="vrtrw-sub">0 Posko RT/RW terdaftar</div>
+            </div>
+          </div>
 
-let pv = false;
-function tpw() { pv = !pv; G('pw').type = pv ? 'text' : 'password'; G('pwi').textContent = pv ? 'visibility' : 'visibility_off'; }
+          <!-- Rincian Per Kategori & Status Verifikasi -->
+          <div class="grid-2">
+            <div class="card">
+              <div class="card-head">
+                <div>
+                  <h2 class="card-title">Rincian per Kategori Sampah</h2>
+                  <p class="card-sub">Agregat berat dan nilai konversi untuk pencocokan timbangan fisik</p>
+                </div>
+              </div>
+              <div class="tw">
+                <table class="tb">
+                  <thead>
+                    <tr>
+                      <th>Kategori</th>
+                      <th class="tr">Jenis Item</th>
+                      <th class="tr">Setoran</th>
+                      <th class="tr">Berat (Kg)</th>
+                      <th class="tr">Nilai (Rp)</th>
+                    </tr>
+                  </thead>
+                  <tbody id="kat-body"></tbody>
+                  <tfoot id="kat-foot"></tfoot>
+                </table>
+              </div>
+            </div>
 
-async function req(path, opts = {}) {
-  const t = getTok();
-  const h = { 'Content-Type': 'application/json', 'Accept': 'application/json', ...(t ? { 'Authorization': 'Bearer ' + t } : {}), ...(opts.headers || {}) };
-  const r = await fetch(getApi() + path, { ...opts, headers: h });
-  return { ok: r.ok, data: await r.json() };
-}
+            <div class="card">
+              <div class="card-head">
+                <div>
+                  <h2 class="card-title">Grafik Kategori &amp; Status Audit</h2>
+                  <p class="card-sub">Proporsi berat sampah per kategori serta catatan pemeriksaan</p>
+                </div>
+                <span id="ver-badge" class="badge badge-wait">Menunggu</span>
+              </div>
+              <div id="kat-chart" style="display:flex;flex-direction:column;gap:12px;margin-bottom:18px"></div>
+              <div style="display:flex;flex-direction:column;gap:10px;font-size:14px;border-top:1px solid var(--line);padding-top:14px">
+                <div style="display:flex;justify-content:space-between">
+                  <span style="color:var(--text-secondary)">Waktu Verifikasi</span>
+                  <strong id="ver-waktu" class="tabular">—</strong>
+                </div>
+                <div style="display:flex;justify-content:space-between">
+                  <span style="color:var(--text-secondary)">NIP Verifikator</span>
+                  <strong id="ver-nip" class="tabular">—</strong>
+                </div>
+                <div style="display:flex;justify-content:space-between">
+                  <span style="color:var(--text-secondary)">Estimasi Reduksi CO₂</span>
+                  <strong id="vco2" class="tabular">0 Kg</strong>
+                </div>
+                <div>
+                  <div style="color:var(--text-secondary);font-size:13px;margin-bottom:4px">Catatan Verifikasi / Revisi</div>
+                  <div id="ver-catatan"
+                    style="background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-size:13px;color:var(--text-primary)">
+                    —</div>
+                </div>
+              </div>
+            </div>
+          </div>
 
-async function doLogin(e) {
-  e.preventDefault();
-  const btn = G('lbtn'), eb = G('lerr'), em = G('lmsg');
-  const cu = (G('uinp').value || '').trim();
-  if (cu) localStorage.setItem(KB, cu);
-  btn.disabled = true;
-  btn.textContent = 'Memverifikasi...';
-  eb.classList.add('hidden');
-  try {
-    const { ok, data } = await req('/login', { method: 'POST', body: JSON.stringify({ no_whatsapp: G('wa').value.trim(), password: G('pw').value }) });
-    if (ok && data.success && data.data?.user?.role === 'dlh') {
-      localStorage.setItem(KT, data.data.token);
-      localStorage.setItem(KU, JSON.stringify(data.data.user));
-      showApp(data.data.user);
-    } else if (ok && data.success && data.data?.user?.role !== 'dlh') {
-      em.textContent = 'Akses ditolak: akun ini bukan petugas DLH.';
-      eb.classList.remove('hidden');
-    } else {
-      em.textContent = data.message || 'Nomor WhatsApp atau kata sandi salah.';
-      eb.classList.remove('hidden');
+          <!-- Pengawasan Setoran Sampah & Pengurus Posko -->
+          <div class="grid-2">
+            <div class="card">
+              <div class="card-head">
+                <div>
+                  <h2 class="card-title">Pengawasan Setoran Sampah</h2>
+                  <p class="card-sub">Transaksi penyetoran warga dan pengurus pencatat pada periode ini</p>
+                </div>
+              </div>
+              <div class="tw">
+                <table class="tb">
+                  <thead>
+                    <tr>
+                      <th>Tanggal</th>
+                      <th>Warga</th>
+                      <th>Pengurus Pencatat</th>
+                      <th class="tr">Berat</th>
+                      <th class="tr">Nilai (Rp)</th>
+                    </tr>
+                  </thead>
+                  <tbody id="setoran-body"></tbody>
+                </table>
+              </div>
+            </div>
+            <div class="card">
+              <div class="card-head">
+                <div>
+                  <h2 class="card-title">Pengawasan Pengurus Posko</h2>
+                  <p class="card-sub">Pengurus RT/RW aktif yang mengelola setoran &amp; kas</p>
+                </div>
+              </div>
+              <div class="tw">
+                <table class="tb">
+                  <thead>
+                    <tr>
+                      <th>Nama Pengurus</th>
+                      <th>Jabatan</th>
+                      <th>No. WhatsApp</th>
+                    </tr>
+                  </thead>
+                  <tbody id="pengurus-body"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 2: VERIFIKASI & EKSPOR RIWAYAT -->
+      <section id="p-laporan" style="display:none">
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <h2 class="card-title">Riwayat Verifikasi Laporan Periode</h2>
+              <p class="card-sub">Verifikasi kesesuaian timbangan fisik, serah terima kas, dan unduh Berita Acara atau
+                Excel</p>
+            </div>
+            <button type="button" class="btn-primary" onclick="openVerifyModal()"><span class="material-icons-round"
+                style="font-size:18px">add_task</span>Verifikasi Periode Aktif</button>
+          </div>
+          <div id="vld" style="padding:24px;text-align:center;color:var(--text-secondary)">Memuat daftar laporan...
+          </div>
+          <div class="tw" id="vtbl" style="display:none">
+            <table class="tb">
+              <thead>
+                <tr>
+                  <th>Periode</th>
+                  <th class="tr">Total Berat (Kg)</th>
+                  <th class="tr">Nilai Konversi (Rp)</th>
+                  <th>Status</th>
+                  <th>Waktu Verifikasi</th>
+                  <th>Aksi</th>
+                </tr>
+              </thead>
+              <tbody id="vbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 3: DATA NASABAH -->
+      <section id="p-warga" style="display:none">
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <h2 class="card-title">Data Nasabah Terdaftar</h2>
+              <p class="card-sub">Daftar seluruh warga dan saldo tabungan sampah saat ini</p>
+            </div>
+          </div>
+          <div id="wld" style="padding:24px;text-align:center;color:var(--text-secondary)">Memuat data warga...</div>
+          <div class="tw" id="wtbl" style="display:none">
+            <table class="tb">
+              <thead>
+                <tr>
+                  <th>#</th>
+                  <th>Nama</th>
+                  <th>No. WhatsApp</th>
+                  <th>Alamat</th>
+                  <th class="tr">Saldo (Rp)</th>
+                  <th class="tr">Total Setor (Kg)</th>
+                  <th class="tc">Frekuensi</th>
+                </tr>
+              </thead>
+              <tbody id="wbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 4: PENGATURAN -->
+      <section id="p-pengaturan" style="display:none">
+        <div class="card" style="max-width:520px">
+          <div class="card-head">
+            <div>
+              <h2 class="card-title">URL Server Backend</h2>
+              <p class="card-sub">Sesuaikan alamat API jika mengakses dari jaringan berbeda</p>
+            </div>
+          </div>
+          <div class="fg">
+            <label class="fl" for="surl">Base URL API</label>
+            <input id="surl" class="fi" type="url" />
+          </div>
+          <div style="display:flex;gap:10px">
+            <button type="button" class="btn-primary" style="flex:1" onclick="saveUrl()">Simpan URL</button>
+            <button type="button" class="btn-outline" style="flex:1" onclick="rstUrl()">Reset Default</button>
+          </div>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <!-- Modal Verifikasi Laporan -->
+  <div class="modal-backdrop" id="verify-modal" role="dialog" aria-modal="true" aria-labelledby="vm-title">
+    <div class="modal-box">
+      <h2 id="vm-title" style="font-size:18px;font-weight:700;margin-bottom:6px">Verifikasi Laporan &amp; Serah Terima
+      </h2>
+      <p style="font-size:13px;color:var(--text-secondary);margin-bottom:16px">
+        Konfirmasi bahwa sampah fisik periode <strong id="vm-periode">—</strong> telah diterima DLH dan dana tunai telah
+        diserahkan kepada pengurus.
+      </p>
+      <div
+        style="background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-bottom:16px;font-size:13px">
+        <div style="display:flex;justify-content:space-between;margin-bottom:4px">
+          <span style="color:var(--text-secondary)">Total Berat Sampah</span>
+          <strong id="vm-kg" class="tabular">0 Kg</strong>
+        </div>
+        <div style="display:flex;justify-content:space-between">
+          <span style="color:var(--text-secondary)">Total Nilai / Dana Tunai</span>
+          <strong id="vm-rp" class="tabular">Rp 0</strong>
+        </div>
+      </div>
+      <div class="fg">
+        <label class="fl" for="vm-catatan">Catatan Pemeriksaan (Opsional)</label>
+        <textarea id="vm-catatan" class="ta"
+          placeholder="Contoh: Timbangan fisik sesuai rekapitulasi sistem dan dana tunai diserahkan lengkap."></textarea>
+      </div>
+      <div style="display:flex;gap:10px;justify-content:flex-end">
+        <button type="button" class="btn-outline" onclick="closeVerifyModal()">Batal</button>
+        <button type="button" class="btn-primary" id="vm-submit" onclick="submitVerifikasi()">Sahkan &amp;
+          Verifikasi</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="tos" role="status" aria-live="polite"><span class="material-icons-round" id="tico"
+      style="font-size:18px">check_circle</span><span id="tmsg">OK</span></div>
+
+  <script>
+    const DEF = window.location.origin + '/api';
+    const KT = 'dlh_tok', KU = 'dlh_usr', KB = 'dlh_url';
+    const G = id => document.getElementById(id);
+    const getApi = () => (localStorage.getItem(KB) || DEF).replace(/\/$/, '');
+    const getTok = () => localStorage.getItem(KT);
+    const getUsr = () => { try { return JSON.parse(localStorage.getItem(KU) || 'null'); } catch { return null; } };
+    const esc = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    const fmt = n => Number(n || 0).toLocaleString('id-ID');
+    const fkg = n => parseFloat(n || 0).toLocaleString('id-ID', { minimumFractionDigits: 0, maximumFractionDigits: 2 }) + ' Kg';
+
+    let currentState = { bulan: new Date().getMonth() + 1, tahun: new Date().getFullYear(), semua: false, data: null };
+
+    function initPeriodControls() {
+      const now = new Date();
+      G('f-bulan').value = String(now.getMonth() + 1);
+      const ySel = G('f-tahun');
+      ySel.innerHTML = '';
+      for (let y = now.getFullYear(); y >= now.getFullYear() - 3; y--) {
+        const opt = document.createElement('option');
+        opt.value = String(y);
+        opt.textContent = String(y);
+        ySel.appendChild(opt);
+      }
+      ySel.value = String(now.getFullYear());
     }
-  } catch {
-    em.textContent = 'Tidak dapat menghubungi server. Pastikan backend berjalan.';
-    eb.classList.remove('hidden');
-  }
-  btn.disabled = false;
-  btn.textContent = 'Masuk ke Portal DLH';
-}
 
-function showApp(u) {
-  G('lo').classList.add('hidden');
-  const n = u.nama_lengkap || 'Pegawai DLH', nip = u.role_data?.nip_pegawai || '-';
-  G('hav').textContent = n.charAt(0).toUpperCase();
-  G('hnip').textContent = 'NIP: ' + nip;
-  G('sbn').textContent = n;
-  G('sbnip').textContent = 'NIP: ' + nip;
-  initUrls();
-  loadDash();
-}
+    function initUrls() {
+      const u = getApi();
+      [G('uinp'), G('surl')].forEach(el => { if (el) el.value = u; });
+      G('durl').textContent = DEF;
+    }
+    function turl() { const w = G('uw'); w.style.display = w.style.display === 'none' ? 'block' : 'none'; }
+    function saveUrl() { const v = (G('surl').value || '').trim() || DEF; localStorage.setItem(KB, v); toast('URL server disimpan'); }
+    function rstUrl() { localStorage.removeItem(KB); G('surl').value = DEF; toast('URL direset ke default'); }
+    function toggleSidebar() { G('sb').classList.toggle('open'); }
 
-async function doLogout() {
-  if (!confirm('Yakin ingin keluar dari Portal DLH?')) return;
-  try { await req('/logout', { method: 'POST' }); } catch {}
-  localStorage.removeItem(KT);
-  localStorage.removeItem(KU);
-  location.reload();
-}
+    let tt;
+    function toast(m, ok = true) {
+      G('tmsg').textContent = m;
+      G('tico').textContent = ok ? 'check_circle' : 'error_outline';
+      G('tos').style.background = ok ? '#005E3F' : '#A31515';
+      G('tos').classList.add('show');
+      clearTimeout(tt);
+      tt = setTimeout(() => G('tos').classList.remove('show'), 3000);
+    }
 
-const PAGES = ['dashboard', 'laporan', 'warga', 'pengaturan'];
-const PTITLES = { dashboard: 'Agregat & Ringkasan', laporan: 'Verifikasi & Ekspor', warga: 'Data Nasabah', pengaturan: 'Pengaturan Server' };
-function gp(name) {
-  PAGES.forEach(p => {
-    G('p-' + p).style.display = p === name ? '' : 'none';
-    const n = G('n-' + p);
-    if (n) n.classList[p === name ? 'add' : 'remove']('active');
-  });
-  G('pgt').textContent = PTITLES[name] || name;
-  G('sb').classList.remove('open');
-  if (name === 'laporan') loadVerifikasiList();
-  if (name === 'warga' && !G('wbody').children.length) loadWarga();
-}
+    let pv = false;
+    function tpw() { pv = !pv; G('pw').type = pv ? 'text' : 'password'; G('pwi').textContent = pv ? 'visibility' : 'visibility_off'; }
 
-function toggleSemuaPeriode() {
-  const all = G('f-semua').checked;
-  G('f-bulan').disabled = all;
-  G('f-tahun').disabled = all;
-  loadDash();
-}
+    async function req(path, opts = {}) {
+      const t = getTok();
+      const h = { 'Content-Type': 'application/json', 'Accept': 'application/json', ...(t ? { 'Authorization': 'Bearer ' + t } : {}), ...(opts.headers || {}) };
+      const r = await fetch(getApi() + path, { ...opts, headers: h });
+      return { ok: r.ok, data: await r.json() };
+    }
 
-async function loadDash() {
-  const bulan = Number(G('f-bulan').value);
-  const tahun = Number(G('f-tahun').value);
-  const semua = G('f-semua').checked;
-  currentState.bulan = bulan;
-  currentState.tahun = tahun;
-  currentState.semua = semua;
+    async function doLogin(e) {
+      e.preventDefault();
+      const btn = G('lbtn'), eb = G('lerr'), em = G('lmsg');
+      const cu = (G('uinp').value || '').trim();
+      if (cu) localStorage.setItem(KB, cu);
+      btn.disabled = true;
+      btn.textContent = 'Memverifikasi...';
+      eb.classList.add('hidden');
+      try {
+        const { ok, data } = await req('/login', { method: 'POST', body: JSON.stringify({ no_whatsapp: G('wa').value.trim(), password: G('pw').value }) });
+        if (ok && data.success && data.data?.user?.role === 'dlh') {
+          localStorage.setItem(KT, data.data.token);
+          localStorage.setItem(KU, JSON.stringify(data.data.user));
+          showApp(data.data.user);
+        } else if (ok && data.success && data.data?.user?.role !== 'dlh') {
+          em.textContent = 'Akses ditolak: akun ini bukan petugas DLH.';
+          eb.classList.remove('hidden');
+        } else {
+          em.textContent = data.message || 'Nomor WhatsApp atau kata sandi salah.';
+          eb.classList.remove('hidden');
+        }
+      } catch {
+        em.textContent = 'Tidak dapat menghubungi server. Pastikan backend berjalan.';
+        eb.classList.remove('hidden');
+      }
+      btn.disabled = false;
+      btn.textContent = 'Masuk ke Portal DLH';
+    }
 
-  G('ld').style.display = '';
-  G('dc').style.display = 'none';
-  try {
-    const qs = semua ? '?semua_periode=1' : `?bulan=${bulan}&tahun=${tahun}`;
-    const { ok, data } = await req('/dlh/dashboard' + qs);
-    if (!ok || !data.success) throw new Error(data.message || 'Gagal memuat data');
-    const d = data.data;
-    currentState.data = d;
+    function showApp(u) {
+      G('lo').classList.add('hidden');
+      const n = u.nama_lengkap || 'Pegawai DLH', nip = u.role_data?.nip_pegawai || '-';
+      G('hav').textContent = n.charAt(0).toUpperCase();
+      G('hnip').textContent = 'NIP: ' + nip;
+      G('sbn').textContent = n;
+      G('sbnip').textContent = 'NIP: ' + nip;
+      initUrls();
+      loadDash();
+    }
 
-    const ov = d.overview || {};
-    const ver = d.verifikasi_periode || {};
-    const verified = ver.status === 'diverifikasi';
+    async function doLogout() {
+      if (!confirm('Yakin ingin keluar dari Portal DLH?')) return;
+      try { await req('/logout', { method: 'POST' }); } catch { }
+      localStorage.removeItem(KT);
+      localStorage.removeItem(KU);
+      location.reload();
+    }
 
-    G('lbl-periode').textContent = d.periode?.label || '-';
-    G('hero-kg').textContent = fkg(ov.total_sampah_kg);
-    G('hero-rp').textContent = 'Rp ' + fmt(ov.total_nilai_rp);
-    G('hero-status').textContent = verified ? 'Terverifikasi' : 'Menunggu Verifikasi';
+    const PAGES = ['dashboard', 'laporan', 'warga', 'pengaturan'];
+    const PTITLES = { dashboard: 'Agregat & Ringkasan', laporan: 'Verifikasi & Ekspor', warga: 'Data Nasabah', pengaturan: 'Pengaturan Server' };
+    function gp(name) {
+      PAGES.forEach(p => {
+        G('p-' + p).style.display = p === name ? '' : 'none';
+        const n = G('n-' + p);
+        if (n) n.classList[p === name ? 'add' : 'remove']('active');
+      });
+      G('pgt').textContent = PTITLES[name] || name;
+      G('sb').classList.remove('open');
+      if (name === 'laporan') loadVerifikasiList();
+      if (name === 'warga' && !G('wbody').children.length) loadWarga();
+    }
 
-    const heroBtn = G('btn-verifikasi-hero');
-    heroBtn.disabled = semua || verified;
-    G('btn-verifikasi-txt').textContent = semua ? 'Pilih Bulan untuk Verifikasi' : (verified ? 'Sudah Diverifikasi' : 'Verifikasi Laporan');
+    function toggleSemuaPeriode() {
+      const all = G('f-semua').checked;
+      G('f-bulan').disabled = all;
+      G('f-tahun').disabled = all;
+      loadDash();
+    }
 
-    G('vsampah').textContent = fkg(ov.total_sampah_kg);
-    G('vnilai').textContent = 'Rp ' + fmt(ov.total_nilai_rp);
-    G('vcair').textContent = 'Rp ' + fmt(ov.total_dicairkan_rp);
-    G('vwarga').textContent = fmt(ov.total_warga);
-    G('vrtrw-sub').textContent = fmt(ov.total_rt_rw) + ' Posko RT/RW terdaftar';
-    G('vco2').textContent = fkg(ov.co2_reduced_kg);
+    async function loadDash() {
+      const bulan = Number(G('f-bulan').value);
+      const tahun = Number(G('f-tahun').value);
+      const semua = G('f-semua').checked;
+      currentState.bulan = bulan;
+      currentState.tahun = tahun;
+      currentState.semua = semua;
 
-    const badge = G('ver-badge');
-    badge.className = 'badge ' + (verified ? 'badge-ok' : (ver.status === 'ditolak' ? 'badge-err' : 'badge-wait'));
-    badge.textContent = verified ? 'Terverifikasi' : (ver.status === 'ditolak' ? 'Ditolak' : 'Menunggu Verifikasi');
-    G('ver-waktu').textContent = ver.tanggal_verifikasi || '—';
-    G('ver-nip').textContent = ver.nip_pegawai || '—';
-    G('ver-catatan').textContent = ver.catatan || 'Belum ada catatan pemeriksaan untuk periode ini.';
+      G('ld').style.display = '';
+      G('dc').style.display = 'none';
+      try {
+        const qs = semua ? '?semua_periode=1' : `?bulan=${bulan}&tahun=${tahun}`;
+        const { ok, data } = await req('/dlh/dashboard' + qs);
+        if (!ok || !data.success) throw new Error(data.message || 'Gagal memuat data');
+        const d = data.data;
+        currentState.data = d;
 
-    const tbody = G('kat-body'), tfoot = G('kat-foot');
-    tbody.innerHTML = '';
-    tfoot.innerHTML = '';
-    const rows = d.rincian_kategori || [];
-    if (!rows.length) {
-      tbody.innerHTML = '<tr><td colspan="5" style="text-align:center;color:var(--text-secondary);padding:24px">Belum ada transaksi setoran pada periode ini.</td></tr>';
-    } else {
-      rows.forEach(r => {
-        const nm = String(r.nama_kategori || '').toLowerCase();
-        const ico = nm.includes('plastik') ? 'local_drink'
-          : (nm.includes('kertas') || nm.includes('kardus')) ? 'inventory_2'
-          : (nm.includes('logam') || nm.includes('kaleng')) ? 'build_circle'
-          : (nm.includes('minyak') || nm.includes('jelantah')) ? 'water_drop'
-          : 'recycling';
-        tbody.innerHTML += `<tr>
+        const ov = d.overview || {};
+        const ver = d.verifikasi_periode || {};
+        const verified = ver.status === 'diverifikasi';
+
+        G('lbl-periode').textContent = d.periode?.label || '-';
+        G('hero-kg').textContent = fkg(ov.total_sampah_kg);
+        G('hero-rp').textContent = 'Rp ' + fmt(ov.total_nilai_rp);
+        G('hero-status').textContent = verified ? 'Terverifikasi' : 'Menunggu Verifikasi';
+
+        const heroBtn = G('btn-verifikasi-hero');
+        heroBtn.disabled = semua || verified;
+        G('btn-verifikasi-txt').textContent = semua ? 'Pilih Bulan untuk Verifikasi' : (verified ? 'Sudah Diverifikasi' : 'Verifikasi Laporan');
+
+        G('vsampah').textContent = fkg(ov.total_sampah_kg);
+        G('vnilai').textContent = 'Rp ' + fmt(ov.total_nilai_rp);
+        G('vcair').textContent = 'Rp ' + fmt(ov.total_dicairkan_rp);
+        G('vwarga').textContent = fmt(ov.total_warga);
+        G('vrtrw-sub').textContent = fmt(ov.total_rt_rw) + ' Posko RT/RW terdaftar';
+        G('vco2').textContent = fkg(ov.co2_reduced_kg);
+
+        const badge = G('ver-badge');
+        badge.className = 'badge ' + (verified ? 'badge-ok' : (ver.status === 'ditolak' ? 'badge-err' : 'badge-wait'));
+        badge.textContent = verified ? 'Terverifikasi' : (ver.status === 'ditolak' ? 'Perlu Revisi' : 'Menunggu Verifikasi');
+        G('ver-waktu').textContent = ver.tanggal_verifikasi || '—';
+        G('ver-nip').textContent = ver.nip_pegawai || '—';
+        G('ver-catatan').textContent = ver.catatan || 'Belum ada catatan pemeriksaan untuk periode ini.';
+
+        const tbody = G('kat-body'), tfoot = G('kat-foot'), chart = G('kat-chart');
+        tbody.innerHTML = '';
+        tfoot.innerHTML = '';
+        chart.innerHTML = '';
+        const rows = d.rincian_kategori || [];
+        const totalKgAll = Number(ov.total_sampah_kg || 0);
+        if (!rows.length) {
+          tbody.innerHTML = '<tr><td colspan="5" style="text-align:center;color:var(--text-secondary);padding:24px">Belum ada transaksi setoran pada periode ini.</td></tr>';
+          chart.innerHTML = '<p style="font-size:13px;color:var(--text-secondary)">Belum ada data grafik pada periode ini.</p>';
+        } else {
+          rows.forEach(r => {
+            const nm = String(r.nama_kategori || '').toLowerCase();
+            const ico = nm.includes('plastik') ? 'local_drink'
+              : (nm.includes('kertas') || nm.includes('kardus')) ? 'inventory_2'
+                : (nm.includes('logam') || nm.includes('kaleng')) ? 'build_circle'
+                  : (nm.includes('minyak') || nm.includes('jelantah')) ? 'water_drop'
+                    : 'recycling';
+            const pct = totalKgAll > 0 ? Math.min(100, Math.round((Number(r.total_berat_kg || 0) / totalKgAll) * 100)) : 0;
+            chart.innerHTML += `<div>
+              <div style="display:flex;justify-content:space-between;font-size:13px;margin-bottom:4px">
+                <span style="font-weight:600">${esc(r.nama_kategori)}</span>
+                <span class="tabular" style="color:var(--primary);font-weight:600">${fkg(r.total_berat_kg)} (${pct}%)</span>
+              </div>
+              <div style="height:8px;background:var(--chip-selesai);border-radius:999px;overflow:hidden">
+                <div style="width:${pct}%;height:100%;background:var(--primary);border-radius:999px"></div>
+              </div>
+            </div>`;
+            tbody.innerHTML += `<tr>
           <td>
             <div style="display:flex;align-items:center;gap:10px">
               <span style="width:32px;height:32px;border-radius:8px;background:var(--chip-selesai);color:var(--primary);display:inline-flex;align-items:center;justify-content:center;flex-shrink:0"><span class="material-icons-round" style="font-size:18px">${ico}</span></span>
@@ -818,78 +1478,115 @@ async function loadDash() {
           <td class="tr tabular">${fkg(r.total_berat_kg)}</td>
           <td class="tr tabular">Rp ${fmt(r.total_nilai_rp)}</td>
         </tr>`;
-      });
-      tfoot.innerHTML = `<tr>
+          });
+          tfoot.innerHTML = `<tr>
         <td colspan="3" class="tr">TOTAL PERIODE</td>
         <td class="tr tabular">${fkg(ov.total_sampah_kg)}</td>
         <td class="tr tabular">Rp ${fmt(ov.total_nilai_rp)}</td>
       </tr>`;
+        }
+
+        // Pengawasan setoran & pengurus posko
+        const sBody = G('setoran-body');
+        sBody.innerHTML = '';
+        const setoranList = d.riwayat_setoran || [];
+        if (!setoranList.length) {
+          sBody.innerHTML = '<tr><td colspan="5" style="text-align:center;color:var(--text-secondary);padding:20px">Belum ada transaksi setoran pada periode ini.</td></tr>';
+        } else {
+          setoranList.forEach(s => {
+            sBody.innerHTML += `<tr>
+              <td class="tabular">${esc(s.tanggal)}</td>
+              <td style="font-weight:600">${esc(s.nama_warga)}</td>
+              <td>${esc(s.nama_pengurus)}</td>
+              <td class="tr tabular">${fkg(s.total_berat_kg)}</td>
+              <td class="tr tabular">Rp ${fmt(s.total_nilai_rp)}</td>
+            </tr>`;
+          });
+        }
+
+        const pBody = G('pengurus-body');
+        pBody.innerHTML = '';
+        const pengurusList = d.daftar_pengurus || [];
+        if (!pengurusList.length) {
+          pBody.innerHTML = '<tr><td colspan="3" style="text-align:center;color:var(--text-secondary);padding:20px">Belum ada pengurus terdaftar.</td></tr>';
+        } else {
+          pengurusList.forEach(p => {
+            pBody.innerHTML += `<tr>
+              <td style="font-weight:600">${esc(p.nama_lengkap)}</td>
+              <td>${esc(p.jabatan)}</td>
+              <td class="tabular">${esc(p.no_whatsapp)}</td>
+            </tr>`;
+          });
+        }
+
+        G('ld').style.display = 'none';
+        G('dc').style.display = '';
+      } catch (e) {
+        G('ld').innerHTML = `<p style="color:var(--error);font-weight:600;margin-bottom:12px">${esc(e.message)}</p><button class="btn-primary" onclick="loadDash()">Coba Lagi</button>`;
+      }
     }
 
-    G('ld').style.display = 'none';
-    G('dc').style.display = '';
-  } catch (e) {
-    G('ld').innerHTML = `<p style="color:var(--error);font-weight:600;margin-bottom:12px">${esc(e.message)}</p><button class="btn-primary" onclick="loadDash()">Coba Lagi</button>`;
-  }
-}
+    function openVerifyModal(customBulan = null, customTahun = null, statusMode = 'diverifikasi') {
+      const b = customBulan || currentState.bulan;
+      const t = customTahun || currentState.tahun;
+      currentState.verifyTarget = { bulan: b, tahun: t, status: statusMode };
+      const isRevisi = statusMode === 'ditolak';
+      G('vm-title').textContent = isRevisi ? 'Minta Revisi Laporan ke Pengurus' : 'Verifikasi Laporan & Serah Terima';
+      G('vm-submit').textContent = isRevisi ? 'Kirim Permintaan Revisi' : 'Sahkan & Verifikasi';
+      G('vm-submit').style.background = isRevisi ? 'var(--error)' : 'var(--primary)';
+      const label = currentState.data?.periode?.label || `${b}/${t}`;
+      G('vm-periode').textContent = customBulan ? `${b}/${t}` : label;
+      G('vm-kg').textContent = fkg(currentState.data?.overview?.total_sampah_kg);
+      G('vm-rp').textContent = 'Rp ' + fmt(currentState.data?.overview?.total_nilai_rp);
+      G('vm-catatan').value = '';
+      G('verify-modal').classList.add('open');
+    }
+    function closeVerifyModal() { G('verify-modal').classList.remove('open'); }
 
-function openVerifyModal(customBulan = null, customTahun = null) {
-  const b = customBulan || currentState.bulan;
-  const t = customTahun || currentState.tahun;
-  currentState.verifyTarget = { bulan: b, tahun: t };
-  const label = currentState.data?.periode?.label || `${b}/${t}`;
-  G('vm-periode').textContent = customBulan ? `${b}/${t}` : label;
-  G('vm-kg').textContent = fkg(currentState.data?.overview?.total_sampah_kg);
-  G('vm-rp').textContent = 'Rp ' + fmt(currentState.data?.overview?.total_nilai_rp);
-  G('vm-catatan').value = '';
-  G('verify-modal').classList.add('open');
-}
-function closeVerifyModal() { G('verify-modal').classList.remove('open'); }
+    async function submitVerifikasi() {
+      const btn = G('vm-submit');
+      const target = currentState.verifyTarget || { bulan: currentState.bulan, tahun: currentState.tahun, status: 'diverifikasi' };
+      btn.disabled = true;
+      btn.textContent = 'Menyimpan...';
+      try {
+        const { ok, data } = await req('/dlh/verifikasi', {
+          method: 'POST',
+          body: JSON.stringify({
+            bulan: target.bulan,
+            tahun: target.tahun,
+            status: target.status || 'diverifikasi',
+            catatan: G('vm-catatan').value.trim() || undefined,
+          }),
+        });
+        if (!ok || !data.success) throw new Error(data.message || 'Gagal memproses');
+        toast(data.message || 'Status laporan diperbarui');
+        closeVerifyModal();
+        await loadDash();
+        if (G('p-laporan').style.display !== 'none') await loadVerifikasiList();
+      } catch (e) {
+        toast(e.message, false);
+      }
+      btn.disabled = false;
+      btn.textContent = target.status === 'ditolak' ? 'Kirim Permintaan Revisi' : 'Sahkan & Verifikasi';
+    }
 
-async function submitVerifikasi() {
-  const btn = G('vm-submit');
-  btn.disabled = true;
-  btn.textContent = 'Menyimpan...';
-  try {
-    const target = currentState.verifyTarget || { bulan: currentState.bulan, tahun: currentState.tahun };
-    const { ok, data } = await req('/dlh/verifikasi', {
-      method: 'POST',
-      body: JSON.stringify({
-        bulan: target.bulan,
-        tahun: target.tahun,
-        status: 'diverifikasi',
-        catatan: G('vm-catatan').value.trim() || undefined,
-      }),
-    });
-    if (!ok || !data.success) throw new Error(data.message || 'Gagal memverifikasi');
-    toast(data.message || 'Laporan berhasil diverifikasi');
-    closeVerifyModal();
-    await loadDash();
-    if (G('p-laporan').style.display !== 'none') await loadVerifikasiList();
-  } catch (e) {
-    toast(e.message, false);
-  }
-  btn.disabled = false;
-  btn.textContent = 'Sahkan & Verifikasi';
-}
-
-async function loadVerifikasiList() {
-  G('vld').style.display = '';
-  G('vtbl').style.display = 'none';
-  try {
-    const { ok, data } = await req('/dlh/verifikasi');
-    if (!ok || !data.success) throw new Error(data.message || 'Gagal memuat riwayat');
-    const tb = G('vbody');
-    tb.innerHTML = '';
-    const list = data.data || [];
-    if (!list.length) {
-      tb.innerHTML = '<tr><td colspan="6" style="text-align:center;color:var(--text-secondary);padding:24px">Belum ada riwayat verifikasi laporan.</td></tr>';
-    } else {
-      list.forEach(v => {
-        const isOk = v.status === 'diverifikasi';
-        const badgeCls = isOk ? 'badge-ok' : (v.status === 'ditolak' ? 'badge-err' : 'badge-wait');
-        const statusTxt = isOk ? 'Terverifikasi' : (v.status === 'ditolak' ? 'Ditolak' : 'Menunggu');
-        tb.innerHTML += `<tr>
+    async function loadVerifikasiList() {
+      G('vld').style.display = '';
+      G('vtbl').style.display = 'none';
+      try {
+        const { ok, data } = await req('/dlh/verifikasi');
+        if (!ok || !data.success) throw new Error(data.message || 'Gagal memuat riwayat');
+        const tb = G('vbody');
+        tb.innerHTML = '';
+        const list = data.data || [];
+        if (!list.length) {
+          tb.innerHTML = '<tr><td colspan="6" style="text-align:center;color:var(--text-secondary);padding:24px">Belum ada riwayat verifikasi laporan.</td></tr>';
+        } else {
+          list.forEach(v => {
+            const isOk = v.status === 'diverifikasi';
+            const badgeCls = isOk ? 'badge-ok' : (v.status === 'ditolak' ? 'badge-err' : 'badge-wait');
+            const statusTxt = isOk ? 'Terverifikasi' : (v.status === 'ditolak' ? 'Ditolak' : 'Menunggu');
+            tb.innerHTML += `<tr>
           <td style="font-weight:600">${esc(v.periode)}</td>
           <td class="tr tabular">${fkg(v.total_volume_kg)}</td>
           <td class="tr tabular">Rp ${fmt(v.total_insentif_rp)}</td>
@@ -903,35 +1600,35 @@ async function loadVerifikasiList() {
             </div>
           </td>
         </tr>`;
-      });
+          });
+        }
+        G('vld').style.display = 'none';
+        G('vtbl').style.display = '';
+      } catch (e) {
+        G('vld').innerHTML = `<p style="color:var(--error)">${esc(e.message)}</p>`;
+      }
     }
-    G('vld').style.display = 'none';
-    G('vtbl').style.display = '';
-  } catch (e) {
-    G('vld').innerHTML = `<p style="color:var(--error)">${esc(e.message)}</p>`;
-  }
-}
 
-function exportFile(type, customBulan = null, customTahun = null) {
-  const tok = getTok();
-  if (!tok) { toast('Sesi habis, silakan login ulang', false); return; }
-  const b = customBulan || currentState.bulan;
-  const t = customTahun || currentState.tahun;
-  const semua = (!customBulan && currentState.semua) ? '&semua_periode=1' : '';
-  const url = `${getApi()}/dlh/download/${type}?bulan=${b}&tahun=${t}${semua}&token=${encodeURIComponent(tok)}`;
-  window.open(url, '_blank');
-}
+    function exportFile(type, customBulan = null, customTahun = null) {
+      const tok = getTok();
+      if (!tok) { toast('Sesi habis, silakan login ulang', false); return; }
+      const b = customBulan || currentState.bulan;
+      const t = customTahun || currentState.tahun;
+      const semua = (!customBulan && currentState.semua) ? '&semua_periode=1' : '';
+      const url = `${getApi()}/dlh/download/${type}?bulan=${b}&tahun=${t}${semua}&token=${encodeURIComponent(tok)}`;
+      window.open(url, '_blank');
+    }
 
-async function loadWarga() {
-  G('wld').style.display = '';
-  G('wtbl').style.display = 'none';
-  try {
-    const { ok, data } = await req('/pengurus/warga-list');
-    if (!ok || !data.success) throw new Error(data.message || 'Gagal memuat data warga');
-    const tb = G('wbody');
-    tb.innerHTML = '';
-    (data.data || []).forEach((w, i) => {
-      tb.innerHTML += `<tr>
+    async function loadWarga() {
+      G('wld').style.display = '';
+      G('wtbl').style.display = 'none';
+      try {
+        const { ok, data } = await req('/pengurus/warga-list');
+        if (!ok || !data.success) throw new Error(data.message || 'Gagal memuat data warga');
+        const tb = G('wbody');
+        tb.innerHTML = '';
+        (data.data || []).forEach((w, i) => {
+          tb.innerHTML += `<tr>
         <td class="tabular" style="color:var(--text-secondary)">${i + 1}</td>
         <td style="font-weight:600">${esc(w.nama_lengkap || '-')}</td>
         <td class="tabular">${esc(w.no_whatsapp || '-')}</td>
@@ -940,20 +1637,21 @@ async function loadWarga() {
         <td class="tr tabular">${fkg(w.total_setoran_kg || 0)}</td>
         <td class="tc"><span class="badge ${w.jumlah_setoran > 0 ? 'badge-ok' : 'badge-wait'}">${w.jumlah_setoran || 0}x</span></td>
       </tr>`;
-    });
-    G('wld').style.display = 'none';
-    G('wtbl').style.display = '';
-  } catch (e) {
-    G('wld').innerHTML = `<p style="color:var(--error)">${esc(e.message)}</p>`;
-  }
-}
+        });
+        G('wld').style.display = 'none';
+        G('wtbl').style.display = '';
+      } catch (e) {
+        G('wld').innerHTML = `<p style="color:var(--error)">${esc(e.message)}</p>`;
+      }
+    }
 
-(function () {
-  initPeriodControls();
-  initUrls();
-  const u = getUsr(), t = getTok();
-  if (u && t) showApp(u);
-})();
-</script>
+    (function () {
+      initPeriodControls();
+      initUrls();
+      const u = getUsr(), t = getTok();
+      if (u && t) showApp(u);
+    })();
+  </script>
 </body>
+
 </html>
