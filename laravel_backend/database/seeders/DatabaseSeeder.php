@@ -84,27 +84,9 @@ class DatabaseSeeder extends Seeder
             ]);
         }
 
-        $kategoriList = [
-            ['Plastik PET', 'Botol PET bersih, dikempeskan', 2500, 'Kg', 'Botol'],
-            ['Kardus Bekas', 'Kardus kering dan diikat rapi', 2000, 'Kg', 'Kardus'],
-            ['Kaleng Bekas', 'Kaleng logam bebas karat berlebih', 8000, 'Kg', 'Logam'],
-            ['Minyak Jelantah', 'Disaring, tanpa ampas makanan', 5000, 'Liter', 'Minyak'],
-            ['Kertas & Arsip', 'Kertas kering tanpa plastik', 1500, 'Kg', 'Kardus'],
-            ['Botol Kaca', 'Botol kaca utuh atau pecahan', 800, 'Kg', 'Botol'],
-        ];
-
-        $kategoriModels = [];
-        foreach ($kategoriList as [$nama, $deskripsi, $harga, $satuan, $jenis]) {
-            $kategoriModels[$nama] = KategoriSampah::create([
-                'id_pengurus' => $pengurus->id_pengguna,
-                'nama_kategori' => $nama,
-                'deskripsi' => $deskripsi,
-                'harga_per_kg' => $harga,
-                'satuan' => $satuan,
-                'jenis' => $jenis,
-                'status' => 'aktif',
-            ]);
-        }
+        // Jalankan seeder katalog utama (24 jenis sampah aktif)
+        $this->call(KategoriSampahSeeder::class);
+        $kategoriModels = KategoriSampah::all()->keyBy('nama_kategori')->all();
 
         $pengaturan = PengaturanPencairan::create([
             'id_pengurus' => $pengurus->id_pengguna,
@@ -116,12 +98,12 @@ class DatabaseSeeder extends Seeder
 
         // Budi: setoran berurutan lalu pencairan, saldo akhir konsisten dengan mutasi.
         $this->catatSetoran($budiWarga, $pengurus, $now->copy()->subDays(14), [
-            ['Kardus Bekas', 5.0],
-            ['Minyak Jelantah', 1.9],
+            ['Kardus', 5.0],
+            ['Minyak Jelantah', 5.0],
         ], $kategoriModels);
 
         $this->catatSetoran($budiWarga, $pengurus, $now->copy()->subDays(10), [
-            ['Kaleng Bekas', 3.5],
+            ['Aluminium Kaleng (Alka)', 2.0],
         ], $kategoriModels);
 
         $this->catatPencairan(
@@ -135,34 +117,34 @@ class DatabaseSeeder extends Seeder
         );
 
         $this->catatSetoran($budiWarga, $pengurus, $now->copy()->subDays(5), [
-            ['Plastik PET', 2.5],
-            ['Kardus Bekas', 2.5],
+            ['Botol Plastik Bersih Bening', 2.5],
+            ['Kardus', 2.5],
         ], $kategoriModels);
 
         $this->catatSetoran($wargaModels['Siti Aminah'], $pengurus, $now->copy()->subDays(4), [
-            ['Plastik PET', 8.0],
-            ['Kardus Bekas', 12.0],
-            ['Kaleng Bekas', 2.0],
+            ['Botol Plastik Bersih Bening', 8.0],
+            ['Kardus', 12.0],
+            ['Aluminium Kaleng (Alka)', 2.0],
         ], $kategoriModels);
 
         $this->catatSetoran($wargaModels['Joko Susilo'], $pengurus, $now->copy()->subDays(6), [
-            ['Plastik PET', 6.0],
-            ['Kertas & Arsip', 10.0],
+            ['Botol Plastik Bersih Bening', 6.0],
+            ['HVS', 10.0],
         ], $kategoriModels);
 
         $this->catatSetoran($wargaModels['Dewi Lestari'], $pengurus, $now->copy()->subDays(3), [
             ['Minyak Jelantah', 4.0],
-            ['Botol Kaca', 8.0],
+            ['Gelas Cup Bening Bersih', 8.0],
         ], $kategoriModels);
 
         $this->catatSetoran($wargaModels['Ahmad Fauzi'], $pengurus, $now->copy()->subDays(2), [
-            ['Kaleng Bekas', 1.5],
-            ['Plastik PET', 3.0],
+            ['Aluminium Kaleng (Alka)', 1.5],
+            ['Botol Plastik Bersih Bening', 3.0],
         ], $kategoriModels);
 
         $this->catatSetoran($wargaModels['Sri Wahyuni'], $pengurus, $now->copy()->subDays(1), [
-            ['Kardus Bekas', 4.0],
-            ['Kertas & Arsip', 3.0],
+            ['Kardus', 4.0],
+            ['HVS', 3.0],
         ], $kategoriModels);
 
         // Antrean pencairan menunggu agar dashboard pengurus tidak kosong.
