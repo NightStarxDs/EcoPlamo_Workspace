@@ -671,9 +671,8 @@ class AuthService {
     }
   }
 
-  /// Membuat URL unduhan ekspor DLH ('excel' atau 'berita-acara') dengan token aktif
-  Future<String?> getDlhExportUrl(
-    String type, {
+  Future<String?> _buildTokenExportUrl(
+    String path, {
     required int bulan,
     required int tahun,
     bool semuaPeriode = false,
@@ -687,10 +686,101 @@ class AuthService {
       if (semuaPeriode) 'semua_periode': '1',
       'token': token,
     };
-    return Uri.parse('$baseUrl/dlh/download/$type')
+    return Uri.parse('$baseUrl/$path')
         .replace(queryParameters: query)
         .toString();
   }
+
+  /// Membuat URL unduhan ekspor DLH ('excel' atau 'berita-acara') dengan token aktif
+  Future<String?> getDlhExportUrl(
+    String type, {
+    required int bulan,
+    required int tahun,
+    bool semuaPeriode = false,
+  }) =>
+      _buildTokenExportUrl(
+        'dlh/download/$type',
+        bulan: bulan,
+        tahun: tahun,
+        semuaPeriode: semuaPeriode,
+      );
+
+  /// GET /api/pengurus/laporan?bulan=&tahun= (US-09)
+  Future<Map<String, dynamic>?> getPengurusLaporan({
+    required int bulan,
+    required int tahun,
+  }) async {
+    try {
+      final baseUrl = await getBaseUrl();
+      final headers = await _authHeaders();
+      final uri = Uri.parse('$baseUrl/pengurus/laporan').replace(
+        queryParameters: {
+          'bulan': bulan.toString(),
+          'tahun': tahun.toString(),
+        },
+      );
+      final response = await http
+          .get(uri, headers: headers)
+          .timeout(const Duration(seconds: 10));
+      if (response.statusCode == 200) {
+        final data = jsonDecode(response.body);
+        return (data['data'] ?? data) as Map<String, dynamic>?;
+      }
+      return null;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /// POST /api/pengurus/laporan/kirim (US-09) — kirim atau edit revisi laporan ke DLH
+  Future<Map<String, dynamic>> kirimLaporanPengurus({
+    required int bulan,
+    required int tahun,
+    double? totalVolumeKg,
+    double? totalInsentifRp,
+    String? catatan,
+  }) async {
+    try {
+      final baseUrl = await getBaseUrl();
+      final headers = await _authHeaders();
+      final response = await http
+          .post(
+            Uri.parse('$baseUrl/pengurus/laporan/kirim'),
+            headers: headers,
+            body: jsonEncode({
+              'bulan': bulan,
+              'tahun': tahun,
+              if (totalVolumeKg != null) 'total_volume_kg': totalVolumeKg,
+              if (totalInsentifRp != null) 'total_insentif_rp': totalInsentifRp,
+              if (catatan != null && catatan.trim().isNotEmpty)
+                'catatan': catatan.trim(),
+            }),
+          )
+          .timeout(const Duration(seconds: 12));
+      final data = jsonDecode(response.body) as Map<String, dynamic>;
+      final ok = data['success'] == true || response.statusCode == 200;
+      return {
+        'success': ok,
+        'message': data['message'] ??
+            (ok ? 'Laporan berhasil dikirim ke DLH.' : 'Gagal mengirim laporan.'),
+        'data': data['data'],
+      };
+    } catch (e) {
+      return {'success': false, 'message': 'Koneksi gagal: $e'};
+    }
+  }
+
+  /// Membuat URL unduhan ekspor Pengurus ('excel' atau 'pdf') dengan token aktif
+  Future<String?> getPengurusExportUrl(
+    String type, {
+    required int bulan,
+    required int tahun,
+  }) =>
+      _buildTokenExportUrl(
+        'pengurus/download/$type',
+        bulan: bulan,
+        tahun: tahun,
+      );
 
   // ── Profil ─────────────────────────────────────────────────────────────────
 
