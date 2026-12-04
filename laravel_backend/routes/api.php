@@ -99,4 +99,10 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::get('/dlh/dashboard', [DlhController::class, 'dashboard']);
     Route::get('/dlh/verifikasi', [DlhController::class, 'verifikasiList']);
     Route::post('/dlh/verifikasi', [DlhController::class, 'simpanVerifikasi']);
+    Route::get('/dlh/export/excel', [DlhController::class, 'exportExcel']);
+    Route::get('/dlh/export/berita-acara', [DlhController::class, 'exportBeritaAcara']);
 });
+
+// Export DLH bertoken query untuk unduhan langsung dari browser/mobile
+Route::get('/dlh/download/excel', [DlhController::class, 'exportExcel']);
+Route::get('/dlh/download/berita-acara', [DlhController::class, 'exportBeritaAcara']);
