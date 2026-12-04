@@ -100,13 +100,21 @@ class DlhController extends Controller
         $bulan = (int) $request->bulan;
         $tahun = (int) $request->tahun;
 
-        $totalVolume = (float) Setoran::whereMonth('tanggal', $bulan)
+        $totalVolume = $verifikasiVolume = (float) Setoran::whereMonth('tanggal', $bulan)
             ->whereYear('tanggal', $tahun)
             ->sum('total_berat_kg');
 
         $totalNilaiKonversi = (float) Setoran::whereMonth('tanggal', $bulan)
             ->whereYear('tanggal', $tahun)
             ->sum('total_nilai_rp');
+
+        $existing = VerifikasiLaporan::where('bulan', $bulan)->where('tahun', $tahun)->first();
+        if ($existing && $existing->total_volume_kg > 0) {
+            $totalVolume = (float) $existing->total_volume_kg;
+        }
+        if ($existing && $existing->total_insentif_rp > 0) {
+            $totalNilaiKonversi = (float) $existing->total_insentif_rp;
+        }
 
         $verifikasi = VerifikasiLaporan::updateOrCreate(
             [
@@ -119,7 +127,9 @@ class DlhController extends Controller
                 'status' => $request->status,
                 'total_volume_kg' => $totalVolume,
                 'total_insentif_rp' => $totalNilaiKonversi,
-                'catatan' => $request->catatan ?? 'Sampah fisik diterima DLH dan dana tunai telah diserahkan kepada pengurus.',
+                'catatan' => $request->catatan ?? ($request->status === 'ditolak'
+                    ? 'Perlu penyesuaian data laporan oleh pengurus posko.'
+                    : 'Sampah fisik diterima DLH dan dana tunai telah diserahkan kepada pengurus.'),
                 'tanggal_verifikasi' => $request->status === 'diverifikasi' ? Carbon::now() : null,
             ]
         );
@@ -130,7 +140,9 @@ class DlhController extends Controller
             'success' => true,
             'message' => $request->status === 'diverifikasi'
                 ? "Laporan periode {$periodeLabel} berhasil diverifikasi."
-                : "Status laporan periode {$periodeLabel} diperbarui menjadi {$request->status}.",
+                : ($request->status === 'ditolak'
+                    ? "Permintaan revisi untuk periode {$periodeLabel} telah dikirim ke pengurus."
+                    : "Status laporan periode {$periodeLabel} diperbarui menjadi {$request->status}."),
             'data' => [
                 'id_verifikasi' => $verifikasi->id_verifikasi,
                 'bulan' => $verifikasi->bulan,
@@ -422,6 +434,38 @@ HTML;
         $verifikasiMenunggu = VerifikasiLaporan::where('status', 'menunggu')->count();
         $verifikasiPeriode = VerifikasiLaporan::where('bulan', $bulan)->where('tahun', $tahun)->first();
 
+        // Pengawasan setoran & pengurus pencatat untuk DLH Web
+        $riwayatSetoranQuery = Setoran::with(['warga.user', 'pengurus.user'])
+            ->orderByDesc('tanggal')
+            ->orderByDesc('id_setoran');
+        if (!$semuaPeriode) {
+            $riwayatSetoranQuery->whereMonth('tanggal', $bulan)->whereYear('tanggal', $tahun);
+        }
+        $riwayatSetoran = $riwayatSetoranQuery
+            ->limit(25)
+            ->get()
+            ->map(fn ($s) => [
+                'id_setoran' => $s->id_setoran,
+                'tanggal' => Carbon::parse($s->tanggal)->translatedFormat('d M Y'),
+                'nama_warga' => $s->warga?->user?->nama_lengkap ?? '-',
+                'nama_pengurus' => $s->pengurus?->user?->nama_lengkap ?? '-',
+                'total_berat_kg' => round((float) $s->total_berat_kg, 2),
+                'total_nilai_rp' => round((float) $s->total_nilai_rp, 2),
+            ])
+            ->values()
+            ->all();
+
+        $daftarPengurus = Pengurus::with('user')
+            ->get()
+            ->map(fn ($p) => [
+                'id_pengguna' => $p->id_pengguna,
+                'nama_lengkap' => $p->user?->nama_lengkap ?? '-',
+                'no_whatsapp' => $p->user?->no_whatsapp ?? '-',
+                'jabatan' => $p->jabatan ?? 'Pengurus Posko',
+            ])
+            ->values()
+            ->all();
+
         $periodeLabel = $semuaPeriode
             ? 'Semua Periode'
             : Carbon::createFromDate($tahun, $bulan, 1)->translatedFormat('F Y');
@@ -442,6 +486,8 @@ HTML;
                 'co2_reduced_kg' => $estimasiCo2Reduction,
             ],
             'rincian_kategori' => $rincianKategori,
+            'riwayat_setoran' => $riwayatSetoran,
+            'daftar_pengurus' => $daftarPengurus,
             'verifikasi_periode' => $verifikasiPeriode ? [
                 'id_verifikasi' => $verifikasiPeriode->id_verifikasi,
                 'status' => $verifikasiPeriode->status,

@@ -70,6 +70,7 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::get('/pengaturan-pencairan', [PengurusController::class, 'getPengaturanPencairan']);
         Route::post('/pengaturan-pencairan', [PengurusController::class, 'simpanPengaturanPencairan']);
         Route::get('/laporan', [PengurusController::class, 'laporanRekap']);
+        Route::post('/laporan/kirim', [PengurusController::class, 'kirimLaporan']);
         Route::post('/pengumuman', [PengurusController::class, 'buatPengumuman']);
         Route::delete('/pengumuman/{id}', [PengurusController::class, 'hapusPengumuman']);
         Route::post('/katalog', [KatalogController::class, 'store']);
@@ -103,6 +104,8 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::get('/dlh/export/berita-acara', [DlhController::class, 'exportBeritaAcara']);
 });
 
-// Export DLH bertoken query untuk unduhan langsung dari browser/mobile
+// Export bertoken query untuk unduhan langsung dari browser/mobile
 Route::get('/dlh/download/excel', [DlhController::class, 'exportExcel']);
 Route::get('/dlh/download/berita-acara', [DlhController::class, 'exportBeritaAcara']);
+Route::get('/pengurus/download/excel', [PengurusController::class, 'exportLaporanExcel']);
+Route::get('/pengurus/download/pdf', [PengurusController::class, 'exportLaporanPdf']);

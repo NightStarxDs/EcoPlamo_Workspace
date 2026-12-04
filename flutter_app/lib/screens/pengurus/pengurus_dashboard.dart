@@ -7,6 +7,7 @@ import '../../widgets/eco_bottom_nav.dart';
 import '../../widgets/eco_responsive_body.dart';
 import 'catat_setoran_screen.dart';
 import 'kelola_pencairan_screen.dart';
+import 'laporan_pengurus_screen.dart';
 import 'pengaturan_pencairan_sheet.dart';
 import 'verifikasi_warga_screen.dart';
 import '../info/info_screen.dart';
@@ -683,6 +684,22 @@ class _PengurusDashboardState extends State<PengurusDashboard>
                 ),
               ],
             ),
+          ),
+          const SizedBox(height: 12),
+          // Row 3: Laporan & Ekspor Statistik (US-09)
+          _manageTile(
+            icon: Icons.assessment_rounded,
+            label: 'Laporan & Ekspor Statistik',
+            fullWidth: true,
+            onPressed: () {
+              HapticFeedback.lightImpact();
+              Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (_) => const LaporanPengurusScreen(),
+                ),
+              ).then((_) => _loadUserData());
+            },
           ),
         ],
       ),

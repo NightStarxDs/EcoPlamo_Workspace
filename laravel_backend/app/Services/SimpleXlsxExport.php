@@ -20,6 +20,71 @@ class SimpleXlsxExport
      */
     public static function generateDlhReport(array $data, string $petugasNama, string $nipVer): string
     {
+        $ov = $data['overview'];
+        $ver = $data['verifikasi_periode'];
+        $periodeLabel = (string) ($data['periode']['label'] ?? '-');
+        $statusLabel = ($ver && ($ver['status'] ?? '') === 'diverifikasi')
+            ? 'Terverifikasi'
+            : ucfirst((string) ($ver['status'] ?? 'Menunggu Verifikasi'));
+        $waktuVer = (string) ($ver['tanggal_verifikasi'] ?? '-');
+
+        return self::buildWorkbookFromPayload(
+            title: 'REKAPITULASI AUDIT BANK SAMPAH UNIT (BSU) - ECO PLAMO',
+            subtitle: "Dinas Lingkungan Hidup (DLH) | Periode: {$periodeLabel}",
+            sheetName: 'Rekapitulasi DLH',
+            metaRows: [
+                ['Total Sampah Terkumpul', (float) $ov['total_sampah_kg'], 'n7', 'Kg'],
+                ['Total Nilai Konversi', (float) $ov['total_nilai_rp'], 'n8', 'Rp'],
+                ['Dana Tunai Dicairkan Warga', (float) $ov['total_dicairkan_rp'], 'n8', 'Rp'],
+                ['Nasabah Aktif & Posko', "{$ov['total_warga']} Warga ({$ov['total_rt_rw']} Posko RT/RW)", 's', ''],
+                ['Status Verifikasi DLH', "{$statusLabel} ({$waktuVer})", 's', ''],
+                ['Petugas Verifikator', "{$petugasNama} (NIP: {$nipVer})", 's', ''],
+            ],
+            categories: $data['rincian_kategori'] ?? [],
+            totalKg: (float) $ov['total_sampah_kg'],
+            totalNilaiRp: (float) $ov['total_nilai_rp'],
+        );
+    }
+
+    /**
+     * Membuat file .xlsx laporan bulanan Pengurus BSU (US-09).
+     */
+    public static function generatePengurusReport(array $data, string $pengurusNama, string $jabatan): string
+    {
+        $ringkasan = $data['ringkasan'];
+        $periodeLabel = (string) ($data['periode']['nama_bulan'] ?? '-');
+        $statusVer = (string) ($data['status_verifikasi_dlh']['label'] ?? 'Menunggu Verifikasi DLH');
+
+        return self::buildWorkbookFromPayload(
+            title: 'LAPORAN REKAPITULASI BULANAN POSKO - ECO PLAMO',
+            subtitle: "Bank Sampah Unit (BSU) | Periode: {$periodeLabel}",
+            sheetName: 'Laporan Bulanan BSU',
+            metaRows: [
+                ['Total Berat Sampah', (float) $ringkasan['total_berat_kg'], 'n7', 'Kg'],
+                ['Total Nilai Konversi', (float) $ringkasan['total_nilai_rp'], 'n8', 'Rp'],
+                ['Total Klaim Cair Disetujui', (float) $ringkasan['total_pencairan_rp'], 'n8', 'Rp'],
+                ['Jumlah Transaksi Setoran', (int) $ringkasan['total_transaksi'], 'n6', 'Transaksi'],
+                ['Status Verifikasi DLH', $statusVer, 's', ''],
+                ['Pengurus Posko', "{$pengurusNama} ({$jabatan})", 's', ''],
+            ],
+            categories: $data['rincian_kategori'] ?? [],
+            totalKg: (float) $ringkasan['total_berat_kg'],
+            totalNilaiRp: (float) $ringkasan['total_nilai_rp'],
+        );
+    }
+
+    /**
+     * Shared OpenXML XLSX builder untuk DLH (US-10) dan Pengurus (US-09).
+     */
+    private static function buildWorkbookFromPayload(
+        string $title,
+        string $subtitle,
+        string $sheetName,
+        array $metaRows,
+        array $categories,
+        float $totalKg,
+        float $totalNilaiRp,
+    ): string {
         $tmpPath = tempnam(sys_get_temp_dir(), 'ecoplamo_xlsx_');
         if ($tmpPath === false) {
             throw new RuntimeException('Gagal membuat file sementara XLSX.');
@@ -30,73 +95,41 @@ class SimpleXlsxExport
             throw new RuntimeException('Gagal membuka arsip XLSX.');
         }
 
-        $ov = $data['overview'];
-        $ver = $data['verifikasi_periode'];
-        $periodeLabel = (string) ($data['periode']['label'] ?? '-');
-        $statusLabel = ($ver && ($ver['status'] ?? '') === 'diverifikasi')
-            ? 'Terverifikasi'
-            : ucfirst((string) ($ver['status'] ?? 'Menunggu Verifikasi'));
-        $waktuVer = (string) ($ver['tanggal_verifikasi'] ?? '-');
-
         $rows = [];
-        // Row 1: Title (style 1: Title 14pt bold green)
-        $rows[] = [
-            ['v' => 'REKAPITULASI AUDIT BANK SAMPAH UNIT (BSU) - ECO PLAMO', 't' => 's', 's' => 1],
-        ];
-        // Row 2: Subtitle (style 2: Muted italic/normal)
-        $rows[] = [
-            ['v' => "Dinas Lingkungan Hidup (DLH) | Periode: {$periodeLabel}", 't' => 's', 's' => 2],
-        ];
-        // Row 3: Blank
+        $rows[] = [['v' => $title, 't' => 's', 's' => 1]];
+        $rows[] = [['v' => $subtitle, 't' => 's', 's' => 2]];
         $rows[] = [];
-        // Row 4-9: Metadata summary (label style 3, value style 4/5/6)
-        $rows[] = [
-            ['v' => 'Total Sampah Terkumpul', 't' => 's', 's' => 3],
-            ['v' => '', 't' => 's', 's' => 0],
-            ['v' => (float) $ov['total_sampah_kg'], 't' => 'n', 's' => 7],
-            ['v' => 'Kg', 't' => 's', 's' => 0],
-        ];
-        $rows[] = [
-            ['v' => 'Total Nilai Konversi', 't' => 's', 's' => 3],
-            ['v' => '', 't' => 's', 's' => 0],
-            ['v' => (float) $ov['total_nilai_rp'], 't' => 'n', 's' => 8],
-            ['v' => 'Rp', 't' => 's', 's' => 0],
-        ];
-        $rows[] = [
-            ['v' => 'Dana Tunai Dicairkan Warga', 't' => 's', 's' => 3],
-            ['v' => '', 't' => 's', 's' => 0],
-            ['v' => (float) $ov['total_dicairkan_rp'], 't' => 'n', 's' => 8],
-            ['v' => 'Rp', 't' => 's', 's' => 0],
-        ];
-        $rows[] = [
-            ['v' => 'Nasabah Aktif & Posko', 't' => 's', 's' => 3],
-            ['v' => '', 't' => 's', 's' => 0],
-            ['v' => "{$ov['total_warga']} Warga ({$ov['total_rt_rw']} Posko RT/RW)", 't' => 's', 's' => 0],
-        ];
-        $rows[] = [
-            ['v' => 'Status Verifikasi DLH', 't' => 's', 's' => 3],
-            ['v' => '', 't' => 's', 's' => 0],
-            ['v' => "{$statusLabel} ({$waktuVer})", 't' => 's', 's' => 0],
-        ];
-        $rows[] = [
-            ['v' => 'Petugas Verifikator', 't' => 's', 's' => 3],
-            ['v' => '', 't' => 's', 's' => 0],
-            ['v' => "{$petugasNama} (NIP: {$nipVer})", 't' => 's', 's' => 0],
-        ];
-        // Row 10: Blank
+
+        foreach ($metaRows as [$label, $val, $typeKey, $unit]) {
+            $cellVal = match ($typeKey) {
+                'n6' => ['v' => (int) $val, 't' => 'n', 's' => 6],
+                'n7' => ['v' => (float) $val, 't' => 'n', 's' => 7],
+                'n8' => ['v' => (float) $val, 't' => 'n', 's' => 8],
+                default => ['v' => (string) $val, 't' => 's', 's' => 0],
+            };
+            $row = [
+                ['v' => $label, 't' => 's', 's' => 3],
+                ['v' => '', 't' => 's', 's' => 0],
+                $cellVal,
+            ];
+            if ($unit !== '') {
+                $row[] = ['v' => $unit, 't' => 's', 's' => 0];
+            }
+            $rows[] = $row;
+        }
+
         $rows[] = [];
-        // Row 11: Table Header (style 4: Dark green fill, white bold, border)
+        $headerRowIdx = count($rows) + 1;
         $rows[] = [
             ['v' => 'No', 't' => 's', 's' => 4],
             ['v' => 'Kode', 't' => 's', 's' => 4],
             ['v' => 'Kategori Sampah', 't' => 's', 's' => 4],
-            ['v' => 'Jenis', 't' => 's', 's' => 4],
+            ['v' => 'Jenis Item', 't' => 's', 's' => 4],
             ['v' => 'Jml Setoran', 't' => 's', 's' => 4],
             ['v' => 'Total Berat (Kg)', 't' => 's', 's' => 4],
             ['v' => 'Total Nilai Konversi (Rp)', 't' => 's', 's' => 4],
         ];
 
-        $categories = $data['rincian_kategori'] ?? [];
         if (empty($categories)) {
             $rows[] = [
                 ['v' => '-', 't' => 's', 's' => 5],
@@ -113,31 +146,30 @@ class SimpleXlsxExport
                     ['v' => $idx + 1, 't' => 'n', 's' => 9],
                     ['v' => (string) ($kat['kode'] ?? '-'), 't' => 's', 's' => 9],
                     ['v' => (string) $kat['nama_kategori'], 't' => 's', 's' => 5],
-                    ['v' => (string) ($kat['jenis'] ?? '-'), 't' => 's', 's' => 5],
-                    ['v' => (int) $kat['jumlah_transaksi'], 't' => 'n', 's' => 6],
-                    ['v' => (float) $kat['total_berat_kg'], 't' => 'n', 's' => 7],
-                    ['v' => (float) $kat['total_nilai_rp'], 't' => 'n', 's' => 8],
+                    ['v' => (string) (($kat['jumlah_item'] ?? 1) . ' item'), 't' => 's', 's' => 9],
+                    ['v' => (int) ($kat['jumlah_transaksi'] ?? 0), 't' => 'n', 's' => 6],
+                    ['v' => (float) ($kat['total_berat_kg'] ?? $kat['total_berat'] ?? 0), 't' => 'n', 's' => 7],
+                    ['v' => (float) ($kat['total_nilai_rp'] ?? $kat['total_subtotal'] ?? 0), 't' => 'n', 's' => 8],
                 ];
             }
         }
 
-        // Total Row (style 10/11/12: soft green fill, bold)
         $rows[] = [
             ['v' => '', 't' => 's', 's' => 10],
             ['v' => '', 't' => 's', 's' => 10],
             ['v' => 'TOTAL KESELURUHAN PERIODE', 't' => 's', 's' => 10],
             ['v' => '', 't' => 's', 's' => 10],
             ['v' => '', 't' => 's', 's' => 10],
-            ['v' => (float) $ov['total_sampah_kg'], 't' => 'n', 's' => 11],
-            ['v' => (float) $ov['total_nilai_rp'], 't' => 'n', 's' => 12],
+            ['v' => $totalKg, 't' => 'n', 's' => 11],
+            ['v' => $totalNilaiRp, 't' => 'n', 's' => 12],
         ];
 
-        $sheetXml = self::buildSheetXml($rows);
+        $sheetXml = self::buildSheetXml($rows, $headerRowIdx);
         $stylesXml = self::buildStylesXml();
 
         $zip->addFromString('[Content_Types].xml', self::contentTypesXml());
         $zip->addFromString('_rels/.rels', self::rootRelsXml());
-        $zip->addFromString('xl/workbook.xml', self::workbookXml());
+        $zip->addFromString('xl/workbook.xml', self::workbookXml($sheetName));
         $zip->addFromString('xl/_rels/workbook.xml.rels', self::workbookRelsXml());
         $zip->addFromString('xl/styles.xml', $stylesXml);
         $zip->addFromString('xl/worksheets/sheet1.xml', $sheetXml);
@@ -146,7 +178,7 @@ class SimpleXlsxExport
         return $tmpPath;
     }
 
-    private static function buildSheetXml(array $rows): string
+    private static function buildSheetXml(array $rows, int $headerRowIdx = 11): string
     {
         $cols = '<cols>'
             . '<col min="1" max="1" width="6" customWidth="1"/>'
@@ -161,7 +193,7 @@ class SimpleXlsxExport
         $sheetData = '<sheetData>';
         foreach ($rows as $rIdx => $row) {
             $rNum = $rIdx + 1;
-            $ht = $rNum === 1 ? ' ht="24" customHeight="1"' : ($rNum === 11 ? ' ht="22" customHeight="1"' : '');
+            $ht = $rNum === 1 ? ' ht="24" customHeight="1"' : ($rNum === $headerRowIdx ? ' ht="22" customHeight="1"' : '');
             $sheetData .= "<row r=\"{$rNum}\"{$ht}>";
             foreach ($row as $cIdx => $cell) {
                 $colLetter = self::colName($cIdx);
@@ -286,11 +318,12 @@ XML;
             . '</Relationships>';
     }
 
-    private static function workbookXml(): string
+    private static function workbookXml(string $sheetName = 'Rekapitulasi DLH'): string
     {
+        $safeName = htmlspecialchars($sheetName, ENT_XML1 | ENT_QUOTES, 'UTF-8');
         return '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
             . '<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">'
-            . '<sheets><sheet name="Rekapitulasi DLH" sheetId="1" r:id="rId1"/></sheets>'
+            . '<sheets><sheet name="' . $safeName . '" sheetId="1" r:id="rId1"/></sheets>'
             . '</workbook>';
     }
 
