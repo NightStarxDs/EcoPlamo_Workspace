@@ -155,8 +155,7 @@ class _PengurusDashboardState extends State<PengurusDashboard>
         }
         if (verif['success'] == true && verif['counts'] != null) {
           final counts = verif['counts'] as Map<String, dynamic>;
-          _wargaMenungguVerifikasi =
-              (counts['menunggu'] as num?)?.toInt() ?? 0;
+          _wargaMenungguVerifikasi = (counts['menunggu'] as num?)?.toInt() ?? 0;
         }
         _isLoadingUser = false;
       });
@@ -661,9 +660,7 @@ class _PengurusDashboardState extends State<PengurusDashboard>
                     HapticFeedback.lightImpact();
                     Navigator.push(
                       context,
-                      MaterialPageRoute(
-                        builder: (_) => const InfoScreen(),
-                      ),
+                      MaterialPageRoute(builder: (_) => const InfoScreen()),
                     ).then((_) => _loadUserData());
                   },
                 ),
@@ -755,7 +752,11 @@ class _PengurusDashboardState extends State<PengurusDashboard>
                                 color: AppColors.primaryLight,
                                 borderRadius: BorderRadius.circular(10),
                               ),
-                              child: Icon(icon, color: AppColors.primary, size: 22),
+                              child: Icon(
+                                icon,
+                                color: AppColors.primary,
+                                size: 22,
+                              ),
                             ),
                             const SizedBox(width: 14),
                             Expanded(
@@ -783,7 +784,11 @@ class _PengurusDashboardState extends State<PengurusDashboard>
                                 color: AppColors.primaryLight,
                                 borderRadius: BorderRadius.circular(10),
                               ),
-                              child: Icon(icon, color: AppColors.primary, size: 22),
+                              child: Icon(
+                                icon,
+                                color: AppColors.primary,
+                                size: 22,
+                              ),
                             ),
                             const SizedBox(height: 8),
                             Text(
