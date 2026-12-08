@@ -1,6 +1,6 @@
 # Dokumentasi Sistem & User Stories - Bank Sampah Unit (BSU)
 
-Dokumen ini menjadi referensi utama (*single source of truth*) mengenai konteks bisnis, aturan operasional, dan daftar *User Story* (`US-01` hingga `US-10`) untuk pengembangan dan pengujian akhir (*End-to-End Testing / UAT*) pada sistem Tabungan Bank Sampah Unit.
+Dokumen ini menjadi referensi utama (*single source of truth*) mengenai konteks bisnis, aturan operasional, dan daftar *User Story* (`US-01` hingga `US-11`) untuk pengembangan dan pengujian akhir (*End-to-End Testing / UAT*) pada sistem Tabungan Bank Sampah Unit.
 
 ---
 
@@ -20,9 +20,10 @@ Sistem ini melayani masyarakat perumahan dengan target demografi dominan usia **
    * Petugas DLH mencocokkan berat fisik sampah dengan data agregat di Dasbor DLH, menyerahkan uang tunai (*cash*) secara langsung kepada pengurus, memverifikasi laporan di sistem, dan mencetak **Berita Acara Serah Terima (PDF/Excel)**.
 4. **Pengumuman & Pencairan Insentif Warga (Online $\rightarrow$ Offline):**
    * Pengurus membuka jadwal pencairan dan memublikasikan pengumuman di sistem. Warga yang memenuhi target saldo mengajukan klaim di aplikasi, lalu mengambil uang tunai di posko sesuai jadwal.
-5. **Strategi Notifikasi Multi-Channel (Anti-Redundansi):**
-   * **WhatsApp Gateway (Pengumuman Publik):** Digunakan khusus untuk pengumuman penting tingkat komunitas (jadwal penimbangan, info pencairan dana) pada `US-05` agar mudah dibaca oleh warga *middle-to-elder* tanpa perlu membuka aplikasi setiap hari.
-   * **Push Notification Aplikasi (Transaksi Personal):** Digunakan untuk pemberitahuan *real-time* terkait aktivitas akun pribadi (verifikasi akun berhasil, saldo setoran masuk, status persetujuan klaim).
+5. **Strategi Notifikasi Multi-Channel (Internal & Eksternal):**
+   * **Tipe Target:** Sistem membedakan dua jenis pengiriman notifikasi, yaitu **Notifikasi Spesifik User (Personal)** untuk aktivitas akun pribadi (verifikasi akun, saldo setoran masuk, persetujuan klaim) dan **Notifikasi Broadcast (Umum)** untuk pengumuman posko atau informasi komunitas.
+   * **Notifikasi Internal Aplikasi (Laravel Echo / Broadcasting):** Pengiriman notifikasi *real-time* ke dalam aplikasi melalui kanal privat (*user-specific*) dan kanal publik (*broadcast*), sekaligus tersimpan di daftar riwayat notifikasi (ikon lonceng).
+   * **Notifikasi Eksternal (WhatsApp Gateway):** Integrasi ke WhatsApp untuk pengumuman penting dan pemberitahuan transaksi tertentu agar tetap terbaca oleh warga *middle-to-elder* meskipun tidak sedang membuka aplikasi.
 
 ---
 
@@ -40,6 +41,7 @@ Sistem ini melayani masyarakat perumahan dengan target demografi dominan usia **
 | 8 | `US-08` | 3 | Pengurus Memvalidasi Klaim Tunai | Pengurus | Done |
 | 9 | `US-09` | 5 | Pengurus Melihat Laporan & Ekspor Statistik | Pengurus | In Progress |
 | 10 | `US-10` | 5 | DLH Akses Agregat, Verifikasi dan Ekspor | DLH | In Progress |
+| 11 | `US-11` | 3 | Notifikasi Aplikasi (Broadcast Umum & Pemberitahuan) | Semua Role | To Do |
 
 ---
 
@@ -129,6 +131,15 @@ Sistem ini melayani masyarakat perumahan dengan target demografi dominan usia **
   2. Tersedia tombol aksi **"Verifikasi Laporan"** untuk menandai bahwa sampah fisik telah diterima DLH dan dana tunai telah diserahkan kepada pengurus (mencatat status `Terverifikasi` beserta waktu verifikasi).
   3. Tersedia tombol **"Ekspor PDF"** (format Berita Acara Serah Terima Sampah & Dana Tunai dengan kolom tanda tangan) dan **"Ekspor Excel"** (rekapitulasi tabular untuk audit tingkat dinas) yang berhasil mengunduh file.
 
+### 11. [US-11] [SP: 3] Sistem Notifikasi Multi-Channel (Spesifik User & Broadcast Umum)
+* **Role:** Pengguna (Warga, Pengurus, DLH)
+* **User Story:** Sebagai Pengguna, saya ingin menerima notifikasi *real-time* baik yang ditujukan khusus ke akun saya maupun broadcast umum melalui kanal internal aplikasi (Laravel Echo/Broadcast) dan eksternal (WhatsApp Gateway), serta melihat riwayatnya di aplikasi, sehingga saya tidak tertinggal informasi transaksi maupun pengumuman posko.
+* **Acceptance Criteria:**
+  1. Sistem mendukung 2 tipe notifikasi: **Spesifik User** (kanal privat untuk verifikasi akun, setoran masuk, status klaim) dan **Broadcast Umum** (kanal publik untuk pengumuman posko/aturan bagi seluruh pengguna terkait).
+  2. Pengiriman notifikasi internal berjalan secara *real-time* menggunakan **Laravel Broadcasting / Laravel Echo** dan tersimpan di database agar dapat diakses ulang di aplikasi.
+  3. Sistem terintegrasi dengan kanal eksternal (**WhatsApp Gateway**) untuk meneruskan notifikasi broadcast pengumuman maupun notifikasi penting ke nomor WhatsApp pengguna aktif.
+  4. Ikon lonceng notifikasi pada bilah atas (*AppBar*) menampilkan indikator/lencana jumlah belum dibaca, dan mengetuknya membuka daftar riwayat notifikasi beserta fitur tandai telah dibaca (*mark as read*).
+
 ---
 
 ## 4. Checklist Pengujian Akhir Alur End-to-End (UAT)
@@ -150,3 +161,6 @@ Gunakan skenario berurutan berikut saat melakukan pengujian akhir sistem:
    * Pastikan pesan WhatsApp masuk ke nomor warga aktif dan Push Notification muncul di aplikasi.
    * Warga login, mengecek *progress bar* saldo (`US-06`), dan mengajukan klaim tunai (`US-07`).
    * Pengurus menyetujui klaim (`US-08`), memastikan saldo warga berkurang otomatis, dan Push Notification persetujuan terkirim.
+5. **Notifikasi Multi-Channel Spesifik & Broadcast (`US-11`):**
+   * Pengurus mencatat setoran (`US-04`) dan memastikan notifikasi **Spesifik User** terkirim *real-time* ke akun warga terkait (internal Laravel Echo/Broadcast & daftar lonceng), serta pengumuman (`US-05`) memicu notifikasi **Broadcast Umum** (internal aplikasi & eksternal WhatsApp Gateway).
+   * Warga login, melihat indikator pada ikon lonceng AppBar, membuka daftar riwayat notifikasi, membaca pesan broadcast maupun personal, dan memastikan status berubah menjadi sudah dibaca.
