@@ -229,6 +229,8 @@ class AuthService {
     required String noWhatsapp,
     required String tipeHunian,
     required String alamat,
+    String? namaBangunan,
+    String? nomorUnit,
     String? nomorHunian,
     required String password,
   }) async {
@@ -248,7 +250,12 @@ class AuthService {
               'no_whatsapp': noWhatsapp.trim(),
               'tipe_hunian': tipeHunian,
               'alamat': alamat.trim(),
-              'nomor_hunian': nomorHunian?.trim(),
+              if (namaBangunan != null && namaBangunan.trim().isNotEmpty)
+                'nama_bangunan': namaBangunan.trim(),
+              if (nomorUnit != null && nomorUnit.trim().isNotEmpty)
+                'nomor_unit': nomorUnit.trim(),
+              if (nomorHunian != null && nomorHunian.trim().isNotEmpty)
+                'nomor_hunian': nomorHunian.trim(),
               'password': password,
             }),
           )

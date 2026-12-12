@@ -8,9 +8,12 @@ import '../../widgets/eco_logo.dart';
 import '../../widgets/eco_text_field.dart';
 import 'register_success_screen.dart';
 
-enum _TipeHunian { kosKontrakan, rumahBiasa }
+enum _TipeHunian { rumah, ruko, kos, kontrakan }
 
-/// Screen: Registrasi Akun Warga (FR-01) - Alur Baru dengan Verifikasi Posko RT/RW
+const Duration _kAnimBase = Duration(milliseconds: 220);
+const Curve _kAnimCurve = Curves.easeOutCubic;
+
+/// Screen: Registrasi Akun Warga (FR-01) · Warm & Alive Flagship
 class RegisterScreen extends StatefulWidget {
   const RegisterScreen({super.key});
 
@@ -23,6 +26,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
   final _namaController = TextEditingController();
   final _whatsappController = TextEditingController();
   final _alamatController = TextEditingController();
+  final _namaBangunanController = TextEditingController();
+  final _nomorUnitController = TextEditingController();
   final _passwordController = TextEditingController();
   final AuthService _authService = AuthService();
 
@@ -36,9 +41,31 @@ class _RegisterScreenState extends State<RegisterScreen> {
     _namaController.dispose();
     _whatsappController.dispose();
     _alamatController.dispose();
+    _namaBangunanController.dispose();
+    _nomorUnitController.dispose();
     _passwordController.dispose();
     super.dispose();
   }
+
+  String _tipeHunianValue(_TipeHunian tipe) => switch (tipe) {
+        _TipeHunian.rumah => 'rumah',
+        _TipeHunian.ruko => 'ruko',
+        _TipeHunian.kos => 'kos',
+        _TipeHunian.kontrakan => 'kontrakan',
+      };
+
+  String _tipeHunianLabel(_TipeHunian tipe) => switch (tipe) {
+        _TipeHunian.rumah => 'Rumah (Milik Pribadi)',
+        _TipeHunian.ruko => 'Ruko',
+        _TipeHunian.kos => 'Kos',
+        _TipeHunian.kontrakan => 'Kontrakan',
+      };
+
+  bool get _needsBangunan =>
+      _tipeHunian != null && _tipeHunian != _TipeHunian.rumah;
+
+  bool get _isUnitRequired =>
+      _tipeHunian == _TipeHunian.kos || _tipeHunian == _TipeHunian.kontrakan;
 
   // ---------------- Validasi ----------------
 
@@ -68,9 +95,18 @@ class _RegisterScreenState extends State<RegisterScreen> {
 
   String? _validateAlamat(String? value) {
     if (value == null || value.trim().isEmpty) {
-      return _tipeHunian == _TipeHunian.kosKontrakan
-          ? 'Nomor pintu atau nomor kontrakan wajib diisi'
-          : 'Blok dan nomor rumah wajib diisi';
+      return switch (_tipeHunian) {
+        _TipeHunian.rumah => 'Blok & nomor rumah wajib diisi',
+        _TipeHunian.ruko => 'Alamat atau blok ruko wajib diisi',
+        _ => 'Alamat atau lokasi bangunan wajib diisi',
+      };
+    }
+    return null;
+  }
+
+  String? _validateNomorUnit(String? value) {
+    if (_isUnitRequired && (value == null || value.trim().isEmpty)) {
+      return 'Nomor pintu, kamar, atau lantai wajib diisi';
     }
     return null;
   }
@@ -102,6 +138,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
       return;
     }
 
+    final tipe = _tipeHunian!;
     setState(() => _isLoading = true);
 
     final rawAlamat = _alamatController.text.trim();
@@ -109,43 +146,50 @@ class _RegisterScreenState extends State<RegisterScreen> {
         ? '$rawAlamat, $_selectedRt / RW 08'
         : rawAlamat;
 
+    final namaBangunan = _needsBangunan ? _namaBangunanController.text.trim() : '';
+    final nomorUnit = _needsBangunan ? _nomorUnitController.text.trim() : '';
+
     final res = await _authService.register(
       namaLengkap: _namaController.text,
       noWhatsapp: _whatsappController.text,
-      tipeHunian: _tipeHunian == _TipeHunian.kosKontrakan
-          ? 'kos_kontrakan'
-          : 'rumah_biasa',
-      alamat: _tipeHunian == _TipeHunian.rumahBiasa ? fullAlamat : '',
-      nomorHunian: _tipeHunian == _TipeHunian.kosKontrakan ? fullAlamat : null,
+      tipeHunian: _tipeHunianValue(tipe),
+      alamat: fullAlamat,
+      namaBangunan: namaBangunan.isNotEmpty ? namaBangunan : null,
+      nomorUnit: nomorUnit.isNotEmpty ? nomorUnit : null,
+      nomorHunian: nomorUnit.isNotEmpty
+          ? (namaBangunan.isNotEmpty ? '$namaBangunan · $nomorUnit' : nomorUnit)
+          : (namaBangunan.isNotEmpty ? namaBangunan : null),
       password: _passwordController.text,
     );
 
     if (!mounted) return;
     setState(() => _isLoading = false);
 
-    final berhasil = res['success'] == true;
-
-    if (berhasil) {
+    if (res['success'] == true) {
       HapticFeedback.mediumImpact();
 
-      // Ekstrak nomor tiket dari backend atau buat tiket referensi unik
       final data = res['data'] is Map ? res['data'] : null;
       final nomorTiket = res['nomor_tiket'] ??
           data?['nomor_tiket'] ??
           'REG-PLM-${DateTime.now().millisecondsSinceEpoch.toString().substring(5)}';
 
-      // Alihkan langsung ke Layar Tiket Registrasi Warga
+      final ringkasanAlamat = [
+        rawAlamat,
+        if (namaBangunan.isNotEmpty) namaBangunan,
+        if (nomorUnit.isNotEmpty) nomorUnit,
+      ].join(' · ');
+
       Navigator.pushReplacement(
         context,
         MaterialPageRoute(
           builder: (context) => RegisterSuccessScreen(
             namaLengkap: _namaController.text.trim(),
             noWhatsapp: _whatsappController.text.trim(),
-            tipeHunian: _tipeHunian == _TipeHunian.kosKontrakan
-                ? 'kos_kontrakan'
-                : 'rumah_biasa',
-            alamat: _alamatController.text.trim(),
-            rtRw: _selectedRt != null ? '$_selectedRt / RW 08' : 'RW 08 Plamo Garden',
+            tipeHunian: _tipeHunianValue(tipe),
+            alamat: ringkasanAlamat,
+            rtRw: _selectedRt != null
+                ? '$_selectedRt / RW 08'
+                : 'RW 08 Plamo Garden',
             nomorTiket: nomorTiket.toString(),
             biayaPendaftaran: 'Rp 10.000',
           ),
@@ -170,7 +214,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
       ..showSnackBar(
         SnackBar(
           content: Text(message),
-          backgroundColor: isError ? AppColors.error : AppColors.primary,
+          backgroundColor: isError ? AppColors.error : AppColors.accentGreen,
           behavior: SnackBarBehavior.floating,
         ),
       );
@@ -183,14 +227,19 @@ class _RegisterScreenState extends State<RegisterScreen> {
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: SystemUiOverlayStyle.light,
       child: Scaffold(
-        backgroundColor: AppColors.canvasWarm, // Warm neutral background
+        backgroundColor: AppColors.canvasWarm,
         body: SingleChildScrollView(
           child: Column(
             children: [
               _buildHeader(context),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(20, 20, 20, 32),
-                child: _buildForm(),
+              Center(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 480),
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(20, 20, 20, 36),
+                    child: _buildForm(),
+                  ),
+                ),
               ),
             ],
           ),
@@ -204,17 +253,11 @@ class _RegisterScreenState extends State<RegisterScreen> {
 
     return Container(
       width: double.infinity,
-      padding: EdgeInsets.fromLTRB(24, statusBarHeight + 24, 24, 28),
-      decoration: const BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: [AppColors.houseGreen, AppColors.brandEmerald],
-        ),
-      ),
+      padding: EdgeInsets.fromLTRB(24, statusBarHeight + 22, 24, 26),
+      color: AppColors.houseGreen,
       child: Column(
         children: [
-          const EcoPlamoLogo(size: 68, withBackground: false),
+          const EcoPlamoLogo(size: 64, withBackground: false),
           const SizedBox(height: 12),
           Text(
             'Pendaftaran Warga Baru',
@@ -226,8 +269,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
             'Bank Sampah Digital — Lingkungan RT/RW Plamo Garden',
             textAlign: TextAlign.center,
             style: AppTypography.slogan(
-              color: Colors.white.withValues(alpha: 0.9),
-            ).copyWith(fontWeight: FontWeight.w600),
+              color: Colors.white.withValues(alpha: 0.88),
+            ).copyWith(fontWeight: FontWeight.w500),
           ),
         ],
       ),
@@ -235,12 +278,13 @@ class _RegisterScreenState extends State<RegisterScreen> {
   }
 
   Widget _buildForm() {
+    final reduceMotion = MediaQuery.of(context).disableAnimations;
+
     return Form(
       key: _formKey,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          // Banner Alur Verifikasi Posko & Uang Pendaftaran
           _buildVerificationNoticeBanner(),
           const SizedBox(height: 20),
 
@@ -251,31 +295,75 @@ class _RegisterScreenState extends State<RegisterScreen> {
             validator: _validateNama,
           ),
           const SizedBox(height: 16),
+
           EcoTextField(
-            label: 'Nomor Whatsapp',
-            hintText: 'Contoh: 08123456789',
+            label: 'Nomor WhatsApp',
+            hintText: 'Contoh: 081234567890',
             controller: _whatsappController,
             keyboardType: TextInputType.phone,
             validator: _validateWhatsapp,
           ),
           const SizedBox(height: 16),
+
           _buildTipeHunianField(),
-          if (_tipeHunian != null) ...[
-            const SizedBox(height: 16),
-            EcoTextField(
-              key: ValueKey(_tipeHunian),
-              label: _tipeHunian == _TipeHunian.kosKontrakan
-                  ? 'Nomor Pintu / Nomor Kontrakan'
-                  : 'Blok & Nomor Rumah',
-              hintText: _tipeHunian == _TipeHunian.kosKontrakan
-                  ? 'Contoh: Pintu 3 atau Kontrakan No. 2'
-                  : 'Contoh: Blok B No. 12',
-              controller: _alamatController,
-              validator: _validateAlamat,
+
+          RepaintBoundary(
+            child: AnimatedSwitcher(
+              duration: reduceMotion ? Duration.zero : _kAnimBase,
+              switchInCurve: _kAnimCurve,
+              switchOutCurve: _kAnimCurve,
+              child: _tipeHunian == null
+                  ? const SizedBox.shrink()
+                  : Column(
+                      key: ValueKey(_tipeHunian),
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        const SizedBox(height: 16),
+                        EcoTextField(
+                          label: switch (_tipeHunian!) {
+                            _TipeHunian.rumah => 'Blok & Nomor Rumah',
+                            _TipeHunian.ruko => 'Alamat / Blok Ruko',
+                            _ => 'Alamat / Lokasi Bangunan',
+                          },
+                          hintText: switch (_tipeHunian!) {
+                            _TipeHunian.rumah => 'Contoh: Blok B No. 12',
+                            _TipeHunian.ruko => 'Contoh: Blok A No. 5',
+                            _ => 'Contoh: Jl. Merapi Blok C No. 3',
+                          },
+                          controller: _alamatController,
+                          validator: _validateAlamat,
+                        ),
+                        if (_needsBangunan) ...[
+                          const SizedBox(height: 16),
+                          EcoTextField(
+                            label: switch (_tipeHunian!) {
+                              _TipeHunian.ruko => 'Nama Toko / Ruko (Opsional)',
+                              _TipeHunian.kos => 'Nama Kos (Opsional)',
+                              _TipeHunian.kontrakan =>
+                                'Nama Kontrakan (Opsional)',
+                              _ => 'Nama Bangunan (Opsional)',
+                            },
+                            hintText:
+                                'Misal: Kos Putri Mawar atau Ruko Sumber Rezeki',
+                            controller: _namaBangunanController,
+                          ),
+                          const SizedBox(height: 16),
+                          EcoTextField(
+                            label: _isUnitRequired
+                                ? 'Nomor Pintu / Kamar / Lantai'
+                                : 'Nomor Pintu / Kamar / Lantai (Opsional)',
+                            hintText: 'Misal: Pintu 04, Kamar 2B, Lt. 2',
+                            controller: _nomorUnitController,
+                            validator: _validateNomorUnit,
+                          ),
+                        ],
+                        const SizedBox(height: 16),
+                        _buildRtField(),
+                      ],
+                    ),
             ),
-            const SizedBox(height: 16),
-            _buildRtField(),
-          ],
+          ),
+
           const SizedBox(height: 16),
           EcoTextField(
             label: 'Kata Sandi',
@@ -286,27 +374,58 @@ class _RegisterScreenState extends State<RegisterScreen> {
             onFieldSubmitted: (_) => _handleRegister(),
             validator: _validatePassword,
             suffixIcon: IconButton(
+              tooltip: _isPasswordVisible
+                  ? 'Sembunyikan kata sandi'
+                  : 'Tampilkan kata sandi',
               icon: Icon(
                 _isPasswordVisible
                     ? Icons.visibility_rounded
                     : Icons.visibility_off_rounded,
-                color: AppColors.textHint,
+                color: AppColors.textSecondary,
                 size: 20,
               ),
               onPressed: () {
+                HapticFeedback.lightImpact();
                 setState(() => _isPasswordVisible = !_isPasswordVisible);
               },
             ),
           ),
-          const SizedBox(height: 16),
 
-          // Ringkasan Biaya Registrasi
-          _buildRegistrationFeeCard(),
-          const SizedBox(height: 24),
+          const SizedBox(height: 18),
+          const Divider(height: 1, color: AppColors.line),
+          const SizedBox(height: 14),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Row(
+                children: [
+                  const Icon(
+                    Icons.payments_outlined,
+                    size: 18,
+                    color: AppColors.accentGreen,
+                  ),
+                  const SizedBox(width: 8),
+                  Text(
+                    'Biaya Kas Pendaftaran Posko',
+                    style: AppTypography.caption(
+                      color: AppColors.textSecondary,
+                    ),
+                  ),
+                ],
+              ),
+              Text(
+                'Rp 10.000',
+                style: AppTypography.bodyMedium(
+                  color: AppColors.accentGreen,
+                ).copyWith(fontWeight: FontWeight.w700),
+              ),
+            ],
+          ),
+          const SizedBox(height: 22),
 
-          // Tombol Full-Pill Aksi Starbucks
           EcoPrimaryButton(
             text: 'Daftar & Ambil Tiket Posko',
+            height: 50,
             borderRadius: 50,
             backgroundColor: AppColors.accentGreen,
             isLoading: _isLoading,
@@ -325,87 +444,35 @@ class _RegisterScreenState extends State<RegisterScreen> {
       decoration: BoxDecoration(
         color: AppColors.surfaceCeramic,
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: AppColors.borderLight, width: 1),
+        border: Border.all(color: AppColors.line),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Container(
-            padding: const EdgeInsets.all(6),
-            decoration: BoxDecoration(
-              color: AppColors.mintWash,
-              shape: BoxShape.circle,
-            ),
-            child: const Icon(
-              Icons.verified_user_rounded,
-              color: AppColors.brandEmerald,
-              size: 20,
-            ),
+          const Icon(
+            Icons.verified_user_rounded,
+            color: AppColors.accentGreen,
+            size: 20,
           ),
-          const SizedBox(width: 12),
+          const SizedBox(width: 10),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text(
+                Text(
                   'Alur Verifikasi RT/RW',
-                  style: TextStyle(
-                    fontFamily: 'Poppins',
-                    fontWeight: FontWeight.w600,
-                    fontSize: 13,
+                  style: AppTypography.bodyMedium(
                     color: AppColors.textPrimary,
-                  ),
+                  ).copyWith(fontWeight: FontWeight.w700, fontSize: 13),
                 ),
                 const SizedBox(height: 2),
                 Text(
-                  'Setelah mengisi formulir, Anda akan mendapatkan nomor tiket untuk verifikasi domisili & pembayaran kas pendaftaran di posko pengurus.',
-                  style: TextStyle(
-                    fontFamily: 'Plus Jakarta Sans',
-                    fontSize: 12,
+                  'Setelah mendaftar, Anda akan mendapat nomor tiket untuk verifikasi domisili & pembayaran kas posko.',
+                  style: AppTypography.caption(
                     color: AppColors.textSecondary,
-                    height: 1.35,
-                  ),
+                  ).copyWith(height: 1.4),
                 ),
               ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildRegistrationFeeCard() {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: AppColors.borderLight),
-      ),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: [
-          Row(
-            children: const [
-              Icon(Icons.payments_outlined, size: 18, color: AppColors.brandEmerald),
-              SizedBox(width: 8),
-              Text(
-                'Biaya Kas Pendaftaran Posko:',
-                style: TextStyle(
-                  fontFamily: 'Plus Jakarta Sans',
-                  fontSize: 12,
-                  color: AppColors.textSecondary,
-                ),
-              ),
-            ],
-          ),
-          const Text(
-            'Rp 10.000',
-            style: TextStyle(
-              fontFamily: 'Poppins',
-              fontSize: 13,
-              fontWeight: FontWeight.w700,
-              color: AppColors.brandEmerald,
             ),
           ),
         ],
@@ -433,6 +500,17 @@ class _RegisterScreenState extends State<RegisterScreen> {
               borderRadius: BorderRadius.circular(12),
               borderSide: const BorderSide(color: AppColors.border, width: 1),
             ),
+            enabledBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(12),
+              borderSide: const BorderSide(color: AppColors.border, width: 1),
+            ),
+            focusedBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(12),
+              borderSide: const BorderSide(
+                color: AppColors.accentGreen,
+                width: 1.5,
+              ),
+            ),
           ),
           style: AppTypography.formInput(),
           items: const [
@@ -442,9 +520,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
             DropdownMenuItem(value: 'RT 04', child: Text('RT 04 / RW 08')),
             DropdownMenuItem(value: 'RT 05', child: Text('RT 05 / RW 08')),
           ],
-          onChanged: (val) {
-            setState(() => _selectedRt = val);
-          },
+          onChanged: (val) => setState(() => _selectedRt = val),
         ),
       ],
     );
@@ -478,7 +554,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
             focusedBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(12),
               borderSide: const BorderSide(
-                color: AppColors.borderFocused,
+                color: AppColors.accentGreen,
                 width: 1.5,
               ),
             ),
@@ -493,20 +569,21 @@ class _RegisterScreenState extends State<RegisterScreen> {
           ),
           style: AppTypography.formInput(),
           validator: _validateTipeHunian,
-          items: const [
-            DropdownMenuItem(
-              value: _TipeHunian.kosKontrakan,
-              child: Text('Kontrakan / Kos'),
-            ),
-            DropdownMenuItem(
-              value: _TipeHunian.rumahBiasa,
-              child: Text('Rumah Biasa'),
-            ),
+          items: [
+            for (final tipe in _TipeHunian.values)
+              DropdownMenuItem(
+                value: tipe,
+                child: Text(_tipeHunianLabel(tipe)),
+              ),
           ],
           onChanged: (value) {
+            HapticFeedback.selectionClick();
             setState(() {
               _tipeHunian = value;
-              _alamatController.clear();
+              if (value == _TipeHunian.rumah) {
+                _namaBangunanController.clear();
+                _nomorUnitController.clear();
+              }
             });
           },
         ),
@@ -517,20 +594,23 @@ class _RegisterScreenState extends State<RegisterScreen> {
   Widget _buildLoginLink() {
     return Center(
       child: InkWell(
-        borderRadius: BorderRadius.circular(8),
+        borderRadius: BorderRadius.circular(50),
         onTap: _isLoading ? null : _goToLogin,
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
           child: RichText(
             text: TextSpan(
               text: 'Sudah punya akun? ',
-              style: AppTypography.bodyMedium(color: AppColors.textPrimary),
+              style: AppTypography.bodyMedium(color: AppColors.textSecondary),
               children: [
                 TextSpan(
                   text: 'Masuk di sini',
                   style: AppTypography.bodyMedium(
-                    color: AppColors.textPrimary,
-                  ).copyWith(fontWeight: FontWeight.bold),
+                    color: AppColors.accentGreen,
+                  ).copyWith(
+                    fontWeight: FontWeight.w700,
+                    decoration: TextDecoration.underline,
+                  ),
                 ),
               ],
             ),
