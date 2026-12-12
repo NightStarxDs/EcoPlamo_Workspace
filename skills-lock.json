@@ -1,17 +1,24 @@
 {
-  "version": 1,
   "skills": {
     "design-taste-frontend": {
-      "source": "Leonxlnx/taste-skill",
-      "sourceType": "github",
+      "computedHash": "0094b3a70572d65b2c534ff811a780ae044621aac7a791ec6f70874c0a02f3d8",
       "skillPath": "skills/taste-skill/SKILL.md",
-      "computedHash": "53590ee9325bee34d7888bf0d81bd3941a108b1e7850df46802d93104e3f2b90"
+      "source": "Leonxlnx/taste-skill",
+      "sourceType": "github"
+    },
+    "flutter-animation": {
+      "commit": "4e9b0380fa23bed2486489c3b5d7b1879f08db54",
+      "computedHash": "60b21edd422765eaadcfa70899707d8d158a5169d70bf5e7e2f8e29173b6d57a",
+      "skillPath": "flutter/flutter-animation/SKILL.md",
+      "source": "dariomatias-dev/agent-skills",
+      "sourceType": "github"
     },
     "web-design-guidelines": {
-      "source": "vercel-labs/agent-skills",
-      "sourceType": "github",
+      "computedHash": "",
       "skillPath": "skills/web-design-guidelines/SKILL.md",
-      "computedHash": "f3bc47f890f42a44db1007ab390709ec368e4b8c089baee6b0007182236ac474"
+      "source": "vercel-labs/agent-skills",
+      "sourceType": "github"
     }
-  }
+  },
+  "version": 2
 }
