@@ -21,6 +21,8 @@ class Warga extends Model
         'id_pengguna',
         'tipe_hunian',
         'alamat',
+        'nama_bangunan',
+        'nomor_unit',
         'nomor_hunian',
         'total_saldo',
         'status_verifikasi',
