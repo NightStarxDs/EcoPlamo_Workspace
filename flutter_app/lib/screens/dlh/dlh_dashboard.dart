@@ -2,9 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../../services/auth_service.dart';
+import '../../services/notifikasi_service.dart';
 import '../../theme/app_colors.dart';
 import '../../theme/app_typography.dart';
 import '../../widgets/eco_bottom_nav.dart';
+import '../../widgets/eco_notif_bell.dart';
 import '../../widgets/eco_responsive_body.dart';
 
 String _rupiah(num v) =>
@@ -111,6 +113,7 @@ class _DlhDashboardState extends State<DlhDashboard>
 
   Future<void> _loadData() async {
     setState(() => _isLoading = true);
+    NotifikasiService().refreshUnreadCount();
     final results = await Future.wait([
       _authService.getCurrentUser(),
       _authService.getDlhDashboard(
@@ -390,46 +393,7 @@ class _DlhDashboardState extends State<DlhDashboard>
           onPressed: _loadData,
           icon: const Icon(Icons.refresh_rounded, color: Colors.white, size: 24),
         ),
-        IconButton(
-          tooltip: 'Notifikasi',
-          icon: Stack(
-            clipBehavior: Clip.none,
-            children: [
-              const Icon(
-                Icons.notifications_none_rounded,
-                color: Colors.white,
-                size: 26,
-              ),
-              if (_verifikasiPeriode['status'] != 'diverifikasi')
-                Positioned(
-                  right: -1,
-                  top: -1,
-                  child: Container(
-                    width: 10,
-                    height: 10,
-                    decoration: BoxDecoration(
-                      color: AppColors.error,
-                      shape: BoxShape.circle,
-                      border: Border.all(color: AppColors.surface, width: 1.5),
-                    ),
-                  ),
-                ),
-            ],
-          ),
-          onPressed: () {
-            HapticFeedback.lightImpact();
-            final pending = _verifikasiPeriode['status'] != 'diverifikasi';
-            ScaffoldMessenger.of(context).showSnackBar(
-              SnackBar(
-                content: Text(
-                  pending
-                      ? 'Laporan periode $_periodeLabel menunggu verifikasi DLH.'
-                      : 'Semua laporan periode $_periodeLabel telah diverifikasi.',
-                ),
-              ),
-            );
-          },
-        ),
+        const EcoNotifBell(iconSize: 26),
         Padding(
           padding: const EdgeInsets.only(right: 12),
           child: PopupMenuButton<String>(

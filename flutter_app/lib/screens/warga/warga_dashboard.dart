@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../../services/auth_service.dart';
+import '../../services/notifikasi_service.dart';
 import '../../theme/app_colors.dart';
 import '../../theme/app_typography.dart';
 import '../../widgets/eco_bottom_nav.dart';
+import '../../widgets/eco_notif_bell.dart';
 import '../../widgets/eco_responsive_body.dart';
 import '../../widgets/eco_scan_modal.dart';
 import 'package:qr_flutter/qr_flutter.dart';
@@ -163,6 +165,7 @@ class _WargaDashboardState extends State<WargaDashboard>
 
   Future<void> _loadAllData() async {
     _loadUserData();
+    NotifikasiService().refreshUnreadCount();
   }
 
   void _playProgress() {
@@ -463,38 +466,7 @@ class _WargaDashboardState extends State<WargaDashboard>
         child: Text('Eco Plamo', style: AppTypography.h2(color: Colors.white)),
       ),
       actions: [
-        IconButton(
-          tooltip: 'Notifikasi',
-          icon: Stack(
-            clipBehavior: Clip.none,
-            children: [
-              const Icon(
-                Icons.notifications_none_rounded,
-                color: Colors.white,
-                size: 26,
-              ),
-              Positioned(
-                right: -1,
-                top: -1,
-                child: Container(
-                  width: 10,
-                  height: 10,
-                  decoration: BoxDecoration(
-                    color: AppColors.error,
-                    shape: BoxShape.circle,
-                    // Ring putih memisahkan titik merah dari hijau (merah vs hijau
-                    // saja hanya ≈1.3:1 dan sulit bagi buta warna merah-hijau).
-                    border: Border.all(color: AppColors.surface, width: 1.5),
-                  ),
-                ),
-              ),
-            ],
-          ),
-          onPressed: () {
-            HapticFeedback.lightImpact();
-            _snack('Tidak ada notifikasi baru saat ini.');
-          },
-        ),
+        const EcoNotifBell(iconSize: 26),
         Padding(
           padding: const EdgeInsets.only(right: 12),
           child: PopupMenuButton<String>(
