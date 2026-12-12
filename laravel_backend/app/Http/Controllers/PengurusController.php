@@ -12,6 +12,7 @@ use App\Models\Pengumuman;
 use App\Models\MutasiSaldo;
 use App\Models\PengaturanPencairan;
 use App\Models\VerifikasiLaporan;
+use App\Services\NotifikasiService;
 use App\Services\SimpleXlsxExport;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
@@ -193,6 +194,15 @@ class PengurusController extends Controller
         $warga->catatan_verifikasi = $request->input('catatan', 'Telah diverifikasi dan uang kas pendaftaran telah lunas.');
         $warga->save();
 
+        app(NotifikasiService::class)->kirimPersonal(
+            $warga->id_pengguna,
+            'verifikasi',
+            'Akun Warga Diverifikasi',
+            'Selamat! Akun Eco Plamo Anda telah aktif dan siap digunakan untuk setor sampah.',
+            kirimWhatsapp: true,
+            pengirim: $petugas->nama_lengkap ?? 'Pengurus Posko'
+        );
+
         return response()->json([
             'success' => true,
             'message' => "Warga {$warga->user->nama_lengkap} berhasil diverifikasi! Akun warga kini aktif.",
@@ -241,6 +251,15 @@ class PengurusController extends Controller
         $warga->verified_at = now();
         $warga->verified_by = $petugas ? $petugas->id_pengguna : null;
         $warga->save();
+
+        app(NotifikasiService::class)->kirimPersonal(
+            $warga->id_pengguna,
+            'verifikasi',
+            'Pendaftaran Ditolak',
+            'Maaf, verifikasi akun Anda ditolak: ' . $request->alasan,
+            kirimWhatsapp: true,
+            pengirim: $petugas->nama_lengkap ?? 'Pengurus Posko'
+        );
 
         return response()->json([
             'success' => true,
@@ -418,6 +437,18 @@ class PengurusController extends Controller
                     'saldo_setelah_mutasi' => (float) $warga->total_saldo,
                 ]);
             }
+
+            $nominalFmt = 'Rp ' . number_format((float) $setoran->total_nilai_rp, 0, ',', '.');
+            app(NotifikasiService::class)->kirimPersonal(
+                (int) $setoran->id_warga,
+                'setoran',
+                $setujui ? 'Setoran Disetujui' : 'Setoran Ditolak',
+                $setujui
+                    ? "Setoran {$setoran->total_berat_kg} Kg disetujui. Saldo bertambah {$nominalFmt}."
+                    : ('Pengajuan setoran ditolak.' . ($setoran->catatan ? " Catatan: {$setoran->catatan}" : '')),
+                kirimWhatsapp: true,
+                pengirim: $user->nama_lengkap ?? 'Pengurus Posko'
+            );
 
             return response()->json([
                 'success' => true,
@@ -603,6 +634,18 @@ class PengurusController extends Controller
             $pencairan->tanggal_validasi = Carbon::now();
             $pencairan->save();
 
+            $nominalCairFmt = 'Rp ' . number_format((float) $pencairan->nominal_pencairan, 0, ',', '.');
+            app(NotifikasiService::class)->kirimPersonal(
+                (int) $pencairan->id_warga,
+                'pencairan',
+                $aksi === 'setujui' ? 'Klaim Pencairan Disetujui' : 'Klaim Pencairan Ditolak',
+                $aksi === 'setujui'
+                    ? "Pengajuan pencairan tunai {$nominalCairFmt} telah disetujui. Silakan ambil di posko."
+                    : "Pengajuan pencairan {$nominalCairFmt} belum dapat disetujui saat ini.",
+                kirimWhatsapp: true,
+                pengirim: $user->nama_lengkap ?? 'Pengurus Posko'
+            );
+
             return response()->json([
                 'success' => true,
                 'message' => 'Pengajuan pencairan berhasil ' . ($aksi === 'setujui' ? 'disetujui' : 'ditolak') . '.',
@@ -647,6 +690,15 @@ class PengurusController extends Controller
             'isi' => $request->isi,
             'created_at' => Carbon::now(),
         ]);
+
+        app(NotifikasiService::class)->kirimBroadcast(
+            strtolower($kategori),
+            $pengumuman->judul,
+            $pengumuman->isi,
+            'all',
+            kirimWhatsappGrup: $request->boolean('kirim_whatsapp', true),
+            pengirim: $user->nama_lengkap ?? 'Pengurus Posko'
+        );
 
         return response()->json([
             'success' => true,
@@ -791,6 +843,15 @@ class PengurusController extends Controller
                 'isi' => $isiPengumuman,
                 'created_at' => Carbon::now(),
             ]);
+
+            app(NotifikasiService::class)->kirimBroadcast(
+                'aturan',
+                $judulPengumuman,
+                $isiPengumuman,
+                'all',
+                kirimWhatsappGrup: true,
+                pengirim: $user->nama_lengkap ?? 'Pengurus Posko'
+            );
         }
 
         return response()->json([

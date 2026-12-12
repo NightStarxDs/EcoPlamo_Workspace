@@ -5,6 +5,7 @@ use App\Http\Controllers\WargaController;
 use App\Http\Controllers\PengurusController;
 use App\Http\Controllers\DlhController;
 use App\Http\Controllers\KatalogController;
+use App\Http\Controllers\NotifikasiController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/tes-koneksi', function () {
@@ -55,6 +56,12 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::post('/logout', [AuthController::class, 'logout']);
     Route::post('/profile/update', [AuthController::class, 'updateProfile']);
     Route::post('/profile/change-password', [AuthController::class, 'changePassword']);
+
+    // ── Notifikasi Multi-Channel (US-11) ─────────────────────────────────────
+    Route::get('/notifikasi', [NotifikasiController::class, 'index']);
+    Route::get('/notifikasi/unread-count', [NotifikasiController::class, 'unreadCount']);
+    Route::post('/notifikasi/{id}/baca', [NotifikasiController::class, 'tandaiDibaca']);
+    Route::post('/notifikasi/baca-semua', [NotifikasiController::class, 'tandaiSemuaDibaca']);
 
     // ── Pengurus Routes ───────────────────────────────────────────────────────
     Route::prefix('pengurus')->group(function () {

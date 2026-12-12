@@ -10,6 +10,7 @@ use App\Models\Pencairan;
 use App\Models\PengaturanPencairan;
 use App\Models\Pengumuman;
 use Illuminate\Http\Request;
+use App\Services\NotifikasiService;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
 
@@ -277,6 +278,14 @@ class WargaController extends Controller
                 DetailSetoran::create($d);
             }
 
+            app(NotifikasiService::class)->kirimBroadcast(
+                'setoran',
+                'Pengajuan Setoran Baru',
+                "{$user->nama_lengkap} mengajukan setoran sampah ({$setoran->total_berat_kg} Kg).",
+                'pengurus',
+                kirimWhatsappGrup: false
+            );
+
             return response()->json([
                 'success' => true,
                 'message' => 'Pengajuan setoran berhasil dikirim! Bawa sampah ke posko untuk divalidasi pengurus.',
@@ -398,6 +407,15 @@ class WargaController extends Controller
             'status' => 'menunggu',
             'tanggal_pengajuan' => Carbon::now(),
         ]);
+
+        $nominalFmt = 'Rp ' . number_format((float) $request->nominal, 0, ',', '.');
+        app(NotifikasiService::class)->kirimBroadcast(
+            'pencairan',
+            'Pengajuan Pencairan Baru',
+            "{$user->nama_lengkap} mengajukan klaim tunai sebesar {$nominalFmt}.",
+            'pengurus',
+            kirimWhatsappGrup: false
+        );
 
         return response()->json([
             'success' => true,
