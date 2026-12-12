@@ -30,14 +30,16 @@ class PengurusController extends Controller
         $user = $request->user();
         $pengurus = $user ? $user->pengurus : null;
 
-        // 1. Overview Badges
+        // 1. Overview Badges (hanya hitung setoran yang sudah disetujui)
         $totalWarga = Warga::count();
-        $totalSampahKg = (float) Setoran::sum('total_berat_kg');
-        $totalSetoran = Setoran::count();
+        $totalSampahKg = (float) Setoran::where('status', 'disetujui')->sum('total_berat_kg');
+        $totalSetoran = Setoran::where('status', 'disetujui')->count();
+        $setoranMenunggu = Setoran::where('status', 'menunggu')->count();
         $pencairanMenunggu = Pencairan::where('status', 'menunggu')->count();
 
         // 2. Aktivitas Terkini (Gabungan Setoran Terbaru dan Pendaftaran Warga Baru)
         $recentSetorans = Setoran::with(['warga.user'])
+            ->where('status', 'disetujui')
             ->orderByDesc('tanggal')
             ->orderByDesc('id_setoran')
             ->limit(4)
@@ -71,9 +73,11 @@ class PengurusController extends Controller
             }
         }
 
-        // 3. Statistik Breakdown Per Kategori Sampah
-        $kategoriStats = DetailSetoran::select('id_kategori', DB::raw('SUM(berat_kg) as total_berat'), DB::raw('SUM(subtotal_rp) as total_rp'))
-            ->groupBy('id_kategori')
+        // 3. Statistik Breakdown Per Kategori Sampah (setoran disetujui)
+        $kategoriStats = DetailSetoran::join('setoran', 'detail_setoran.id_setoran', '=', 'setoran.id_setoran')
+            ->where('setoran.status', 'disetujui')
+            ->select('detail_setoran.id_kategori', DB::raw('SUM(detail_setoran.berat_kg) as total_berat'), DB::raw('SUM(detail_setoran.subtotal_rp) as total_rp'))
+            ->groupBy('detail_setoran.id_kategori')
             ->with('kategori')
             ->get()
             ->map(function ($item) use ($totalSampahKg) {
@@ -99,6 +103,7 @@ class PengurusController extends Controller
                     'total_warga' => $totalWarga,
                     'total_sampah_kg' => $totalSampahKg,
                     'total_setoran' => $totalSetoran,
+                    'setoran_menunggu' => $setoranMenunggu,
                     'pencairan_menunggu' => $pencairanMenunggu,
                 ],
                 'aktivitas' => $aktivitas,
@@ -311,7 +316,124 @@ class PengurusController extends Controller
     }
 
     /**
-     * Mencatat transaksi setoran sampah warga.
+     * Daftar pengajuan setoran warga untuk divalidasi pengurus (US-04).
+     * GET /api/pengurus/setoran?status=menunggu|disetujui|ditolak|semua&q=
+     */
+    public function setoranList(Request $request)
+    {
+        $status = $request->get('status', 'menunggu');
+        $q = trim((string) $request->get('q', ''));
+
+        $query = Setoran::with(['warga.user', 'details.kategori'])
+            ->orderByRaw("CASE WHEN status = 'menunggu' THEN 0 ELSE 1 END")
+            ->orderByDesc('id_setoran');
+
+        if (in_array($status, ['menunggu', 'disetujui', 'ditolak'], true)) {
+            $query->where('status', $status);
+        }
+
+        if ($q !== '') {
+            $query->whereHas('warga', function ($wq) use ($q) {
+                $wq->where('alamat', 'like', "%{$q}%")
+                    ->orWhere('nomor_hunian', 'like', "%{$q}%")
+                    ->orWhere('nomor_tiket', 'like', "%{$q}%")
+                    ->orWhereHas('user', fn ($uq) => $uq->where('nama_lengkap', 'like', "%{$q}%")
+                        ->orWhere('no_whatsapp', 'like', "%{$q}%"));
+            });
+        }
+
+        $list = $query->get()->map(function ($s) {
+            $warga = $s->warga;
+            $user = $warga?->user;
+            return [
+                'id_setoran' => $s->id_setoran,
+                'id_warga' => $s->id_warga,
+                'nama_warga' => $user?->nama_lengkap ?? 'Warga',
+                'no_whatsapp' => $user?->no_whatsapp ?? '-',
+                'tipe_hunian' => $warga?->tipe_hunian ?? 'Rumah Biasa',
+                'alamat' => $warga?->alamat ?? '-',
+                'nomor_hunian' => $warga?->nomor_hunian,
+                'nomor_tiket' => $warga?->nomor_tiket,
+                'tanggal' => Carbon::parse($s->tanggal)->translatedFormat('d M Y'),
+                'total_berat_kg' => (float) $s->total_berat_kg,
+                'total_nilai_rp' => (float) $s->total_nilai_rp,
+                'status' => $s->status ?? 'disetujui',
+                'catatan' => $s->catatan,
+                'tanggal_validasi' => $s->tanggal_validasi
+                    ? Carbon::parse($s->tanggal_validasi)->translatedFormat('d M Y, H:i')
+                    : null,
+                'items' => $s->details->map(fn ($d) => [
+                    'nama_kategori' => $d->kategori?->nama_kategori ?? 'Sampah',
+                    'berat_kg' => (float) $d->berat_kg,
+                    'harga_saat_setor' => (float) $d->harga_saat_setor,
+                    'subtotal_rp' => (float) $d->subtotal_rp,
+                ])->values(),
+            ];
+        });
+
+        return response()->json(['success' => true, 'data' => $list]);
+    }
+
+    /**
+     * Pengurus menyetujui atau menolak pengajuan setoran warga (US-04).
+     * POST /api/pengurus/setoran/{id}/validasi
+     */
+    public function validasiSetoran(Request $request, int $id)
+    {
+        $user = $request->user();
+        $request->validate([
+            'aksi' => 'required|in:setujui,tolak',
+            'catatan' => 'nullable|string|max:500',
+        ]);
+
+        return DB::transaction(function () use ($request, $user, $id) {
+            $setoran = Setoran::lockForUpdate()->findOrFail($id);
+            if (($setoran->status ?? 'disetujui') !== 'menunggu') {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Pengajuan setoran ini sudah divalidasi sebelumnya.',
+                ], 422);
+            }
+
+            $setujui = $request->aksi === 'setujui';
+            $setoran->status = $setujui ? 'disetujui' : 'ditolak';
+            $setoran->id_pengurus = $user->id_pengguna;
+            $setoran->tanggal_validasi = Carbon::now();
+            if ($request->filled('catatan')) {
+                $setoran->catatan = trim((string) $request->catatan);
+            }
+            $setoran->save();
+
+            if ($setujui) {
+                $warga = Warga::lockForUpdate()->findOrFail($setoran->id_warga);
+                $warga->total_saldo = (float) $warga->total_saldo + (float) $setoran->total_nilai_rp;
+                $warga->save();
+
+                MutasiSaldo::create([
+                    'id_warga' => $warga->id_pengguna,
+                    'id_setoran' => $setoran->id_setoran,
+                    'id_pencairan' => null,
+                    'tipe' => 'kredit',
+                    'nominal' => (float) $setoran->total_nilai_rp,
+                    'saldo_setelah_mutasi' => (float) $warga->total_saldo,
+                ]);
+            }
+
+            return response()->json([
+                'success' => true,
+                'message' => $setujui
+                    ? 'Setoran disetujui dan saldo warga otomatis bertambah.'
+                    : 'Pengajuan setoran warga ditolak.',
+                'data' => [
+                    'id_setoran' => $setoran->id_setoran,
+                    'status' => $setoran->status,
+                ],
+            ]);
+        });
+    }
+
+    /**
+     * Mencatat transaksi setoran sampah warga (fallback langsung pengurus).
      * POST /api/pengurus/setoran
      */
     public function catatSetoran(Request $request)
@@ -965,15 +1087,18 @@ HTML;
 
     private function buildLaporanData(int $bulan, int $tahun): array
     {
-        $totalSetoran = Setoran::whereMonth('tanggal', $bulan)
+        $totalSetoran = Setoran::where('status', 'disetujui')
+            ->whereMonth('tanggal', $bulan)
             ->whereYear('tanggal', $tahun)
             ->count();
 
-        $totalKg = round((float) Setoran::whereMonth('tanggal', $bulan)
+        $totalKg = round((float) Setoran::where('status', 'disetujui')
+            ->whereMonth('tanggal', $bulan)
             ->whereYear('tanggal', $tahun)
             ->sum('total_berat_kg'), 2);
 
-        $totalNilaiRp = round((float) Setoran::whereMonth('tanggal', $bulan)
+        $totalNilaiRp = round((float) Setoran::where('status', 'disetujui')
+            ->whereMonth('tanggal', $bulan)
             ->whereYear('tanggal', $tahun)
             ->sum('total_nilai_rp'), 2);
 
@@ -985,6 +1110,7 @@ HTML;
         $rincianKategori = DB::table('detail_setoran')
             ->join('setoran', 'detail_setoran.id_setoran', '=', 'setoran.id_setoran')
             ->join('kategori_sampah', 'detail_setoran.id_kategori', '=', 'kategori_sampah.id_kategori')
+            ->where('setoran.status', 'disetujui')
             ->whereMonth('setoran.tanggal', $bulan)
             ->whereYear('setoran.tanggal', $tahun)
             ->select(

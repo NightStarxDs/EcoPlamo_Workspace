@@ -100,11 +100,13 @@ class DlhController extends Controller
         $bulan = (int) $request->bulan;
         $tahun = (int) $request->tahun;
 
-        $totalVolume = $verifikasiVolume = (float) Setoran::whereMonth('tanggal', $bulan)
+        $totalVolume = $verifikasiVolume = (float) Setoran::where('status', 'disetujui')
+            ->whereMonth('tanggal', $bulan)
             ->whereYear('tanggal', $tahun)
             ->sum('total_berat_kg');
 
-        $totalNilaiKonversi = (float) Setoran::whereMonth('tanggal', $bulan)
+        $totalNilaiKonversi = (float) Setoran::where('status', 'disetujui')
+            ->whereMonth('tanggal', $bulan)
             ->whereYear('tanggal', $tahun)
             ->sum('total_nilai_rp');
 
@@ -386,11 +388,12 @@ HTML;
         $totalKategori = KategoriSampah::where('status', 'aktif')->count();
         $totalLaporan = VerifikasiLaporan::count();
 
-        $setoranQuery = Setoran::query();
+        $setoranQuery = Setoran::where('status', 'disetujui');
         $pencairanQuery = Pencairan::where('status', 'disetujui');
         $detailQuery = DB::table('detail_setoran')
             ->join('setoran', 'detail_setoran.id_setoran', '=', 'setoran.id_setoran')
-            ->join('kategori_sampah', 'detail_setoran.id_kategori', '=', 'kategori_sampah.id_kategori');
+            ->join('kategori_sampah', 'detail_setoran.id_kategori', '=', 'kategori_sampah.id_kategori')
+            ->where('setoran.status', 'disetujui');
 
         if (!$semuaPeriode) {
             $setoranQuery->whereMonth('tanggal', $bulan)->whereYear('tanggal', $tahun);
@@ -436,6 +439,7 @@ HTML;
 
         // Pengawasan setoran & pengurus pencatat untuk DLH Web
         $riwayatSetoranQuery = Setoran::with(['warga.user', 'pengurus.user'])
+            ->where('status', 'disetujui')
             ->orderByDesc('tanggal')
             ->orderByDesc('id_setoran');
         if (!$semuaPeriode) {

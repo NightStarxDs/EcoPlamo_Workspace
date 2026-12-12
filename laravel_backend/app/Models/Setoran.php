@@ -18,12 +18,16 @@ class Setoran extends Model
         'tanggal',
         'total_berat_kg',
         'total_nilai_rp',
+        'status',
+        'catatan',
+        'tanggal_validasi',
     ];
 
     protected $casts = [
         'tanggal' => 'date',
         'total_berat_kg' => 'float',
         'total_nilai_rp' => 'float',
+        'tanggal_validasi' => 'datetime',
     ];
 
     public function warga()

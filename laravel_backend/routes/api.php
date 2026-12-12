@@ -64,7 +64,9 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::post('/verifikasi-warga/{id}/tolak', [PengurusController::class, 'tolakWarga']);
         Route::get('/warga-list', [PengurusController::class, 'wargaList']);
         Route::get('/warga-search', [PengurusController::class, 'wargaSearch']);
+        Route::get('/setoran', [PengurusController::class, 'setoranList']);
         Route::post('/setoran', [PengurusController::class, 'catatSetoran']);
+        Route::post('/setoran/{id}/validasi', [PengurusController::class, 'validasiSetoran']);
         Route::get('/pencairan', [PengurusController::class, 'pencairanList']);
         Route::post('/pencairan/{id}/validasi', [PengurusController::class, 'validasiPencairan']);
         Route::get('/pengaturan-pencairan', [PengurusController::class, 'getPengaturanPencairan']);
@@ -93,6 +95,8 @@ Route::middleware('auth:sanctum')->group(function () {
 
     // ── Warga Routes ──────────────────────────────────────────────────────────
     Route::get('/warga/dashboard', [WargaController::class, 'dashboard']);
+    Route::get('/warga/setoran', [WargaController::class, 'riwayatSetoran']);
+    Route::post('/warga/setoran', [WargaController::class, 'ajukanSetoran']);
     Route::post('/warga/pencairan', [WargaController::class, 'ajukanPencairan']);
     Route::get('/warga/mutasi', [WargaController::class, 'mutasiSaldo']);
 
