@@ -85,6 +85,7 @@ class _AjukanSetoranScreenState extends State<AjukanSetoranScreen> {
     'Kertas',
     'Logam',
     'Minyak',
+    'B3 / Berbahaya',
   ];
 
   @override
