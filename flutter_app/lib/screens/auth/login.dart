@@ -55,9 +55,6 @@ class _LoginState extends State<Login> with TickerProviderStateMixin {
   late Animation<Offset> _headerSlideOut;
   late Animation<double> _headerFadeOut;
 
-  // ── 3. Animasi Floating Ambient Emblem (CSS @keyframes hover) ──
-  late AnimationController _hoverController;
-
   @override
   void initState() {
     super.initState();
@@ -141,12 +138,6 @@ class _LoginState extends State<Login> with TickerProviderStateMixin {
     _headerFadeOut = Tween<double>(begin: 1.0, end: 0.0).animate(
       CurvedAnimation(parent: _outController, curve: Curves.easeInOut),
     );
-
-    // 3. Hover Loop Controller (CSS bobbing float)
-    _hoverController = AnimationController(
-      duration: const Duration(seconds: 3),
-      vsync: this,
-    )..repeat(reverse: true);
   }
 
   void _playInAnimation() {
@@ -155,6 +146,7 @@ class _LoginState extends State<Login> with TickerProviderStateMixin {
   }
 
   Future<void> _playOutAnimation() async {
+    if (mounted && MediaQuery.of(context).disableAnimations) return;
     await _outController.forward();
   }
 
@@ -164,7 +156,6 @@ class _LoginState extends State<Login> with TickerProviderStateMixin {
     _passwordController.dispose();
     _inController.dispose();
     _outController.dispose();
-    _hoverController.dispose();
     super.dispose();
   }
 
@@ -419,396 +410,306 @@ class _LoginState extends State<Login> with TickerProviderStateMixin {
         statusBarIconBrightness: Brightness.light,
       ),
       child: Scaffold(
-        backgroundColor: AppColors.heroFrom,
-        body: Container(
-          width: double.infinity,
-          height: double.infinity,
-          decoration: const BoxDecoration(
-            gradient: LinearGradient(
-              begin: Alignment.topCenter,
-              end: Alignment.bottomCenter,
-              colors: [
-                AppColors.heroFrom, // #00573B (Handoff Resmi)
-                AppColors.heroTo,   // #006544 (Handoff Resmi)
-              ],
-            ),
-          ),
-          child: SafeArea(
-            bottom: false,
-            child: LayoutBuilder(
-              builder: (context, constraints) {
-                return SingleChildScrollView(
-                  physics: const ClampingScrollPhysics(),
-                  child: ConstrainedBox(
-                    constraints: BoxConstraints(minHeight: constraints.maxHeight),
-                    child: IntrinsicHeight(
-                      child: Column(
-                        children: [
-                          // ── BAGIAN ATAS (HERO) - LOGO & BRAND IDENTITY ──
-                          _buildAnimatedHeader(),
-
-                          // ── BAGIAN BAWAH (FORM KARTU PUTIH) ──
-                          _buildAnimatedFormCard(),
-                        ],
-                      ),
-                    ),
-                  ),
-                );
-              },
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-
-  /// -------------------------------------------------------------------------
-  /// Header Hijau Brand (heroFrom ke heroTo) dengan Animasi In/Out + Hover
-  /// -------------------------------------------------------------------------
-  Widget _buildAnimatedHeader() {
-    return Expanded(
-      child: AnimatedBuilder(
-        animation: Listenable.merge([_inController, _outController, _hoverController]),
-        builder: (context, child) {
-          final inOffset = _headerSlideIn.value;
-          final outOffset = _headerSlideOut.value;
-          final totalOffset = inOffset + outOffset;
-
-          final inOpacity = _headerFadeIn.value;
-          final outOpacity = _headerFadeOut.value;
-          final totalOpacity = (inOpacity * outOpacity).clamp(0.0, 1.0);
-
-          // Subtle float hover offset
-          final hoverY = (1.0 - _hoverController.value) * 6.0 - 3.0;
-
-          return Transform.translate(
-            offset: Offset(totalOffset.dx * 100, (totalOffset.dy * 100) + hoverY),
-            child: Opacity(
-              opacity: totalOpacity,
-              child: child,
-            ),
-          );
-        },
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 24.0, vertical: 28.0),
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              // Logo Daun Sirkular Eco Plamo dengan halo lembut
-              Container(
-                padding: const EdgeInsets.all(4),
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: Colors.white.withValues(alpha: 0.12),
-                  boxShadow: [
-                    BoxShadow(
-                      color: Colors.black.withValues(alpha: 0.14),
-                      blurRadius: 20,
-                      spreadRadius: 2,
-                    ),
-                  ],
-                ),
-                child: const EcoPlamoLogo(
-                  size: 78,
-                  withBackground: false,
-                ),
-              ),
-              const SizedBox(height: 16),
-
-              // Judul Brand "Eco Plamo" (Poppins Bold 32, -0.01em)
-              Text(
-                'Eco Plamo',
-                style: AppTypography.displayBold(color: Colors.white).copyWith(
-                  fontSize: 32,
-                  letterSpacing: -0.32,
-                ),
-              ),
-              const SizedBox(height: 6),
-
-              // Slogan (Hangat, Ringan & Bersih)
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 20.0),
-                child: Text(
-                  'Wujudkan Lingkungan Bersih Dan Ekonomi\nSirkular Bersama Eco Plamo',
-                  textAlign: TextAlign.center,
-                  style: AppTypography.slogan(
-                    color: Colors.white.withValues(alpha: 0.90),
-                  ).copyWith(
-                    fontSize: 13,
-                    height: 1.45,
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
-  /// -------------------------------------------------------------------------
-  /// Form Container Putih Bersih (Radius 20, Bayangan Lembut, Tanpa Clutter)
-  /// -------------------------------------------------------------------------
-  Widget _buildAnimatedFormCard() {
-    return AnimatedBuilder(
-      animation: Listenable.merge([_inController, _outController]),
-      builder: (context, child) {
-        final inOffset = _cardSlideIn.value;
-        final outOffset = _cardSlideOut.value;
-        final currentOffset = inOffset + outOffset;
-
-        final inOpacity = _cardFadeIn.value;
-        final outOpacity = _cardFadeOut.value;
-        final currentOpacity = (inOpacity * outOpacity).clamp(0.0, 1.0);
-
-        return SlideTransition(
-          position: AlwaysStoppedAnimation(currentOffset),
-          child: Opacity(
-            opacity: currentOpacity,
-            child: child,
-          ),
-        );
-      },
-      child: Container(
-        width: double.infinity,
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: const BorderRadius.vertical(
-            top: Radius.circular(AppRadius.formCard), // 20 px per DESIGN_SYSTEM.md v2
-          ),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withValues(alpha: 0.06),
-              blurRadius: 16,
-              offset: const Offset(0, -4),
-            ),
-            BoxShadow(
-              color: Colors.black.withValues(alpha: 0.12),
-              blurRadius: 40,
-              offset: const Offset(0, 20),
-            ),
-          ],
-        ),
-        padding: const EdgeInsets.fromLTRB(24.0, 16.0, 24.0, 32.0),
-        child: Form(
-          key: _formKey,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              // Pull Handle Bar Minimalis
-              Center(
-                child: Container(
-                  width: 36,
-                  height: 4,
-                  margin: const EdgeInsets.only(bottom: 20),
-                  decoration: BoxDecoration(
-                    color: AppColors.line,
-                    borderRadius: BorderRadius.circular(2),
-                  ),
-                ),
-              ),
-
-              // 1. Judul Halaman "Masuk" (Stagger 1)
-              _buildStaggeredItem(
-                intervalStart: 0.2,
-                intervalEnd: 0.55,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
+        backgroundColor: AppColors.houseGreen,
+        body: SafeArea(
+          bottom: false,
+          child: LayoutBuilder(
+            builder: (context, constraints) {
+              return SingleChildScrollView(
+                physics: const ClampingScrollPhysics(),
+                child: ConstrainedBox(
+                  constraints: BoxConstraints(minHeight: constraints.maxHeight),
+                  child: IntrinsicHeight(
+                    child: Column(
                       children: [
-                        Container(
-                          width: 4,
-                          height: 22,
-                          decoration: BoxDecoration(
-                            color: AppColors.primary,
-                            borderRadius: BorderRadius.circular(2),
-                          ),
-                        ),
-                        const SizedBox(width: 10),
-                        Text(
-                          'Masuk',
-                          style: AppTypography.h2(color: AppColors.textPrimary).copyWith(
-                            fontSize: 20,
-                            fontWeight: FontWeight.w600,
-                            letterSpacing: -0.2,
-                          ),
-                        ),
+                        // ── BAGIAN ATAS (HERO) - LOGO & BRAND IDENTITY ──
+                        _buildAnimatedHeader(),
+
+                        // ── BAGIAN BAWAH (FORM KANVAS HANGAT) ──
+                        _buildAnimatedFormCard(),
                       ],
                     ),
-                    const SizedBox(height: 6),
-                    Text(
-                      'Silakan masuk untuk mengelola tabungan sampahmu.',
-                      style: AppTypography.bodyMedium(color: AppColors.textSecondary).copyWith(
-                        fontSize: 14,
-                        height: 1.4,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 20),
-
-              // Banner Pesan Kesalahan (jika login gagal)
-              if (_errorMessage != null) ...[
-                _buildAnimatedErrorBanner(),
-                const SizedBox(height: 16),
-              ],
-
-              // 2. Input Nomor WhatsApp (Stagger 2)
-              _buildStaggeredItem(
-                intervalStart: 0.35,
-                intervalEnd: 0.70,
-                child: EcoTextField(
-                  label: 'Nomor WhatsApp / Username',
-                  hintText: 'Contoh: 08123456789 atau username',
-                  controller: _whatsappController,
-                  keyboardType: TextInputType.phone,
-                  textInputAction: TextInputAction.next,
-                  prefixIcon: const Icon(
-                    Icons.phone_android_rounded,
-                    color: AppColors.primary,
-                    size: 20,
                   ),
-                  validator: (val) {
-                    if (val == null || val.trim().isEmpty) {
-                      return 'Nomor WhatsApp tidak boleh kosong';
-                    }
-                    return null;
-                  },
                 ),
-              ),
-              const SizedBox(height: 16),
+              );
+            },
+          ),
+        ),
+      ),
+    );
+  }
 
-              // 3. Input Kata Sandi (Stagger 3)
-              _buildStaggeredItem(
-                intervalStart: 0.48,
-                intervalEnd: 0.82,
-                child: EcoTextField(
-                  label: 'Kata Sandi',
-                  hintText: 'Masukkan kata sandi',
-                  controller: _passwordController,
-                  obscureText: !_isPasswordVisible,
-                  textInputAction: TextInputAction.done,
-                  onFieldSubmitted: (_) => _handleLogin(),
-                  prefixIcon: const Icon(
-                    Icons.lock_outline_rounded,
-                    color: AppColors.primary,
-                    size: 20,
-                  ),
-                  suffixIcon: IconButton(
-                    icon: AnimatedSwitcher(
-                      duration: const Duration(milliseconds: 200),
-                      transitionBuilder: (child, anim) =>
-                          ScaleTransition(scale: anim, child: child),
-                      child: Icon(
-                        _isPasswordVisible
-                            ? Icons.visibility_rounded
-                            : Icons.visibility_off_rounded,
-                        key: ValueKey(_isPasswordVisible),
-                        color: AppColors.textSecondary,
-                        size: 20,
+  /// Header House Green (#1E3932) dengan Animasi In/Out yang menghormati reduce motion
+  Widget _buildAnimatedHeader() {
+    final reduceMotion = MediaQuery.of(context).disableAnimations;
+    final headerContent = Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 24.0, vertical: 28.0),
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          const EcoPlamoLogo(
+            size: 76,
+            withBackground: false,
+          ),
+          const SizedBox(height: 16),
+          Text(
+            'Eco Plamo',
+            style: AppTypography.displayBold(color: Colors.white).copyWith(
+              fontSize: 30,
+              letterSpacing: -0.3,
+            ),
+          ),
+          const SizedBox(height: 6),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 20.0),
+            child: Text(
+              'Wujudkan Lingkungan Bersih Dan Ekonomi\nSirkular Bersama Eco Plamo',
+              textAlign: TextAlign.center,
+              style: AppTypography.slogan(
+                color: Colors.white.withValues(alpha: 0.88),
+              ).copyWith(
+                fontSize: 13,
+                height: 1.45,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+
+    if (reduceMotion) {
+      return Expanded(child: headerContent);
+    }
+
+    return Expanded(
+      child: RepaintBoundary(
+        child: AnimatedBuilder(
+          animation: Listenable.merge([_inController, _outController]),
+          builder: (context, child) {
+            final totalOffset = _headerSlideIn.value + _headerSlideOut.value;
+            final totalOpacity =
+                (_headerFadeIn.value * _headerFadeOut.value).clamp(0.0, 1.0);
+
+            return Transform.translate(
+              offset: Offset(totalOffset.dx * 80, totalOffset.dy * 60),
+              child: Opacity(
+                opacity: totalOpacity,
+                child: child,
+              ),
+            );
+          },
+          child: headerContent,
+        ),
+      ),
+    );
+  }
+
+  /// Form Container Kanvas Hangat (#F7F5F0) responsif tanpa shadow berat
+  Widget _buildAnimatedFormCard() {
+    final reduceMotion = MediaQuery.of(context).disableAnimations;
+    final card = Container(
+      width: double.infinity,
+      decoration: const BoxDecoration(
+        color: AppColors.canvasWarm,
+        borderRadius: BorderRadius.vertical(
+          top: Radius.circular(24),
+        ),
+      ),
+      padding: const EdgeInsets.fromLTRB(24.0, 28.0, 24.0, 32.0),
+      child: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 460),
+          child: Form(
+            key: _formKey,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                // 1. Judul Halaman "Masuk"
+                _buildStaggeredItem(
+                  intervalStart: 0.2,
+                  intervalEnd: 0.55,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Masuk',
+                        style: AppTypography.h1(color: AppColors.textPrimary),
                       ),
+                      const SizedBox(height: 6),
+                      Text(
+                        'Gunakan nomor WhatsApp terdaftar untuk mengelola tabungan sampahmu.',
+                        style: AppTypography.bodyMedium(
+                          color: AppColors.textSecondary,
+                        ).copyWith(height: 1.45),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 22),
+
+                // Banner Pesan Kesalahan (jika login gagal)
+                if (_errorMessage != null) ...[
+                  _buildAnimatedErrorBanner(),
+                  const SizedBox(height: 16),
+                ],
+
+                // 2. Input Nomor WhatsApp (khusus Nomor WhatsApp)
+                _buildStaggeredItem(
+                  intervalStart: 0.35,
+                  intervalEnd: 0.70,
+                  child: EcoTextField(
+                    label: 'Nomor WhatsApp',
+                    hintText: 'Contoh: 081234567890',
+                    controller: _whatsappController,
+                    keyboardType: TextInputType.phone,
+                    textInputAction: TextInputAction.next,
+                    prefixIcon: const Icon(
+                      Icons.phone_android_rounded,
+                      color: AppColors.accentGreen,
+                      size: 20,
                     ),
-                    onPressed: () {
-                      HapticFeedback.lightImpact();
-                      setState(() {
-                        _isPasswordVisible = !_isPasswordVisible;
-                      });
+                    validator: (val) {
+                      final raw = val?.trim() ?? '';
+                      if (raw.isEmpty) {
+                        return 'Nomor WhatsApp wajib diisi';
+                      }
+                      final digits = raw.replaceAll(RegExp(r'[^0-9]'), '');
+                      if (digits.length < 9 || digits.length > 15) {
+                        return 'Masukkan nomor WhatsApp yang valid (9–15 digit)';
+                      }
+                      return null;
                     },
                   ),
-                  validator: (val) {
-                    if (val == null || val.isEmpty) {
-                      return 'Kata sandi tidak boleh kosong';
-                    }
-                    return null;
-                  },
                 ),
-              ),
-              const SizedBox(height: 24),
+                const SizedBox(height: 16),
 
-              // 4. Tombol Masuk Minimalis (Tinggi 48, Radius 10, Tactile scale 0.97) (Stagger 4)
-              _buildStaggeredItem(
-                intervalStart: 0.60,
-                intervalEnd: 0.92,
-                child: EcoPrimaryButton(
-                  text: 'Masuk',
-                  isLoading: _isLoading,
-                  height: 48, // Handoff standard
-                  borderRadius: AppRadius.input, // 10 px
-                  backgroundColor: AppColors.primary,
-                  boxShadow: const [
-                    BoxShadow(
-                      color: Color(0x26005E3F), // 0 8px 9px rgba(0,94,63,0.15)
-                      blurRadius: 9,
-                      offset: Offset(0, 8),
+                // 3. Input Kata Sandi
+                _buildStaggeredItem(
+                  intervalStart: 0.48,
+                  intervalEnd: 0.82,
+                  child: EcoTextField(
+                    label: 'Kata Sandi',
+                    hintText: 'Masukkan kata sandi',
+                    controller: _passwordController,
+                    obscureText: !_isPasswordVisible,
+                    textInputAction: TextInputAction.done,
+                    onFieldSubmitted: (_) => _handleLogin(),
+                    prefixIcon: const Icon(
+                      Icons.lock_outline_rounded,
+                      color: AppColors.accentGreen,
+                      size: 20,
                     ),
-                  ],
-                  icon: const Icon(
-                    Icons.arrow_forward_rounded,
-                    color: Colors.white,
-                    size: 18,
+                    suffixIcon: IconButton(
+                      tooltip: _isPasswordVisible
+                          ? 'Sembunyikan kata sandi'
+                          : 'Tampilkan kata sandi',
+                      icon: AnimatedSwitcher(
+                        duration: reduceMotion
+                            ? Duration.zero
+                            : const Duration(milliseconds: 180),
+                        transitionBuilder: (child, anim) =>
+                            ScaleTransition(scale: anim, child: child),
+                        child: Icon(
+                          _isPasswordVisible
+                              ? Icons.visibility_rounded
+                              : Icons.visibility_off_rounded,
+                          key: ValueKey(_isPasswordVisible),
+                          color: AppColors.textSecondary,
+                          size: 20,
+                        ),
+                      ),
+                      onPressed: () {
+                        HapticFeedback.lightImpact();
+                        setState(() {
+                          _isPasswordVisible = !_isPasswordVisible;
+                        });
+                      },
+                    ),
+                    validator: (val) {
+                      if (val == null || val.isEmpty) {
+                        return 'Kata sandi wajib diisi';
+                      }
+                      return null;
+                    },
                   ),
-                  onPressed: _handleLogin,
                 ),
-              ),
-              const SizedBox(height: 20),
+                const SizedBox(height: 24),
 
-              // 5. Teks Link Daftar Akun (Stagger 5)
-              _buildStaggeredItem(
-                intervalStart: 0.72,
-                intervalEnd: 1.0,
-                child: Center(
-                  child: InkWell(
-                    borderRadius: BorderRadius.circular(AppRadius.input),
-                    onTap: _isLoading ? null : _navigateToRegister,
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-                      child: RichText(
-                        text: TextSpan(
-                          text: 'Belum punya akun? ',
-                          style: AppTypography.bodyMedium(
-                            color: AppColors.textSecondary,
-                          ).copyWith(fontSize: 14),
-                          children: [
-                            TextSpan(
-                              text: 'Daftar di sini',
-                              style: AppTypography.bodyMedium(
-                                color: AppColors.link,
-                              ).copyWith(
-                                fontSize: 14,
-                                fontWeight: FontWeight.bold,
-                                decoration: TextDecoration.underline,
-                              ),
+                // 4. Tombol Masuk Full-Pill (#00754A)
+                _buildStaggeredItem(
+                  intervalStart: 0.60,
+                  intervalEnd: 0.92,
+                  child: EcoPrimaryButton(
+                    text: 'Masuk',
+                    isLoading: _isLoading,
+                    height: 50,
+                    borderRadius: 50,
+                    backgroundColor: AppColors.accentGreen,
+                    icon: const Icon(
+                      Icons.arrow_forward_rounded,
+                      color: Colors.white,
+                      size: 18,
+                    ),
+                    onPressed: _handleLogin,
+                  ),
+                ),
+                const SizedBox(height: 18),
+
+                // 5. Teks Link Daftar Akun
+                _buildStaggeredItem(
+                  intervalStart: 0.72,
+                  intervalEnd: 1.0,
+                  child: Center(
+                    child: InkWell(
+                      borderRadius: BorderRadius.circular(50),
+                      onTap: _isLoading ? null : _navigateToRegister,
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 16,
+                          vertical: 8,
+                        ),
+                        child: RichText(
+                          text: TextSpan(
+                            text: 'Belum punya akun? ',
+                            style: AppTypography.bodyMedium(
+                              color: AppColors.textSecondary,
                             ),
-                          ],
+                            children: [
+                              TextSpan(
+                                text: 'Daftar di sini',
+                                style: AppTypography.bodyMedium(
+                                  color: AppColors.accentGreen,
+                                ).copyWith(
+                                  fontWeight: FontWeight.w700,
+                                  decoration: TextDecoration.underline,
+                                ),
+                              ),
+                            ],
+                          ),
                         ),
                       ),
                     ),
                   ),
                 ),
-              ),
-              const SizedBox(height: 12),
+                const SizedBox(height: 10),
 
-              // 6. Security & Trust Footnote Bersih
-              Center(
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 4.0),
+                // 6. Security & Trust Footnote Bersih
+                Center(
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       const Icon(
                         Icons.verified_user_outlined,
-                        size: 13,
+                        size: 14,
                         color: AppColors.textSecondary,
                       ),
                       const SizedBox(width: 6),
                       Flexible(
                         child: Text(
                           'Sistem Resmi Bank Sampah Plamo Garden',
-                          style: AppTypography.caption(color: AppColors.textSecondary).copyWith(
-                            fontSize: 12,
+                          style: AppTypography.caption(
+                            color: AppColors.textSecondary,
                           ),
                           overflow: TextOverflow.ellipsis,
                         ),
@@ -816,10 +717,32 @@ class _LoginState extends State<Login> with TickerProviderStateMixin {
                     ],
                   ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
+      ),
+    );
+
+    if (reduceMotion) return card;
+
+    return RepaintBoundary(
+      child: AnimatedBuilder(
+        animation: Listenable.merge([_inController, _outController]),
+        builder: (context, child) {
+          final currentOffset = _cardSlideIn.value + _cardSlideOut.value;
+          final currentOpacity =
+              (_cardFadeIn.value * _cardFadeOut.value).clamp(0.0, 1.0);
+
+          return SlideTransition(
+            position: AlwaysStoppedAnimation(currentOffset),
+            child: Opacity(
+              opacity: currentOpacity,
+              child: child,
+            ),
+          );
+        },
+        child: card,
       ),
     );
   }
@@ -830,6 +753,7 @@ class _LoginState extends State<Login> with TickerProviderStateMixin {
     required double intervalEnd,
     required Widget child,
   }) {
+    if (MediaQuery.of(context).disableAnimations) return child;
     final staggerAnimation = CurvedAnimation(
       parent: _inController,
       curve: Interval(intervalStart, intervalEnd, curve: Curves.easeOutCubic),
