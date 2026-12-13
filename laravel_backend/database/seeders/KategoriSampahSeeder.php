@@ -47,7 +47,6 @@ class KategoriSampahSeeder extends Seeder
             ['P9',  'Tutup Botol',                      'Tutup botol plastik berbagai ukuran',                       1000, 'Kg', 'Plastik'],
             ['P10', 'Asoy Warna Warni (Tidak Hitam)',   'Kantong plastik warna warni, bukan hitam',                  2000, 'Kg', 'Plastik'],
             ['P18', 'Ember Hitam',                      'Ember plastik berwarna hitam',                              400,  'Kg', 'Plastik'],
-            ['P20', 'Aki Bekas',                        'Aki / baterai kendaraan bekas',                             7000, 'Kg', 'Plastik'],
             ['P21', 'Kaset CD',                         'CD / DVD plastik bekas',                                    3000, 'Kg', 'Plastik'],
             ['P23', 'HDPE',                             'Plastik jenis HDPE (High-Density Polyethylene)',            500,  'Kg', 'Plastik'],
             ['P24', 'Gelas Cup Warna',                  'Gelas cup plastik berwarna',                                2500, 'Kg', 'Plastik'],
@@ -68,6 +67,9 @@ class KategoriSampahSeeder extends Seeder
 
             // ── Minyak ───────────────────────────────────────────────────
             ['Mj',  'Minyak Jelantah',                   'Minyak goreng bekas, disaring, tanpa ampas makanan',      2800, 'Kg', 'Minyak'],
+
+            // ── B3 / Berbahaya ──────────────────────────────────────────
+            ['B1',  'Aki Bekas',                         'Mengandung timbal & asam sulfat (zat berbahaya). Pisahkan dari sampah lain & serahkan utuh.', 7000, 'Kg', 'B3 / Berbahaya'],
         ];
 
         foreach ($katalog as [$kode, $nama, $deskripsi, $harga, $satuan, $jenis]) {
