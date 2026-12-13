@@ -7,6 +7,7 @@ import '../../widgets/eco_bottom_nav.dart';
 import '../../widgets/eco_responsive_body.dart';
 import '../../widgets/eco_scan_modal.dart';
 import 'package:qr_flutter/qr_flutter.dart';
+import 'ajukan_setoran_screen.dart';
 import 'riwayat_mutasi_screen.dart';
 
 // =============================================================================
@@ -983,6 +984,31 @@ class _WargaDashboardState extends State<WargaDashboard>
                       HapticFeedback.mediumImpact();
                       _showPencairanBottomSheet();
                     },
+            ),
+          ),
+          const SizedBox(height: 10),
+          SizedBox(
+            width: double.infinity,
+            height: 48,
+            child: OutlinedButton.icon(
+              style: OutlinedButton.styleFrom(
+                foregroundColor: AppColors.primary,
+                side: const BorderSide(color: AppColors.primary),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(16),
+                ),
+              ),
+              icon: const Icon(Icons.recycling_rounded, size: 20),
+              label: const Text('Ajukan Setor Sampah'),
+              onPressed: () {
+                HapticFeedback.lightImpact();
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (_) => const AjukanSetoranScreen(),
+                  ),
+                ).then((_) => _loadUserData());
+              },
             ),
           ),
           const SizedBox(height: 12),

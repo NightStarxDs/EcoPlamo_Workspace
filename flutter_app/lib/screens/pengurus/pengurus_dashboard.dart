@@ -94,6 +94,9 @@ class _PengurusDashboardState extends State<PengurusDashboard>
   int get _pencairanMenunggu =>
       (_overview['pencairan_menunggu'] as num?)?.toInt() ?? 0;
 
+  int get _setoranMenunggu =>
+      (_overview['setoran_menunggu'] as num?)?.toInt() ?? 0;
+
   @override
   void initState() {
     super.initState();
@@ -683,20 +686,36 @@ class _PengurusDashboardState extends State<PengurusDashboard>
             ),
           ),
           const SizedBox(height: 12),
-          // Row 3: Laporan & Ekspor Statistik (US-09)
-          _manageTile(
-            icon: Icons.assessment_rounded,
-            label: 'Laporan & Ekspor Statistik',
-            fullWidth: true,
-            onPressed: () {
-              HapticFeedback.lightImpact();
-              Navigator.push(
-                context,
-                MaterialPageRoute(
-                  builder: (_) => const LaporanPengurusScreen(),
+          // Row 3: Validasi Setoran Warga (US-04) + Laporan & Ekspor Statistik (US-09)
+          IntrinsicHeight(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                _manageTile(
+                  icon: Icons.fact_check_rounded,
+                  label: 'Validasi Setoran',
+                  badge: _setoranMenunggu,
+                  onPressed: () {
+                    HapticFeedback.lightImpact();
+                    _openCatatSetoran();
+                  },
                 ),
-              ).then((_) => _loadUserData());
-            },
+                const SizedBox(width: 12),
+                _manageTile(
+                  icon: Icons.assessment_rounded,
+                  label: 'Laporan & Ekspor',
+                  onPressed: () {
+                    HapticFeedback.lightImpact();
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) => const LaporanPengurusScreen(),
+                      ),
+                    ).then((_) => _loadUserData());
+                  },
+                ),
+              ],
+            ),
           ),
         ],
       ),

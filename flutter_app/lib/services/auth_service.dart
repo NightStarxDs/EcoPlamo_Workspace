@@ -1085,6 +1085,148 @@ class AuthService {
     }
   }
 
+  // ── Setoran Sampah (US-04: Pengajuan Warga & Validasi Pengurus) ─────────────
+
+  /// GET /api/katalog — daftar kategori sampah aktif untuk pilihan setor
+  Future<List<Map<String, dynamic>>> getKatalogItems() async {
+    try {
+      final baseUrl = await getBaseUrl();
+      final headers = await _authHeaders();
+      final response = await http
+          .get(Uri.parse('$baseUrl/katalog'), headers: headers)
+          .timeout(const Duration(seconds: 10));
+      if (response.statusCode == 200) {
+        final data = jsonDecode(response.body);
+        final list = data['data'] ?? data;
+        if (list is List) {
+          return list
+              .map((e) => Map<String, dynamic>.from(e))
+              .where((e) => (e['status'] ?? 'aktif') == 'aktif')
+              .toList();
+        }
+      }
+      return [];
+    } catch (_) {
+      return [];
+    }
+  }
+
+  /// POST /api/warga/setoran — warga mengajukan penyetoran sampah
+  Future<Map<String, dynamic>> ajukanSetoranWarga({
+    required List<Map<String, dynamic>> items,
+    String? catatan,
+  }) async {
+    try {
+      final baseUrl = await getBaseUrl();
+      final headers = await _authHeaders();
+      final response = await http
+          .post(
+            Uri.parse('$baseUrl/warga/setoran'),
+            headers: headers,
+            body: jsonEncode({
+              'items': items,
+              if (catatan != null && catatan.trim().isNotEmpty)
+                'catatan': catatan.trim(),
+            }),
+          )
+          .timeout(const Duration(seconds: 12));
+      final data = jsonDecode(response.body) as Map<String, dynamic>;
+      final ok = data['success'] == true ||
+          response.statusCode == 200 ||
+          response.statusCode == 201;
+      return {
+        'success': ok,
+        'message': data['message'] ??
+            (ok ? 'Pengajuan setoran terkirim!' : 'Gagal mengajukan setoran.'),
+        'data': data['data'],
+      };
+    } catch (e) {
+      return {'success': false, 'message': 'Koneksi gagal: $e'};
+    }
+  }
+
+  /// GET /api/warga/setoran — riwayat pengajuan setoran milik warga
+  Future<List<Map<String, dynamic>>> getWargaSetoranList() async {
+    try {
+      final baseUrl = await getBaseUrl();
+      final headers = await _authHeaders();
+      final response = await http
+          .get(Uri.parse('$baseUrl/warga/setoran'), headers: headers)
+          .timeout(const Duration(seconds: 10));
+      if (response.statusCode == 200) {
+        final data = jsonDecode(response.body);
+        final list = data['data'] ?? data;
+        if (list is List) {
+          return list.map((e) => Map<String, dynamic>.from(e)).toList();
+        }
+      }
+      return [];
+    } catch (_) {
+      return [];
+    }
+  }
+
+  /// GET /api/pengurus/setoran — daftar pengajuan setoran warga untuk divalidasi
+  Future<List<Map<String, dynamic>>> getPengurusSetoranList({
+    String status = 'menunggu',
+    String? q,
+  }) async {
+    try {
+      final baseUrl = await getBaseUrl();
+      final headers = await _authHeaders();
+      final query = <String, String>{'status': status};
+      if (q != null && q.trim().isNotEmpty) query['q'] = q.trim();
+      final uri = Uri.parse('$baseUrl/pengurus/setoran').replace(
+        queryParameters: query,
+      );
+      final response = await http
+          .get(uri, headers: headers)
+          .timeout(const Duration(seconds: 10));
+      if (response.statusCode == 200) {
+        final data = jsonDecode(response.body);
+        final list = data['data'] ?? data;
+        if (list is List) {
+          return list.map((e) => Map<String, dynamic>.from(e)).toList();
+        }
+      }
+      return [];
+    } catch (_) {
+      return [];
+    }
+  }
+
+  /// POST /api/pengurus/setoran/{id}/validasi — setujui atau tolak setoran warga
+  Future<Map<String, dynamic>> validasiSetoran({
+    required int idSetoran,
+    required String aksi, // 'setujui' | 'tolak'
+    String? catatan,
+  }) async {
+    try {
+      final baseUrl = await getBaseUrl();
+      final headers = await _authHeaders();
+      final response = await http
+          .post(
+            Uri.parse('$baseUrl/pengurus/setoran/$idSetoran/validasi'),
+            headers: headers,
+            body: jsonEncode({
+              'aksi': aksi,
+              if (catatan != null && catatan.trim().isNotEmpty)
+                'catatan': catatan.trim(),
+            }),
+          )
+          .timeout(const Duration(seconds: 12));
+      final data = jsonDecode(response.body) as Map<String, dynamic>;
+      final ok = data['success'] == true || response.statusCode == 200;
+      return {
+        'success': ok,
+        'message': data['message'] ??
+            (ok ? 'Setoran berhasil diproses.' : 'Gagal memproses setoran.'),
+      };
+    } catch (e) {
+      return {'success': false, 'message': 'Koneksi gagal: $e'};
+    }
+  }
+
   // ── Pencairan Saldo ─────────────────────────────────────────────────────────
 
   /// GET /api/pencairan

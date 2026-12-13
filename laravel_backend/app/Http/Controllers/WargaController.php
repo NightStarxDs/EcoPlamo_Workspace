@@ -4,6 +4,8 @@ namespace App\Http\Controllers;
 
 use App\Models\Warga;
 use App\Models\Setoran;
+use App\Models\DetailSetoran;
+use App\Models\KategoriSampah;
 use App\Models\Pencairan;
 use App\Models\PengaturanPencairan;
 use App\Models\Pengumuman;
@@ -36,15 +38,23 @@ class WargaController extends Controller
             ? Carbon::parse($pengaturan->tanggal_selesai)->translatedFormat('d F Y')
             : Carbon::now()->endOfMonth()->translatedFormat('d F Y');
 
-        // 2. Statistik Kontribusi
-        $totalSampahKg = (float) Setoran::where('id_warga', $warga->id_pengguna)->sum('total_berat_kg');
+        // 2. Statistik Kontribusi (hanya setoran berstatus disetujui)
+        $totalSampahKg = (float) Setoran::where('id_warga', $warga->id_pengguna)
+            ->where('status', 'disetujui')
+            ->sum('total_berat_kg');
         $totalDicairkan = (float) Pencairan::where('id_warga', $warga->id_pengguna)
             ->where('status', 'disetujui')
             ->sum('nominal_pencairan');
-        $jumlahSetoran = Setoran::where('id_warga', $warga->id_pengguna)->count();
+        $jumlahSetoran = Setoran::where('id_warga', $warga->id_pengguna)
+            ->where('status', 'disetujui')
+            ->count();
+        $setoranMenunggu = Setoran::where('id_warga', $warga->id_pengguna)
+            ->where('status', 'menunggu')
+            ->count();
 
-        // Hitung peringkat warga berdasarkan total sampah yang disetor
-        $rankings = Setoran::select('id_warga', DB::raw('SUM(total_berat_kg) as total_kg'))
+        // Hitung peringkat warga berdasarkan total sampah yang disetor & disetujui
+        $rankings = Setoran::where('status', 'disetujui')
+            ->select('id_warga', DB::raw('SUM(total_berat_kg) as total_kg'))
             ->groupBy('id_warga')
             ->orderByDesc('total_kg')
             ->pluck('id_warga')
@@ -52,9 +62,10 @@ class WargaController extends Controller
         $rankIndex = array_search($warga->id_pengguna, $rankings);
         $peringkat = $rankIndex !== false ? '#' . ($rankIndex + 1) : '—';
 
-        // 3. Aktivitas Terakhir (Setoran)
+        // 3. Aktivitas Terakhir (Setoran disetujui)
         $setorans = Setoran::with(['details.kategori'])
             ->where('id_warga', $warga->id_pengguna)
+            ->where('status', 'disetujui')
             ->orderByDesc('tanggal')
             ->orderByDesc('id_setoran')
             ->limit(5)
@@ -81,8 +92,9 @@ class WargaController extends Controller
             ];
         }
 
-        // 4. Klasemen / Leaderboard (Top Warga)
-        $topWargaQuery = Setoran::select('id_warga', DB::raw('SUM(total_berat_kg) as total_kg'), DB::raw('SUM(total_nilai_rp) as total_rp'))
+        // 4. Klasemen / Leaderboard (Top Warga dari setoran disetujui)
+        $topWargaQuery = Setoran::where('status', 'disetujui')
+            ->select('id_warga', DB::raw('SUM(total_berat_kg) as total_kg'), DB::raw('SUM(total_nilai_rp) as total_rp'))
             ->groupBy('id_warga')
             ->orderByDesc('total_kg')
             ->limit(5)
@@ -152,6 +164,7 @@ class WargaController extends Controller
                 'klasemen' => $klasemen,
                 'pengumuman' => $pengumuman,
                 'pencairan_menunggu' => $statusPencairan,
+                'setoran_menunggu' => $setoranMenunggu,
                 'pengaturan_pencairan' => [
                     'min_pencairan' => $minPencairan,
                     'maksimal_per_warga' => $pengaturan && $pengaturan->maksimal_per_warga ? (float) $pengaturan->maksimal_per_warga : null,
@@ -164,6 +177,117 @@ class WargaController extends Controller
                 ],
             ],
         ]);
+    }
+
+    /**
+     * Daftar riwayat pengajuan setoran sampah milik warga (US-04).
+     * GET /api/warga/setoran
+     */
+    public function riwayatSetoran(Request $request)
+    {
+        $warga = $request->user()->warga;
+        if (!$warga) {
+            return response()->json(['success' => false, 'message' => 'Profil warga tidak ditemukan.'], 404);
+        }
+
+        $list = Setoran::with(['details.kategori'])
+            ->where('id_warga', $warga->id_pengguna)
+            ->orderByDesc('id_setoran')
+            ->get()
+            ->map(fn ($s) => [
+                'id_setoran' => $s->id_setoran,
+                'tanggal' => Carbon::parse($s->tanggal)->translatedFormat('d M Y'),
+                'total_berat_kg' => (float) $s->total_berat_kg,
+                'total_nilai_rp' => (float) $s->total_nilai_rp,
+                'status' => $s->status ?? 'disetujui',
+                'catatan' => $s->catatan,
+                'tanggal_validasi' => $s->tanggal_validasi
+                    ? Carbon::parse($s->tanggal_validasi)->translatedFormat('d M Y, H:i')
+                    : null,
+                'items' => $s->details->map(fn ($d) => [
+                    'nama_kategori' => $d->kategori?->nama_kategori ?? 'Sampah',
+                    'berat_kg' => (float) $d->berat_kg,
+                    'harga_saat_setor' => (float) $d->harga_saat_setor,
+                    'subtotal_rp' => (float) $d->subtotal_rp,
+                ])->values(),
+            ]);
+
+        return response()->json(['success' => true, 'data' => $list]);
+    }
+
+    /**
+     * Warga mengajukan penyetoran sampah (status awal: menunggu validasi pengurus) (US-04).
+     * POST /api/warga/setoran
+     */
+    public function ajukanSetoran(Request $request)
+    {
+        $warga = $request->user()->warga;
+        if (!$warga) {
+            return response()->json(['success' => false, 'message' => 'Profil warga tidak ditemukan.'], 404);
+        }
+
+        if ($warga->status_verifikasi && $warga->status_verifikasi !== 'terverifikasi') {
+            return response()->json([
+                'success' => false,
+                'message' => 'Akun Anda belum terverifikasi di posko. Selesaikan verifikasi akun terlebih dahulu.',
+            ], 403);
+        }
+
+        $request->validate([
+            'items' => 'required|array|min:1',
+            'items.*.id_kategori' => 'required|exists:kategori_sampah,id_kategori',
+            'items.*.berat_kg' => 'required|numeric|min:0.1',
+            'catatan' => 'nullable|string|max:500',
+        ]);
+
+        return DB::transaction(function () use ($request, $warga) {
+            $totalBerat = 0.0;
+            $totalNilai = 0.0;
+            $detailData = [];
+
+            foreach ($request->items as $item) {
+                $kategori = KategoriSampah::findOrFail($item['id_kategori']);
+                $berat = round((float) $item['berat_kg'], 2);
+                $harga = (float) $kategori->harga_per_kg;
+                $subtotal = round($berat * $harga, 2);
+
+                $totalBerat += $berat;
+                $totalNilai += $subtotal;
+
+                $detailData[] = [
+                    'id_kategori' => $kategori->id_kategori,
+                    'berat_kg' => $berat,
+                    'harga_saat_setor' => $harga,
+                    'subtotal_rp' => $subtotal,
+                ];
+            }
+
+            $setoran = Setoran::create([
+                'id_warga' => $warga->id_pengguna,
+                'id_pengurus' => null,
+                'tanggal' => Carbon::now()->toDateString(),
+                'total_berat_kg' => round($totalBerat, 2),
+                'total_nilai_rp' => round($totalNilai, 2),
+                'status' => 'menunggu',
+                'catatan' => $request->catatan,
+            ]);
+
+            foreach ($detailData as $d) {
+                $d['id_setoran'] = $setoran->id_setoran;
+                DetailSetoran::create($d);
+            }
+
+            return response()->json([
+                'success' => true,
+                'message' => 'Pengajuan setoran berhasil dikirim! Bawa sampah ke posko untuk divalidasi pengurus.',
+                'data' => [
+                    'id_setoran' => $setoran->id_setoran,
+                    'status' => 'menunggu',
+                    'total_berat_kg' => $setoran->total_berat_kg,
+                    'total_nilai_rp' => $setoran->total_nilai_rp,
+                ],
+            ], 201);
+        });
     }
 
     /**

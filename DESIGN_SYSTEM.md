@@ -1,6 +1,6 @@
-# Eco Plamo — DESIGN.md (v2)
+# Eco Plamo — DESIGN.md (v3 · Warm & Alive Flagship)
 
-> **Tema:** Minimalis, ringan, dan bertumbuh. Bersih seperti kertas, hijau seperti daun, dengan sedikit kejutan kecil yang bikin senyum.
+> **Tema:** Hangat, hidup, dan bertumbuh (*Warm Flagship Retail Harmony*). Terinspirasi kehangatan ritel Starbucks dengan kanvas krem hangat, lapisan hijau terkalibrasi, gerak taktil yang responsif, serta metafora tumbuh Bank Sampah.
 > **Platform:** Aplikasi mobile (Flutter) dan portal web (HTML/CSS).
 > **Proyek:** PBL Bank Sampah Digital, Politeknik Negeri Batam.
 
@@ -10,61 +10,42 @@
 
 Urutan acuan kalau ada nilai yang berbeda:
 
-1. **Dokumen Design Handoff v1.0 (25 Okt 2026)** dan mockup Figma. Semua token di dokumen ini mengikuti keduanya.
-2. **Usulan** (bagian 12). Belum berlaku sampai disetujui Product Manager.
-3. **Inspirasi Starbucks.** Hanya perilaku dan pola, bukan token (lihat 1.2).
-
-Aturan praktis: jangan menambah warna, radius, atau ukuran huruf baru tanpa mencatatnya di bagian 12.
+1. **DESIGN.md v3 (Warm & Alive Flagship)** — menggantikan gaya minimalis dingin v2 yang terasa terlalu kosong/datar.
+2. **Inspirasi Starbucks (`starbucks_reference/DESIGN.md`)** — ritme blok warna (Warm Cream → White Cards → House Green Band), tombol full-pill 50 px, bayangan lembut berlapis, dan efek tekan `scale(0.96)`.
+3. **Standar Aksesibilitas & Anti-Slop** — kontras teks ≥ 4.5:1 (target ≥ 7:1 untuk teks utama), target sentuh ≥ 48 dp, *empty/loading/error states* lengkap, serta animasi bebas *jank/leak* (`flutter-animation`).
 
 ---
 
-## 1. Filosofi: Bersih, Ringan, Bertumbuh
+## 1. Filosofi: Hangat, Hidup, Bertumbuh
 
 ### 1.1. Tiga prinsip
 
-1. **Minimalis dulu.** Satu elemen utama per layar, ruang kosong lapang, satu warna aksen. Hierarki dibuat dengan ukuran dan ketebalan huruf, bukan dengan warna atau garis tambahan.
-2. **Fun di momen yang tepat.** Kejutan kecil hanya muncul di saat kosong, berhasil, memuat, dan naik peringkat. Tidak pernah di formulir, nominal uang, atau pesan error.
-3. **Tumbuh sebagai metafora.** Setoran sampah membuat sesuatu tumbuh: bibit, tunas, pohon. Metafora ini dipakai di progres, peringkat, dan ilustrasi.
-
-### 1.2. Yang diambil dari Starbucks (perilaku saja)
-
-| Diambil | Dipakai sebagai |
-|---|---|
-| Tombol bulat melayang 56 px dengan area tap diperluas 8 px | Tombol "Scan & QR Saya" di tengah menu bawah |
-| Efek tekan menyusut | Semua tombol dan kartu yang bisa disentuh |
-| Bayangan berlapis, lembut | Tombol melayang dan modal |
-| Progres ala Rewards | Bar menuju minimum pencairan (Rp 50.000) |
-| Aksen perayaan yang dijaga langka | Warna Sun hanya untuk bintang dan peringkat #1 |
-
-**Tidak diambil:** kanvas krem, House Green `#1E3932`, hijau `#00754A`, tombol pil 50 px, emas sebagai warna teks. Semuanya bertentangan dengan handoff atau gagal kontras.
+1. **Hangat & Bernyawa, Bukan Putih Steril.** Latar halaman memakai krem hangat (`#F7F5F0`) dan keramik lembut (`#EFECE6`) agar mata nyaman dan layar terasa hidup, dipadu kartu putih berbayangan lembut dan pita hijau tua **House Green** (`#1E3932`) untuk momen ringkasan utama.
+2. **Ritme Blok Warna & Variasi Visual.** Setiap layar memadukan kontras permukaan secara sengaja (Hero gelap `#1E3932` → Kartu putih → Strip keramik `#EFECE6` → Tombol pil `#00754A`) sehingga informasi tidak monoton dan hierarki langsung terbaca.
+3. **Gerak Taktil & Metafora Bertumbuh.** Angka yang berubah beranimasi halus (`TweenAnimationBuilder` / `AnimatedSwitcher`), tombol membal lembut saat ditekan (`scale(0.96)`), dan progres setoran memakai metafora tumbuh (biji → tunas → bibit → pohon) tanpa menghalangi tugas utama.
 
 ---
 
-## 2. Warna
+## 2. Warna (v3 · Calibrated Greens & Warm Canvas)
 
-### 2.1. Token resmi (handoff bagian 2)
+### 2.1. Token resmi
 
 | Token | Hex | Peran |
 |---|---|---|
-| `primary` | `#005E3F` | Warna utama: tombol aktif, ikon aktif, header brand |
-| `primary-hover` | `#00422D` | Hover/ditekan pada tombol primer |
-| `primary-dark` | `#005136` | Lencana |
-| `hero-from` | `#00573B` | Awal gradasi kartu saldo |
-| `hero-to` | `#006544` | Akhir gradasi kartu saldo |
-| `background` | `#F9FAFB` | Latar halaman, latar kolom isian |
-| `surface` | `#F6FAF7` | Menu bawah, latar ikon, penomoran klasemen |
-| `header` | `#FAFAFA` | Top bar |
-| `chip-selesai` | `#E8F7F1` | Chip status "Selesai" |
-| `line` | `#E5E7EB` | Garis pemisah |
-| `text-primary` | `#111827` | Judul dan teks utama |
-| `text-secondary` | `#414B45` | Teks pendamping, placeholder |
-| `border-input` | `#77857D` | Garis tepi kolom isian |
-| `nav-inactive` | `#26302B` | Label menu tidak aktif |
-| `accent` | `#B0F0D6` | Bar progres, momen fun |
-| `link` | `#115E39` | Tautan dan nominal bertanda + |
-| `disabled` | `#E1E4E3` | Tombol dan elemen nonaktif |
-| `focus` | `#0095FF` | Garis tepi fokus input dan fokus keyboard |
-| `error` | `#A31515` | Pesan error, tombol hapus/tolak |
+| `houseGreen` | `#1E3932` | Hero band, panel status utama, dan dark surface dengan teks putih |
+| `accentGreen` | `#00754A` | Tombol utama full-pill (`50px`) dan FAB |
+| `primary` | `#005E3F` | Aksen utama, ikon aktif, dan teks penekanan di atas putih/mint |
+| `upliftSlate` | `#2B5148` | Aksen sekunder pada band hijau tua |
+| `canvasWarm` | `#F7F5F0` | Kanvas utama aplikasi (krem hangat, menggantikan `#F9FAFB` yang dingin) |
+| `surfaceCeramic` | `#EFECE6` | Latar kontainer sekunder, segmented track, dan zona pemisah lembut |
+| `mintWash` | `#E8F7F1` | Chip status selesai/disetujui, latar ikon kategori |
+| `accentLight` | `#B0F0D6` | Bar progres aktif di atas latar gelap |
+| `prestigeGold` | `#CBA258` | Aksen seremoni/tier/apresiasi (hanya ikon/lencana, bukan teks kecil) |
+| `goldLightTint` | `#FAF6EE` | Latar kartu/badge apresiasi hangat |
+| `textPrimary` | `#111827` | Judul dan teks utama |
+| `textSecondary` | `#414B45` | Teks pendamping, metadata, dan placeholder |
+| `line` | `#E5E7EB` | Garis pemisah tipis |
+| `error` | `#A31515` | Pesan error, tombol tolak/hapus |
 
 ### 2.2. Warna status dari mockup
 
@@ -441,11 +422,9 @@ Butuh persetujuan Product Manager sebelum masuk handoff.
 
 ---
 
-## 13. Perubahan dari v1
+## 13. Perubahan dari v2 ke v3 (Warm & Alive Flagship)
 
-- Seluruh token warna, radius, bayangan, ukuran huruf, dan durasi disamakan dengan handoff.
-- Dihapus: kanvas krem, House Green, `#00754A`, tombol pil 50 px, emas sebagai teks, fokus hijau, border input pucat.
-- Tabel kontras diperbarui. Semua pasangan teks lulus 7:1.
-- Bagian 2.2 yang duplikat dihapus.
-- Ditambah: Lapisan Fun (bagian 6), aturan minimalis (bagian 7), kondisi layar (bagian 9), responsif dan aksesibilitas (bagian 10).
-- Fitur yang tidak ada di handoff dipindahkan ke bagian 12.
+- **Kanvas & Kedalaman:** Beralih dari latar abu-abu dingin (`#F9FAFB`) ke kanvas krem hangat (`#F7F5F0` / `AppColors.canvasWarm`) dan keramik (`#EFECE6` / `AppColors.surfaceCeramic`) agar layar tidak terasa kosong atau steril.
+- **Sistem Hijau Berlapis (Starbucks Retail Harmony):** Menggunakan `AppColors.houseGreen` (`#1E3932`) untuk Hero Band, `AppColors.accentGreen` (`#00754A`) untuk tombol pil `50px`, dan `AppColors.prestigeGold` / `goldLightTint` (`#FAF6EE`) untuk lencana apresiasi.
+- **Animasi Hidup Tanpa Jank (`flutter-animation`):** Menerapkan `TweenAnimationBuilder`, `AnimatedSwitcher`, `AnimatedContainer`, serta efek tekan taktil (`scale(0.96)`) pada kontrol utama dengan tetap menjaga lifecycle `dispose()` dan `mounted`.
+- **Status Penerapan:** Sudah diterapkan pada modul **US-04** (`AjukanSetoranScreen` dan `CatatSetoranScreen`), dan akan diterapkan bertahap ke modul lainnya pada branch masing-masing.

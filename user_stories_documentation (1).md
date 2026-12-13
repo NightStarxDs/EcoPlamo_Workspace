@@ -12,9 +12,10 @@ Sistem ini melayani masyarakat perumahan dengan target demografi dominan usia **
    * Warga mendaftar secara mandiri di aplikasi dan memilih jenis hunian: **Rumah Biasa** atau **Kontrakan/Kos** (wajib mengisi **Nomor Pintu** untuk menghindari tumpang tindih penghuni dalam satu alamat).
    * Akun baru berstatus **`Belum Terverifikasi`** dan mendapatkan **Kartu QR Code beserta Kode Unik Nasabah**. Warga tetap dapat login dengan akses terbatas untuk menampilkan QR/Kode Unik miliknya.
    * Warga datang ke posko membayar uang registrasi secara tunai dan memvalidasi alamat rumah. Pengurus melakukan verifikasi menggunakan **input Kode Unik QR** (sebagai *fallback* praktis sebelum pemindaian kamera diimplementasikan) untuk mengaktifkan akun warga.
-2. **Penyetoran Sampah & Pencatatan Saldo 1:1 (Offline $\rightarrow$ Online):**
-   * Warga membawa sampah terpilah ke posko. Pengurus mengidentifikasi warga menggunakan **Kode Unik QR** atau pencarian nama/alamat/nomor pintu, lalu menimbang dan menginput berat sampah.
-   * Sistem menghitung konversi rupiah dengan skema **1:1 (tanpa potongan margin)** berdasarkan master harga per kg dan menambahkannya ke saldo digital warga.
+2. **Pengajuan Penyetoran oleh Warga & Validasi Pengurus (Online $\rightarrow$ Offline):**
+   * Warga berstatus `Aktif` mengajukan penyetoran melalui aplikasi dengan memilih kategori/jenis sampah yang akan disetor beserta jumlah beratnya (kg). Pengajuan tersimpan dengan status `Menunggu Validasi`.
+   * Warga membawa sampah terpilah ke posko. Pengurus mencocokkan fisik sampah dengan daftar pengajuan setoran warga tersebut (atau memindai/mencari Kode Unik QR warga), lalu memilih **Setujui** atau **Tolak**.
+   * Jika disetujui, sistem otomatis menghitung konversi rupiah dengan skema **1:1 (tanpa potongan margin)** berdasarkan master harga per kg dan menambahkannya ke saldo digital warga.
 3. **Setoran Fisik ke DLH & Pencairan Dana Tunai ke Kas Desa (Hybrid Online–Offline):**
    * Pengurus mengumpulkan sampah warga dalam satu periode, membawa fisik sampah tersebut ke Dinas Lingkungan Hidup (DLH), dan menampilkannya pada rekapitulasi sistem.
    * Petugas DLH mencocokkan berat fisik sampah dengan data agregat di Dasbor DLH, menyerahkan uang tunai (*cash*) secara langsung kepada pengurus, memverifikasi laporan di sistem, dan mencetak **Berita Acara Serah Terima (PDF/Excel)**.
@@ -34,7 +35,7 @@ Sistem ini melayani masyarakat perumahan dengan target demografi dominan usia **
 | 1 | `US-01` | 3 | Registrasi Akun Warga & Generate Kode Unik QR | Warga | Done |
 | 2 | `US-02` | 3 | Autentikasi (Login & Logout) & Verifikasi Akun di Posko | Semua Role | Done |
 | 3 | `US-03` | 2 | Pengurus Mengelola Master Kategori & Harga Sampah | Pengurus | Done |
-| 4 | `US-04` | 5 | Pengurus Memproses Transaksi Penyetoran | Pengurus | Done |
+| 4 | `US-04` | 5 | Pengajuan Setoran Warga & Validasi Pengurus | Warga & Pengurus | In Progress |
 | 5 | `US-05` | 5 | Pengurus Mengelola Aturan, Pengumuman & Broadcast WA | Pengurus | Done |
 | 6 | `US-06` | 3 | Warga Melihat Riwayat Setoran dan Saldo | Warga | Done |
 | 7 | `US-07` | 5 | Warga Mengajukan Klaim Tunai | Warga | Done |
@@ -73,14 +74,15 @@ Sistem ini melayani masyarakat perumahan dengan target demografi dominan usia **
   1. Tersedia form tambah/ubah kategori dan harga sampah per kg (skema konversi 1:1 antara saldo warga dan nilai tagihan ke DLH).
   2. Perubahan harga tersimpan di database dan hanya berlaku untuk transaksi penyetoran baru (tidak mengubah riwayat transaksi lama).
 
-### 4. [US-04] [SP: 5] Pengurus Memproses Transaksi Penyetoran
-* **Role:** Pengurus
-* **User Story:** Sebagai Pengurus, saya ingin mengidentifikasi data warga (melalui Kode Unik QR atau pencarian) dan menginput hasil penimbangan, sehingga sistem otomatis menghitung konversi nilai uang dan menambahkannya ke saldo warga.
+### 4. [US-04] [SP: 5] Pengajuan Setoran Warga & Validasi Pengurus
+* **Role:** Warga & Pengurus
+* **User Story:** Sebagai Warga, saya ingin mengajukan penyetoran sampah dengan memilih jenis sampah dan jumlah beratnya, dan sebagai Pengurus, saya ingin menyetujui atau menolak pengajuan setoran tersebut setelah memeriksa fisik sampah di posko, sehingga pencatatan lebih praktis dan saldo warga hanya bertambah setelah divalidasi.
 * **Acceptance Criteria:**
-  1. Hanya warga berstatus `Aktif` yang dapat diproses setorannya.
-  2. Pengurus dapat menemukan akun warga dengan memasukkan **Kode Unik QR** atau mencari berdasarkan Nama / Alamat / Nomor Pintu.
-  3. Tersedia form input kategori sampah dan berat (kg), serta sistem otomatis menghitung nilai rupiah (`berat x harga_per_kg`).
-  4. Saldo warga otomatis bertambah, muncul notifikasi sukses pada layar pengurus, dan sistem mengirimkan **Push Notification** rincian setoran ke aplikasi warga.
+  1. Hanya warga berstatus `Aktif` yang dapat mengajukan penyetoran sampah di aplikasi.
+  2. Tersedia form pengajuan setoran di aplikasi warga untuk memilih kategori/jenis sampah serta mengisi jumlah berat (kg), dan sistem menampilkan kalkulasi estimasi nilai rupiah (`berat x harga_per_kg`).
+  3. Pengajuan tersimpan dengan status `Menunggu Validasi` dan langsung muncul pada daftar antrean validasi setoran di dasbor Pengurus (lengkap dengan identitas warga, rincian kategori, berat, dan estimasi nilai).
+  4. Pengurus memeriksa kesesuaian fisik sampah di posko (dapat dicari via Kode Unik QR atau nama warga), lalu menekan tombol aksi **Setujui** atau **Tolak**.
+  5. Jika disetujui, status berubah menjadi `Disetujui`, saldo warga otomatis bertambah sebesar nilai konversi `1:1`, dan sistem mengirimkan **Notifikasi Spesifik User** rincian setoran disetujui ke aplikasi warga. Jika ditolak, saldo warga tidak berubah dan warga menerima notifikasi penolakan.
 
 ### 5. [US-05] [SP: 5] Pengurus Mengelola Aturan, Pengumuman & Broadcast WA
 * **Role:** Pengurus
@@ -152,7 +154,8 @@ Gunakan skenario berurutan berikut saat melakukan pengujian akhir sistem:
    * Login sebagai **Pengurus**, masukkan **Kode Unik QR** warga tersebut pada fitur verifikasi, aktifkan akun, dan pastikan **Push Notification** masuk ke akun warga.
 2. **Master Harga & Penyetoran (`US-03` & `US-04`):**
    * Pengurus memperbarui harga kategori sampah (misal: Plastik Rp3.000/kg).
-   * Pengurus mencari warga aktif via **Kode Unik QR**, menginput berat 10 kg, dan memastikan saldo warga bertambah Rp30.000 serta **Push Notification** setoran masuk.
+   * Warga aktif mengajukan setoran di aplikasi dengan memilih kategori Plastik dan berat 10 kg (estimasi Rp30.000, status `Menunggu Validasi`).
+   * Pengurus membuka daftar pengajuan setoran, mencocokkan fisik sampah di posko, klik **Setujui**, dan memastikan saldo warga bertambah Rp30.000 serta **Push Notification** setoran disetujui masuk.
 3. **Pelaporan Pengurus & Verifikasi Cash DLH (`US-09` & `US-10`):**
    * Pengurus membuka laporan periode berjalan dan mengunduh rekapitulasi.
    * Login sebagai **DLH**, periksa kecocokan angka agregat (10 kg / Rp30.000), klik **"Verifikasi Laporan"**, dan unduh Berita Acara PDF serta file Excel.
@@ -162,5 +165,5 @@ Gunakan skenario berurutan berikut saat melakukan pengujian akhir sistem:
    * Warga login, mengecek *progress bar* saldo (`US-06`), dan mengajukan klaim tunai (`US-07`).
    * Pengurus menyetujui klaim (`US-08`), memastikan saldo warga berkurang otomatis, dan Push Notification persetujuan terkirim.
 5. **Notifikasi Multi-Channel Spesifik & Broadcast (`US-11`):**
-   * Pengurus mencatat setoran (`US-04`) dan memastikan notifikasi **Spesifik User** terkirim *real-time* ke akun warga terkait (internal Laravel Echo/Broadcast & daftar lonceng), serta pengumuman (`US-05`) memicu notifikasi **Broadcast Umum** (internal aplikasi & eksternal WhatsApp Gateway).
+   * Pengurus menyetujui pengajuan setoran warga (`US-04`) dan memastikan notifikasi **Spesifik User** terkirim *real-time* ke akun warga terkait (internal Laravel Echo/Broadcast & daftar lonceng), serta pengumuman (`US-05`) memicu notifikasi **Broadcast Umum** (internal aplikasi & eksternal WhatsApp Gateway).
    * Warga login, melihat indikator pada ikon lonceng AppBar, membuka daftar riwayat notifikasi, membaca pesan broadcast maupun personal, dan memastikan status berubah menjadi sudah dibaca.
