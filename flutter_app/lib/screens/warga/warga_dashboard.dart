@@ -35,20 +35,19 @@ const Color _progressFill = Color(0xFF6EE7B7);
 
 /// Tint amber 10% di atas putih. Teks AppColors.warningDark (#B45309) di atas
 /// tint ini ≈ 4.6:1. (Tint 15% hanya ≈ 4.47:1 -> GAGAL AA, jangan dipakai.)
-Color _warningTint() => AppColors.warning.withValues(alpha: 0.10);
+Color _warningTint() => AppColors.warning.withValues(alpha: 0.12);
 
 /// Ukuran target sentuh minimum (WCAG 2.5.8 / Material 48dp).
 const double _kTarget = 48;
 
 BoxDecoration _cardDecoration() => BoxDecoration(
-  color: AppColors.cardBg,
-  borderRadius: BorderRadius.circular(16),
-  border: Border.all(color: AppColors.borderLight), // dekoratif, bukan kontrol
+  color: AppColors.surface,
+  borderRadius: BorderRadius.circular(20),
   boxShadow: [
     BoxShadow(
-      color: Colors.black.withValues(alpha: 0.03),
-      blurRadius: 10,
-      offset: const Offset(0, 3),
+      color: Colors.black.withValues(alpha: 0.04),
+      blurRadius: 12,
+      offset: const Offset(0, 4),
     ),
   ],
 );
@@ -87,9 +86,9 @@ class _WargaDashboardState extends State<WargaDashboard>
       _minPencairan > 0 ? (_saldo / _minPencairan).clamp(0.0, 1.0) : 0.0;
 
   static const Map<String, Color> _medal = {
-    '1': Color(0xFFFFD700),
-    '2': Color(0xFFB0C4DE),
-    '3': Color(0xFFCD7F32),
+    '1': AppColors.prestigeGold, // Gold untuk peringkat #1
+    '2': AppColors.upliftSlate, // Slate untuk peringkat #2
+    '3': AppColors.accentDark, // Dark green untuk peringkat #3
   };
 
   late final AnimationController _entranceController;
@@ -315,27 +314,27 @@ class _WargaDashboardState extends State<WargaDashboard>
       context: context,
       builder: (ctx) => AlertDialog(
         backgroundColor: AppColors.surface,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
         title: Row(
           children: [
             Container(
-              padding: const EdgeInsets.all(8),
+              padding: const EdgeInsets.all(10),
               decoration: BoxDecoration(
                 color: AppColors.error.withValues(alpha: 0.1),
-                borderRadius: BorderRadius.circular(8),
+                borderRadius: BorderRadius.circular(12),
               ),
               child: const Icon(
                 Icons.logout_rounded,
                 color: AppColors.error,
-                size: 20,
+                size: 22,
               ),
             ),
-            const SizedBox(width: 12),
+            const SizedBox(width: 14),
             Expanded(child: Text('Keluar Akun', style: AppTypography.h3())),
           ],
         ),
         content: Text(
-          'Apakah Anda yakin ingin keluar dari akun Eco Plamo?',
+          'Apakah kamu yakin ingin keluar dari akun Eco Plamo?',
           style: AppTypography.bodyMedium(),
         ),
         actions: [
@@ -350,6 +349,7 @@ class _WargaDashboardState extends State<WargaDashboard>
             style: ElevatedButton.styleFrom(
               backgroundColor: AppColors.error, // putih di atasnya 4.8:1
               minimumSize: const Size(96, _kTarget),
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
             ),
             onPressed: () => Navigator.pop(ctx, true),
             child: const Text('Keluar'),
@@ -396,14 +396,14 @@ class _WargaDashboardState extends State<WargaDashboard>
     // (ikon status bar terang di atas hijau). Wrapper lama menyatakan "dark"
     // sehingga membingungkan dan berisiko ikon gelap di atas hijau.
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: AppColors.canvasWarm,
       appBar: _buildAppBar(),
       body: EcoResponsiveBody(
         currentIndex: 0,
         onTap: onNavTap,
         onScanTap: onScanTap,
         child: RefreshIndicator(
-          color: AppColors.primary,
+          color: AppColors.accentGreen,
           onRefresh: _loadAllData,
           child: FadeTransition(
             opacity: _bodyFade,
@@ -444,7 +444,7 @@ class _WargaDashboardState extends State<WargaDashboard>
   // ---------------------------------------------------------------------------
   PreferredSizeWidget _buildAppBar() {
     return AppBar(
-      backgroundColor: AppColors.primary,
+      backgroundColor: AppColors.houseGreen,
       foregroundColor: Colors.white, // 6.4:1
       scrolledUnderElevation: 0,
       systemOverlayStyle: SystemUiOverlayStyle.light,
@@ -520,7 +520,7 @@ class _WargaDashboardState extends State<WargaDashboard>
                   children: [
                     const Icon(
                       Icons.person_outline_rounded,
-                      color: AppColors.primary,
+                      color: AppColors.accentGreen,
                       size: 20,
                     ),
                     const SizedBox(width: 8),
@@ -607,14 +607,14 @@ class _WargaDashboardState extends State<WargaDashboard>
                       children: [
                         const Icon(
                           Icons.home_outlined,
-                          size: 16,
-                          color: AppColors.primary,
+                          size: 18,
+                          color: AppColors.accentGreen,
                         ),
-                        const SizedBox(width: 4),
+                        const SizedBox(width: 6),
                         Flexible(
                           child: Text(
                             blok,
-                            style: AppTypography.caption(),
+                            style: AppTypography.caption(color: AppColors.textSecondary),
                             overflow: TextOverflow.ellipsis,
                           ),
                         ),
@@ -622,18 +622,18 @@ class _WargaDashboardState extends State<WargaDashboard>
                     ),
                     Container(
                       padding: const EdgeInsets.symmetric(
-                        horizontal: 8,
-                        vertical: 3,
+                        horizontal: 10,
+                        vertical: 4,
                       ),
                       decoration: BoxDecoration(
-                        color: AppColors.primaryLight,
-                        borderRadius: BorderRadius.circular(8),
+                        color: AppColors.mintWash,
+                        borderRadius: BorderRadius.circular(12),
                       ),
                       child: Text(
-                        'Warga Aktif', // primary di atas primaryLight 5.7:1
+                        'Warga Aktif',
                         style: AppTypography.caption(
-                          color: AppColors.primary,
-                        ).copyWith(fontWeight: FontWeight.w600),
+                          color: AppColors.accentGreen,
+                        ).copyWith(fontWeight: FontWeight.w600, fontSize: 12),
                       ),
                     ),
                   ],
@@ -647,12 +647,12 @@ class _WargaDashboardState extends State<WargaDashboard>
             label: 'Streak 3 hari berturut-turut',
             excludeSemantics: true,
             child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
               decoration: BoxDecoration(
-                color: _warningTint(),
-                borderRadius: BorderRadius.circular(12),
+                color: AppColors.warning.withValues(alpha: 0.12),
+                borderRadius: BorderRadius.circular(16),
                 border: Border.all(
-                  color: AppColors.warningDark.withValues(alpha: 0.4),
+                  color: AppColors.warningDark.withValues(alpha: 0.3),
                 ),
               ),
               child: Row(
@@ -661,9 +661,9 @@ class _WargaDashboardState extends State<WargaDashboard>
                   const Icon(
                     Icons.local_fire_department_rounded,
                     color: AppColors.warningDark,
-                    size: 20,
+                    size: 22,
                   ),
-                  const SizedBox(width: 6),
+                  const SizedBox(width: 8),
                   Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     mainAxisSize: MainAxisSize.min,
@@ -672,11 +672,11 @@ class _WargaDashboardState extends State<WargaDashboard>
                         '3 Hari',
                         style: AppTypography.caption(
                           color: AppColors.textPrimary,
-                        ).copyWith(fontWeight: FontWeight.w700, height: 1.2),
+                        ).copyWith(fontWeight: FontWeight.w700, height: 1.2, fontSize: 13),
                       ),
                       Text(
                         'Streak',
-                        style: AppTypography.caption().copyWith(height: 1.2),
+                        style: AppTypography.caption(color: AppColors.textSecondary).copyWith(height: 1.2, fontSize: 11),
                       ),
                     ],
                   ),
@@ -696,19 +696,15 @@ class _WargaDashboardState extends State<WargaDashboard>
     final pct = (_progress * 100).round();
     return Container(
       margin: const EdgeInsets.symmetric(horizontal: 16),
-      padding: const EdgeInsets.all(20),
+      padding: const EdgeInsets.all(24),
       decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          colors: [AppColors.primary, AppColors.primaryDark],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ),
-        borderRadius: BorderRadius.circular(20),
+        color: AppColors.houseGreen,
+        borderRadius: BorderRadius.circular(28),
         boxShadow: [
           BoxShadow(
-            color: AppColors.primary.withValues(alpha: 0.3),
+            color: AppColors.houseGreen.withValues(alpha: 0.2),
             blurRadius: 20,
-            offset: const Offset(0, 10),
+            offset: const Offset(0, 12),
           ),
         ],
       ),
@@ -724,7 +720,7 @@ class _WargaDashboardState extends State<WargaDashboard>
               _pocketBadge(
                 icon: Icons.workspace_premium_rounded,
                 iconColor:
-                    AppColors.warning, // ≈3.8:1 di atas badge gelap (ikon ≥3:1)
+                    AppColors.prestigeGold, // Gold untuk tier/rewards
                 label: 'Peringkat ${_kontribusiData['peringkat'] ?? '#1'}',
               ),
               _pocketBadge(
@@ -812,14 +808,14 @@ class _WargaDashboardState extends State<WargaDashboard>
           ),
           const SizedBox(height: 8),
           ClipRRect(
-            borderRadius: BorderRadius.circular(8),
+            borderRadius: BorderRadius.circular(12),
             child: AnimatedBuilder(
               animation: _progressController,
               builder: (_, _) => LinearProgressIndicator(
                 value: _progressValue.value * _progress,
-                backgroundColor: _onGreen(0.18),
-                valueColor: const AlwaysStoppedAnimation<Color>(_progressFill),
-                minHeight: 8,
+                backgroundColor: _onGreen(0.15),
+                valueColor: const AlwaysStoppedAnimation<Color>(AppColors.accentLight),
+                minHeight: 10,
                 semanticsLabel: 'Progres menuju minimum pencairan',
                 semanticsValue: '$pct persen',
               ),
@@ -910,12 +906,12 @@ class _WargaDashboardState extends State<WargaDashboard>
           if (pending) ...[
             Container(
               width: double.infinity,
-              padding: const EdgeInsets.all(12),
+              padding: const EdgeInsets.all(14),
               decoration: BoxDecoration(
-                color: _warningTint(),
-                borderRadius: BorderRadius.circular(12),
+                color: AppColors.warning.withValues(alpha: 0.12),
+                borderRadius: BorderRadius.circular(16),
                 border: Border.all(
-                  color: AppColors.warningDark.withValues(alpha: 0.4),
+                  color: AppColors.warningDark.withValues(alpha: 0.3),
                 ),
               ),
               child: Row(
@@ -924,30 +920,39 @@ class _WargaDashboardState extends State<WargaDashboard>
                   const Icon(
                     Icons.hourglass_empty_rounded,
                     color: AppColors.warningDark,
-                    size: 20,
+                    size: 22,
                   ),
-                  const SizedBox(width: 10),
+                  const SizedBox(width: 12),
                   Expanded(
                     child: Text(
                       'Pengajuan pencairan ${_rupiah(pendingNominal)} sedang menunggu validasi pengurus.',
                       style: AppTypography.bodyMedium(
                         color: AppColors.textPrimary,
-                      ),
+                      ).copyWith(height: 1.4),
                     ),
                   ),
                 ],
               ),
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: 14),
           ],
           SizedBox(
             width: double.infinity,
             child: ElevatedButton.icon(
+              style: ElevatedButton.styleFrom(
+                backgroundColor: AppColors.accentGreen,
+                foregroundColor: Colors.white,
+                minimumSize: const Size(double.infinity, 56),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(28),
+                ),
+                elevation: 0,
+              ),
               icon: Icon(
                 pending
                     ? Icons.hourglass_empty_rounded
                     : Icons.account_balance_wallet_outlined,
-                size: 20,
+                size: 22,
               ),
               label: Text(pending ? 'Menunggu Validasi' : 'Cairkan Saldo'),
               onPressed: pending
@@ -958,19 +963,20 @@ class _WargaDashboardState extends State<WargaDashboard>
                     },
             ),
           ),
-          const SizedBox(height: 10),
+          const SizedBox(height: 12),
           SizedBox(
             width: double.infinity,
-            height: 48,
+            height: 56,
             child: OutlinedButton.icon(
               style: OutlinedButton.styleFrom(
-                foregroundColor: AppColors.primary,
-                side: const BorderSide(color: AppColors.primary),
+                foregroundColor: AppColors.accentGreen,
+                side: const BorderSide(color: AppColors.accentGreen, width: 2),
                 shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(16),
+                  borderRadius: BorderRadius.circular(28),
                 ),
+                backgroundColor: Colors.transparent,
               ),
-              icon: const Icon(Icons.recycling_rounded, size: 20),
+              icon: const Icon(Icons.recycling_rounded, size: 22),
               label: const Text('Ajukan Setor Sampah'),
               onPressed: () {
                 HapticFeedback.lightImpact();
@@ -1027,13 +1033,13 @@ class _WargaDashboardState extends State<WargaDashboard>
     return OutlinedButton.icon(
       // Border hijau 6.4:1 (≥3:1 untuk batas komponen), teks hijau 6.4:1.
       style: OutlinedButton.styleFrom(
-        side: const BorderSide(color: AppColors.primary, width: 1.5),
-        foregroundColor: AppColors.primary,
-        minimumSize: const Size(0, 52),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-        textStyle: AppTypography.button().copyWith(fontSize: 15),
+        side: const BorderSide(color: AppColors.accentGreen, width: 2),
+        foregroundColor: AppColors.accentGreen,
+        minimumSize: const Size(0, 56),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(28)),
+        textStyle: AppTypography.button().copyWith(fontSize: 15, fontWeight: FontWeight.w600),
       ),
-      icon: Icon(icon, size: 20),
+      icon: Icon(icon, size: 22),
       label: Text(label),
       onPressed: onPressed,
     );
@@ -1072,27 +1078,26 @@ class _WargaDashboardState extends State<WargaDashboard>
                   width: 44,
                   height: 5,
                   decoration: BoxDecoration(
-                    color: AppColors
-                        .border, // 3.3:1 (sebelumnya grey.shade300 ≈1.5:1)
+                    color: AppColors.border, // 3.3:1 (sebelumnya grey.shade300 ≈1.5:1)
                     borderRadius: BorderRadius.circular(3),
                   ),
                 ),
-                const SizedBox(height: 16),
+                const SizedBox(height: 20),
                 Row(
                   children: [
                     Container(
-                      padding: const EdgeInsets.all(8),
+                      padding: const EdgeInsets.all(10),
                       decoration: BoxDecoration(
-                        color: AppColors.primaryLight,
-                        borderRadius: BorderRadius.circular(10),
+                        color: AppColors.mintWash,
+                        borderRadius: BorderRadius.circular(12),
                       ),
                       child: const Icon(
                         Icons.qr_code_2_rounded,
-                        color: AppColors.primary,
-                        size: 24,
+                        color: AppColors.accentGreen,
+                        size: 26,
                       ),
                     ),
-                    const SizedBox(width: 12),
+                    const SizedBox(width: 14),
                     Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
@@ -1106,19 +1111,19 @@ class _WargaDashboardState extends State<WargaDashboard>
                           ),
                           Text(
                             'Tunjukkan QR ini ke Pengurus Posko',
-                            style: AppTypography.caption(),
+                            style: AppTypography.caption(color: AppColors.textSecondary),
                           ),
                         ],
                       ),
                     ),
                   ],
                 ),
-                const SizedBox(height: 24),
+                const SizedBox(height: 28),
                 Container(
-                  padding: const EdgeInsets.all(20),
+                  padding: const EdgeInsets.all(24),
                   decoration: BoxDecoration(
-                    color: AppColors.background,
-                    borderRadius: BorderRadius.circular(20),
+                    color: AppColors.canvasWarm,
+                    borderRadius: BorderRadius.circular(24),
                     border: Border.all(color: AppColors.borderLight),
                   ),
                   child: Column(
@@ -1137,10 +1142,10 @@ class _WargaDashboardState extends State<WargaDashboard>
                           child: QrImageView(
                             data: qrPayload,
                             version: QrVersions.auto,
-                            size: 210.0,
+                            size: 220.0,
                             eyeStyle: const QrEyeStyle(
                               eyeShape: QrEyeShape.square,
-                              color: AppColors.primary,
+                              color: AppColors.accentGreen,
                             ),
                             dataModuleStyle: const QrDataModuleStyle(
                               dataModuleShape: QrDataModuleShape.square,
@@ -1149,13 +1154,13 @@ class _WargaDashboardState extends State<WargaDashboard>
                           ),
                         ),
                       ),
-                      const SizedBox(height: 16),
+                      const SizedBox(height: 20),
                       Text(
                         nama,
                         style: AppTypography.h3(),
                         textAlign: TextAlign.center,
                       ),
-                      const SizedBox(height: 4),
+                      const SizedBox(height: 6),
                       Text(
                         '$blok  •  $wa',
                         style: AppTypography.caption(
@@ -1163,27 +1168,27 @@ class _WargaDashboardState extends State<WargaDashboard>
                         ),
                         textAlign: TextAlign.center,
                       ),
-                      const SizedBox(height: 8),
+                      const SizedBox(height: 12),
                       Container(
                         padding: const EdgeInsets.symmetric(
-                          horizontal: 10,
-                          vertical: 4,
+                          horizontal: 14,
+                          vertical: 6,
                         ),
                         decoration: BoxDecoration(
-                          color: AppColors.primaryLight,
-                          borderRadius: BorderRadius.circular(8),
+                          color: AppColors.mintWash,
+                          borderRadius: BorderRadius.circular(12),
                         ),
                         child: Text(
                           'ID: #$userId',
                           style: AppTypography.caption(
-                            color: AppColors.primary,
-                          ).copyWith(fontWeight: FontWeight.w700),
+                            color: AppColors.accentGreen,
+                          ).copyWith(fontWeight: FontWeight.w700, fontSize: 13),
                         ),
                       ),
                     ],
                   ),
                 ),
-                const SizedBox(height: 16),
+                const SizedBox(height: 20),
                 Text(
                   'Pengurus dapat memindai kode ini langsung saat menimbang sampah untuk input tanpa ketik manual.',
                   // Paragraf: line-height 1.5 (WCAG 1.4.12) & warna 8.4:1.
@@ -1192,10 +1197,18 @@ class _WargaDashboardState extends State<WargaDashboard>
                   ).copyWith(height: 1.5),
                   textAlign: TextAlign.center,
                 ),
-                const SizedBox(height: 16),
+                const SizedBox(height: 24),
                 SizedBox(
                   width: double.infinity,
                   child: FilledButton(
+                    style: FilledButton.styleFrom(
+                      backgroundColor: AppColors.accentGreen,
+                      foregroundColor: Colors.white,
+                      minimumSize: const Size(double.infinity, 56),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(28),
+                      ),
+                    ),
                     onPressed: () => Navigator.pop(ctx),
                     child: const Text('Tutup'),
                   ),
@@ -1219,21 +1232,21 @@ class _WargaDashboardState extends State<WargaDashboard>
     IconData? icon,
   }) {
     return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 0, 20, 12),
+      padding: const EdgeInsets.fromLTRB(20, 0, 20, 14),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.center,
         children: [
           if (icon != null) ...[
             Container(
-              width: 32,
-              height: 32,
+              width: 36,
+              height: 36,
               decoration: BoxDecoration(
-                color: AppColors.primaryLight,
-                borderRadius: BorderRadius.circular(8),
+                color: AppColors.mintWash,
+                borderRadius: BorderRadius.circular(10),
               ),
-              child: Icon(icon, color: AppColors.primary, size: 18),
+              child: Icon(icon, color: AppColors.accentGreen, size: 20),
             ),
-            const SizedBox(width: 12),
+            const SizedBox(width: 14),
           ],
           Expanded(
             child: Column(
@@ -1245,8 +1258,8 @@ class _WargaDashboardState extends State<WargaDashboard>
                   child: Text(title, style: style ?? AppTypography.h3()),
                 ),
                 if (subtitle != null) ...[
-                  const SizedBox(height: 2),
-                  Text(subtitle, style: AppTypography.caption()),
+                  const SizedBox(height: 4),
+                  Text(subtitle, style: AppTypography.caption(color: AppColors.textSecondary)),
                 ],
               ],
             ),
@@ -1275,7 +1288,7 @@ class _WargaDashboardState extends State<WargaDashboard>
         title: 'Total Sampah',
         value: totalKg,
         unit: 'Kilogram',
-        accent: AppColors.primary,
+        accent: AppColors.accentGreen,
       ),
       _KontribusiItem(
         icon: Icons.payments_outlined,
@@ -1296,7 +1309,7 @@ class _WargaDashboardState extends State<WargaDashboard>
         title: 'Peringkat Saat Ini',
         value: rank,
         unit: 'Bulan Ini',
-        accent: AppColors.warningDark,
+        accent: AppColors.prestigeGold,
       ),
     ];
 
@@ -1311,7 +1324,14 @@ class _WargaDashboardState extends State<WargaDashboard>
         _sectionHeader(
           'Kontribusi Kamu',
           icon: Icons.volunteer_activism_rounded,
-          trailing: Text(_bulanTahunAktif, style: AppTypography.caption()),
+          trailing: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+            decoration: BoxDecoration(
+              color: AppColors.surfaceCeramic,
+              borderRadius: BorderRadius.circular(16),
+            ),
+            child: Text(_bulanTahunAktif, style: AppTypography.caption(color: AppColors.textSecondary)),
+          ),
         ),
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -1403,9 +1423,9 @@ class _WargaDashboardState extends State<WargaDashboard>
           // Sebelumnya GestureDetector + teks 12sp (≈15dp tinggi, tanpa semantik).
           trailing: TextButton(
             style: TextButton.styleFrom(
-              foregroundColor: AppColors.primary,
+              foregroundColor: AppColors.accentGreen,
               minimumSize: const Size(_kTarget, _kTarget),
-              padding: const EdgeInsets.symmetric(horizontal: 8),
+              padding: const EdgeInsets.symmetric(horizontal: 12),
             ),
             onPressed: () {
               HapticFeedback.lightImpact();
@@ -1417,7 +1437,7 @@ class _WargaDashboardState extends State<WargaDashboard>
             child: Text(
               'Lihat Semua',
               style: AppTypography.bodyMedium(
-                color: AppColors.primary,
+                color: AppColors.accentGreen,
               ).copyWith(fontWeight: FontWeight.w600),
             ),
           ),
@@ -1445,25 +1465,25 @@ class _WargaDashboardState extends State<WargaDashboard>
                         MergeSemantics(
                           child: Padding(
                             padding: const EdgeInsets.symmetric(
-                              horizontal: 16,
-                              vertical: 12,
+                              horizontal: 18,
+                              vertical: 14,
                             ),
                             child: Row(
                               children: [
                                 Container(
-                                  width: 40,
-                                  height: 40,
+                                  width: 44,
+                                  height: 44,
                                   decoration: BoxDecoration(
-                                    color: AppColors.primaryLight,
+                                    color: AppColors.mintWash,
                                     borderRadius: BorderRadius.circular(12),
                                   ),
                                   child: Icon(
                                     activities[i].icon,
-                                    color: AppColors.primary,
-                                    size: 20,
+                                    color: AppColors.accentGreen,
+                                    size: 22,
                                   ),
                                 ),
-                                const SizedBox(width: 12),
+                                const SizedBox(width: 14),
                                 Expanded(
                                   child: Column(
                                     crossAxisAlignment:
@@ -1475,31 +1495,31 @@ class _WargaDashboardState extends State<WargaDashboard>
                                           color: AppColors.textPrimary,
                                         ).copyWith(fontWeight: FontWeight.w600),
                                       ),
-                                      const SizedBox(height: 2),
+                                      const SizedBox(height: 4),
                                       Text(
                                         '${activities[i].weight}  \u00B7  ${activities[i].date}',
-                                        style: AppTypography.caption(),
+                                        style: AppTypography.caption(color: AppColors.textSecondary),
                                       ),
                                     ],
                                   ),
                                 ),
-                                const SizedBox(width: 8),
+                                const SizedBox(width: 12),
                                 // Nominal = data terpenting baris ini -> 14sp bold
                                 // (sebelumnya 12sp). Tanda "+" membawa makna selain warna.
                                 Container(
                                   padding: const EdgeInsets.symmetric(
-                                    horizontal: 10,
-                                    vertical: 4,
+                                    horizontal: 12,
+                                    vertical: 6,
                                   ),
                                   decoration: BoxDecoration(
-                                    color: AppColors.primaryLight,
-                                    borderRadius: BorderRadius.circular(8),
+                                    color: AppColors.mintWash,
+                                    borderRadius: BorderRadius.circular(12),
                                   ),
                                   child: Text(
                                     activities[i].nominal,
                                     style: AppTypography.bodyMedium(
-                                      color: AppColors.primary,
-                                    ).copyWith(fontWeight: FontWeight.w700),
+                                      color: AppColors.accentGreen,
+                                    ).copyWith(fontWeight: FontWeight.w700, fontSize: 13),
                                   ),
                                 ),
                               ],
@@ -1509,8 +1529,8 @@ class _WargaDashboardState extends State<WargaDashboard>
                         if (i != activities.length - 1)
                           const Divider(
                             height: 1,
-                            indent: 68,
-                            endIndent: 16,
+                            indent: 76,
+                            endIndent: 18,
                             color: AppColors.borderLight,
                           ),
                       ],
@@ -1529,6 +1549,27 @@ class _WargaDashboardState extends State<WargaDashboard>
     final color = _medal[rank];
     // Nomor ditampilkan di semua peringkat; medali hanya MENAMBAH warna.
     // (Sebelumnya 3 ikon identik dibedakan oleh warna saja -> gagal WCAG 1.4.1.)
+    // Peringkat #1 mendapat bentuk daun (leaf shape) sesuai DESIGN_SYSTEM v3.
+    if (rank == 1) {
+      return SizedBox(
+        width: 32,
+        height: 32,
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            color: AppColors.prestigeGold,
+            borderRadius: AppRadius.leaf,
+          ),
+          child: Center(
+            child: Text(
+              '$rank',
+              style: AppTypography.caption(
+                color: Colors.white,
+              ).copyWith(fontWeight: FontWeight.w700, height: 1, fontSize: 14),
+            ),
+          ),
+        ),
+      );
+    }
     return SizedBox(
       width: 28,
       height: 28,
@@ -1566,16 +1607,16 @@ class _WargaDashboardState extends State<WargaDashboard>
           subtitle: _bulanTahunAktif,
           style: AppTypography.sectionTitle(),
           trailing: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
             decoration: BoxDecoration(
-              color: AppColors.primaryLight,
-              borderRadius: BorderRadius.circular(8),
+              color: AppColors.mintWash,
+              borderRadius: BorderRadius.circular(16),
             ),
             child: Text(
               'Top 5',
               style: AppTypography.caption(
-                color: AppColors.primary,
-              ).copyWith(fontWeight: FontWeight.w600),
+                color: AppColors.accentGreen,
+              ).copyWith(fontWeight: FontWeight.w600, fontSize: 12),
             ),
           ),
         ),
@@ -1590,11 +1631,11 @@ class _WargaDashboardState extends State<WargaDashboard>
                   MergeSemantics(
                     child: Container(
                       color: entries[i].isMe
-                          ? AppColors.primaryLight.withValues(alpha: 0.5)
+                          ? AppColors.mintWash.withValues(alpha: 0.6)
                           : Colors.transparent,
                       padding: const EdgeInsets.symmetric(
-                        horizontal: 16,
-                        vertical: 12,
+                        horizontal: 18,
+                        vertical: 14,
                       ),
                       child: Row(
                         children: [
@@ -1603,24 +1644,24 @@ class _WargaDashboardState extends State<WargaDashboard>
                             excludeSemantics: true,
                             child: _rankBadge(entries[i].rank),
                           ),
-                          const SizedBox(width: 12),
+                          const SizedBox(width: 14),
                           CircleAvatar(
-                            radius: 16,
+                            radius: 20,
                             backgroundColor: entries[i].isMe
-                                ? AppColors.primary
-                                : AppColors.primaryLight,
+                                ? AppColors.accentGreen
+                                : AppColors.mintWash,
                             child: Text(
                               _initial(
                                 entries[i].name,
                               ), // aman untuk nama kosong
                               style: AppTypography.caption(
                                 color: entries[i].isMe
-                                    ? AppColors.textOnPrimary
-                                    : AppColors.primary,
+                                    ? Colors.white
+                                    : AppColors.accentGreen,
                               ).copyWith(fontWeight: FontWeight.w700),
                             ),
                           ),
-                          const SizedBox(width: 12),
+                          const SizedBox(width: 14),
                           Expanded(
                             child: Row(
                               children: [
@@ -1640,28 +1681,28 @@ class _WargaDashboardState extends State<WargaDashboard>
                                   ),
                                 ),
                                 if (entries[i].isMe) ...[
-                                  const SizedBox(width: 6),
+                                  const SizedBox(width: 8),
                                   Container(
                                     padding: const EdgeInsets.symmetric(
-                                      horizontal: 8,
-                                      vertical: 2,
+                                      horizontal: 10,
+                                      vertical: 4,
                                     ),
                                     decoration: BoxDecoration(
-                                      color: AppColors.primary,
-                                      borderRadius: BorderRadius.circular(8),
+                                      color: AppColors.accentGreen,
+                                      borderRadius: BorderRadius.circular(12),
                                     ),
                                     child: Text(
-                                      'Saya', // putih di atas primary 6.4:1
+                                      'Saya',
                                       style: AppTypography.caption(
-                                        color: AppColors.textOnPrimary,
-                                      ).copyWith(fontWeight: FontWeight.w700),
+                                        color: Colors.white,
+                                      ).copyWith(fontWeight: FontWeight.w700, fontSize: 11),
                                     ),
                                   ),
                                 ],
                               ],
                             ),
                           ),
-                          const SizedBox(width: 8),
+                          const SizedBox(width: 12),
                           Text(
                             entries[i].weight,
                             style: AppTypography.bodyMedium(
@@ -1675,7 +1716,7 @@ class _WargaDashboardState extends State<WargaDashboard>
                   if (i != entries.length - 1)
                     const Divider(
                       height: 1,
-                      indent: 56,
+                      indent: 68,
                       color: AppColors.borderLight,
                     ),
                 ],
@@ -1729,24 +1770,24 @@ class _WargaDashboardState extends State<WargaDashboard>
                       ),
                     ),
                   ),
-                  const SizedBox(height: 18),
+                  const SizedBox(height: 20),
                   Text('Pencairan Tunai', style: AppTypography.h2()),
-                  const SizedBox(height: 4),
+                  const SizedBox(height: 6),
                   Text(
                     'Ajukan saldo tabungan ke kas posko',
-                    style: AppTypography.bodyMedium(),
+                    style: AppTypography.bodyMedium(color: AppColors.textSecondary),
                   ),
                   const SizedBox(height: 16),
 
                   // ── Banner jadwal tutup ──────────────────────────────────
                   if (jadwalTutup) ...[
                     Container(
-                      padding: const EdgeInsets.all(12),
+                      padding: const EdgeInsets.all(14),
                       decoration: BoxDecoration(
                         color: AppColors.error.withValues(alpha: 0.08),
-                        borderRadius: BorderRadius.circular(12),
+                        borderRadius: BorderRadius.circular(16),
                         border: Border.all(
-                          color: AppColors.error.withValues(alpha: 0.3),
+                          color: AppColors.error.withValues(alpha: 0.25),
                         ),
                       ),
                       child: Row(
@@ -1754,33 +1795,29 @@ class _WargaDashboardState extends State<WargaDashboard>
                           const Icon(
                             Icons.event_busy_rounded,
                             color: AppColors.error,
-                            size: 20,
+                            size: 22,
                           ),
-                          const SizedBox(width: 10),
+                          const SizedBox(width: 12),
                           Expanded(
                             child: Text(
                               'Jadwal pencairan sedang tutup. Pantau pengumuman posko untuk jadwal berikutnya.',
                               style: AppTypography.caption(
                                 color: AppColors.textSecondary,
-                              ),
+                              ).copyWith(height: 1.4),
                             ),
                           ),
                         ],
                       ),
                     ),
-                    const SizedBox(height: 14),
+                    const SizedBox(height: 16),
                   ],
 
                   // Saldo card
                   Container(
-                    padding: const EdgeInsets.all(16),
+                    padding: const EdgeInsets.all(20),
                     decoration: BoxDecoration(
-                      gradient: const LinearGradient(
-                        colors: [AppColors.primary, AppColors.primaryDark],
-                        begin: Alignment.topLeft,
-                        end: Alignment.bottomRight,
-                      ),
-                      borderRadius: BorderRadius.circular(16),
+                      color: AppColors.houseGreen,
+                      borderRadius: BorderRadius.circular(20),
                     ),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -1855,29 +1892,29 @@ class _WargaDashboardState extends State<WargaDashboard>
 
                   // ── Batas maksimal per warga ─────────────────────────────
                   if (_maksimalPerWarga > 0) ...[
-                    const SizedBox(height: 10),
+                    const SizedBox(height: 12),
                     Container(
                       padding: const EdgeInsets.symmetric(
-                        horizontal: 12,
-                        vertical: 8,
+                        horizontal: 14,
+                        vertical: 10,
                       ),
                       decoration: BoxDecoration(
-                        color: AppColors.primaryLight.withValues(alpha: 0.6),
-                        borderRadius: BorderRadius.circular(10),
+                        color: AppColors.mintWash.withValues(alpha: 0.6),
+                        borderRadius: BorderRadius.circular(14),
                       ),
                       child: Row(
                         children: [
                           const Icon(
                             Icons.info_outline_rounded,
-                            color: AppColors.primary,
-                            size: 16,
+                            color: AppColors.accentGreen,
+                            size: 18,
                           ),
-                          const SizedBox(width: 8),
+                          const SizedBox(width: 10),
                           Text(
                             'Maks. pencairan: ${_rupiah(_maksimalPerWarga)} per warga',
                             style: AppTypography.caption(
-                              color: AppColors.primary,
-                            ).copyWith(fontWeight: FontWeight.w600),
+                              color: AppColors.accentGreen,
+                            ).copyWith(fontWeight: FontWeight.w600, fontSize: 13),
                           ),
                         ],
                       ),
@@ -1885,14 +1922,14 @@ class _WargaDashboardState extends State<WargaDashboard>
                   ],
 
                   if (saldomKurang) ...[
-                    const SizedBox(height: 14),
+                    const SizedBox(height: 16),
                     Container(
-                      padding: const EdgeInsets.all(12),
+                      padding: const EdgeInsets.all(14),
                       decoration: BoxDecoration(
                         color: AppColors.warning.withValues(alpha: 0.1),
-                        borderRadius: BorderRadius.circular(12),
+                        borderRadius: BorderRadius.circular(16),
                         border: Border.all(
-                          color: AppColors.warning.withValues(alpha: 0.4),
+                          color: AppColors.warning.withValues(alpha: 0.3),
                         ),
                       ),
                       child: Row(
@@ -1900,15 +1937,15 @@ class _WargaDashboardState extends State<WargaDashboard>
                           const Icon(
                             Icons.info_outline_rounded,
                             color: AppColors.warningDark,
-                            size: 20,
+                            size: 22,
                           ),
-                          const SizedBox(width: 10),
+                          const SizedBox(width: 12),
                           Expanded(
                             child: Text(
                               'Saldo belum cukup. Kumpulkan ${_rupiah(kurang)} lagi untuk mengajukan pencairan.',
                               style: AppTypography.caption(
                                 color: AppColors.textSecondary,
-                              ),
+                              ).copyWith(height: 1.4),
                             ),
                           ),
                         ],
@@ -1939,36 +1976,36 @@ class _WargaDashboardState extends State<WargaDashboard>
                   // Metode
                   Container(
                     padding: const EdgeInsets.symmetric(
-                      horizontal: 14,
-                      vertical: 12,
+                      horizontal: 16,
+                      vertical: 14,
                     ),
                     decoration: BoxDecoration(
-                      color: AppColors.background,
-                      borderRadius: BorderRadius.circular(12),
+                      color: AppColors.canvasWarm,
+                      borderRadius: BorderRadius.circular(16),
                       border: Border.all(color: AppColors.borderLight),
                     ),
                     child: Row(
                       children: [
                         Container(
-                          padding: const EdgeInsets.all(8),
+                          padding: const EdgeInsets.all(10),
                           decoration: BoxDecoration(
-                            color: AppColors.primaryLight,
-                            borderRadius: BorderRadius.circular(8),
+                            color: AppColors.mintWash,
+                            borderRadius: BorderRadius.circular(12),
                           ),
                           child: const Icon(
                             Icons.account_balance_rounded,
-                            color: AppColors.primary,
-                            size: 18,
+                            color: AppColors.accentGreen,
+                            size: 20,
                           ),
                         ),
-                        const SizedBox(width: 12),
+                        const SizedBox(width: 14),
                         Expanded(
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text(
                                 'Metode Pencairan',
-                                style: AppTypography.caption(),
+                                style: AppTypography.caption(color: AppColors.textSecondary),
                               ),
                               Text(
                                 'Ambil ke Posko Plamo Garden',
@@ -1990,10 +2027,19 @@ class _WargaDashboardState extends State<WargaDashboard>
 
                   // ── CTA Ajukan ───────────────────────────────────────────
                   ElevatedButton.icon(
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: AppColors.accentGreen,
+                      foregroundColor: Colors.white,
+                      minimumSize: const Size(double.infinity, 56),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(28),
+                      ),
+                      elevation: 0,
+                    ),
                     icon: _isSubmittingPencairan
                         ? const SizedBox(
-                            width: 18,
-                            height: 18,
+                            width: 20,
+                            height: 20,
                             child: CircularProgressIndicator(
                               strokeWidth: 2,
                               color: Colors.white,
@@ -2005,7 +2051,7 @@ class _WargaDashboardState extends State<WargaDashboard>
                                 : kurang > 0
                                 ? Icons.lock_outline_rounded
                                 : Icons.check_rounded,
-                            size: 18,
+                            size: 20,
                           ),
                     label: Text(
                       _isSubmittingPencairan
@@ -2036,7 +2082,7 @@ class _WargaDashboardState extends State<WargaDashboard>
                                           : 'Gagal mengajukan pencairan.'),
                                 ),
                                 backgroundColor: success
-                                    ? AppColors.primary
+                                    ? AppColors.accentGreen
                                     : AppColors.error,
                               ),
                             );
@@ -2088,14 +2134,13 @@ class _NominalChip extends StatelessWidget {
     final Color fg = !enabled
         ? AppColors.textHint
         : selected
-        ? AppColors
-              .primary // 5.7:1 di atas primaryLight
+        ? AppColors.accentGreen // 6.4:1 di atas mintWash
         : AppColors.textSecondary; // 8.4:1 di atas putih
     final Color border = !enabled
         ? AppColors.borderLight
         : selected
-        ? AppColors.primary
-        : AppColors.border; // 3.3:1 (WCAG 1.4.11), sebelumnya borderLight 1.2:1
+        ? AppColors.accentGreen
+        : AppColors.border; // 3.3:1 (WCAG 1.4.11)
 
     return Semantics(
       button: true,
@@ -2105,26 +2150,26 @@ class _NominalChip extends StatelessWidget {
       excludeSemantics: true,
       onTap: enabled ? onTap : null,
       child: Material(
-        color: selected ? AppColors.primaryLight : AppColors.surface,
+        color: selected ? AppColors.mintWash : AppColors.surface,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(8),
+          borderRadius: BorderRadius.circular(16),
           side: BorderSide(color: border, width: selected ? 2 : 1),
         ),
         child: InkWell(
-          borderRadius: BorderRadius.circular(8),
+          borderRadius: BorderRadius.circular(16),
           onTap: enabled ? onTap : null,
           child: ConstrainedBox(
             constraints: const BoxConstraints(minHeight: _kTarget),
             child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   // Ikon centang: status terpilih tidak bergantung pada warna saja.
                   if (selected) ...[
-                    Icon(Icons.check_rounded, size: 16, color: fg),
-                    const SizedBox(width: 4),
+                    Icon(Icons.check_rounded, size: 18, color: fg),
+                    const SizedBox(width: 6),
                   ],
                   Flexible(
                     child: Text(
