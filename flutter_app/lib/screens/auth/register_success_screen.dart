@@ -246,7 +246,14 @@ class RegisterSuccessScreen extends StatelessWidget {
                 const Divider(height: 20, color: AppColors.borderLight),
                 _buildInfoRow(
                   'Tempat Tinggal',
-                  tipeHunian == 'kos_kontrakan' ? 'Kontrakan / Kos' : 'Rumah Biasa',
+                  switch (tipeHunian) {
+                    'rumah' || 'rumah_biasa' => 'Rumah (Milik Pribadi)',
+                    'ruko' => 'Ruko',
+                    'kos' => 'Kos',
+                    'kontrakan' => 'Kontrakan',
+                    'kos_kontrakan' => 'Kontrakan / Kos',
+                    _ => tipeHunian,
+                  },
                 ),
                 const Divider(height: 20, color: AppColors.borderLight),
                 _buildInfoRow('Alamat / Hunian', alamat),

@@ -24,9 +24,11 @@ class AuthController extends Controller
         $validator = Validator::make($request->all(), [
             'nama_lengkap' => 'required|string|max:100',
             'no_whatsapp' => ['required', 'regex:/^08[0-9]{8,11}$/', 'unique:users,no_whatsapp'],
-            'tipe_hunian' => 'required|in:kos_kontrakan,rumah_biasa',
-            'alamat' => 'required_if:tipe_hunian,rumah_biasa|nullable|string|max:255',
-            'nomor_hunian' => 'required_if:tipe_hunian,kos_kontrakan|nullable|string|max:100',
+            'tipe_hunian' => 'required|in:rumah,ruko,kos,kontrakan',
+            'alamat' => 'required|string|max:255',
+            'nama_bangunan' => 'nullable|string|max:120',
+            'nomor_unit' => 'required_if:tipe_hunian,kos,kontrakan|nullable|string|max:80',
+            'nomor_hunian' => 'nullable|string|max:100',
             'password' => 'required|string|min:8',
         ], [
             'nama_lengkap.required' => 'Nama lengkap wajib diisi.',
@@ -34,9 +36,9 @@ class AuthController extends Controller
             'no_whatsapp.regex' => 'Nomor WhatsApp harus diawali 08 dan berisi 10-13 digit.',
             'no_whatsapp.unique' => 'Nomor WhatsApp sudah digunakan.',
             'tipe_hunian.required' => 'Tipe tempat tinggal wajib dipilih.',
-            'tipe_hunian.in' => 'Tipe tempat tinggal tidak valid.',
-            'alamat.required_if' => 'Alamat rumah wajib diisi.',
-            'nomor_hunian.required_if' => 'Nomor pintu atau nomor kontrakan wajib diisi.',
+            'tipe_hunian.in' => 'Tipe tempat tinggal harus rumah, ruko, kos, atau kontrakan.',
+            'alamat.required' => 'Alamat rumah atau lokasi bangunan wajib diisi.',
+            'nomor_unit.required_if' => 'Nomor pintu, kamar, atau lantai wajib diisi untuk kos/kontrakan.',
             'password.required' => 'Kata sandi wajib diisi.',
             'password.min' => 'Kata sandi minimal 8 karakter.',
         ]);
@@ -61,11 +63,23 @@ class AuthController extends Controller
 
             $nomorTiket = 'REG-' . date('Ymd') . '-' . str_pad($user->id_pengguna, 4, '0', STR_PAD_LEFT);
 
+            $namaBangunan = $request->tipe_hunian === 'rumah'
+                ? null
+                : ($request->filled('nama_bangunan') ? trim((string) $request->nama_bangunan) : null);
+            $nomorUnit = $request->tipe_hunian === 'rumah'
+                ? null
+                : ($request->filled('nomor_unit') ? trim((string) $request->nomor_unit) : null);
+            $nomorHunian = $request->filled('nomor_hunian')
+                ? trim((string) $request->nomor_hunian)
+                : $nomorUnit;
+
             Warga::create([
                 'id_pengguna' => $user->id_pengguna,
                 'tipe_hunian' => $request->tipe_hunian,
                 'alamat' => $request->alamat,
-                'nomor_hunian' => $request->nomor_hunian,
+                'nama_bangunan' => $namaBangunan,
+                'nomor_unit' => $nomorUnit,
+                'nomor_hunian' => $nomorHunian,
                 'total_saldo' => 0,
                 'status_verifikasi' => 'menunggu',
                 'nomor_tiket' => $nomorTiket,
