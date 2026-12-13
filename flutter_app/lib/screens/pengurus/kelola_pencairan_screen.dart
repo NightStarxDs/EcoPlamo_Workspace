@@ -346,6 +346,7 @@ class _KelolaPencairanScreenState extends State<KelolaPencairanScreen>
                             tipeHunian,
                             style: AppTypography.caption(
                               color: AppColors.accentGreen,
+                            ).copyWith(
                               fontWeight: FontWeight.w600,
                               fontSize: 10,
                             ),
@@ -357,8 +358,7 @@ class _KelolaPencairanScreenState extends State<KelolaPencairanScreen>
                             'No. $nomorPintu',
                             style: AppTypography.caption(
                               color: AppColors.textSecondary,
-                              fontWeight: FontWeight.w500,
-                            ),
+                            ).copyWith(fontWeight: FontWeight.w500),
                           ),
                         ],
                       ],
