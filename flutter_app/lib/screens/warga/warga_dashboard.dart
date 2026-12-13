@@ -85,6 +85,10 @@ class _WargaDashboardState extends State<WargaDashboard>
   double get _progress =>
       _minPencairan > 0 ? (_saldo / _minPencairan).clamp(0.0, 1.0) : 0.0;
 
+  /// Cek apakah jadwal pencairan aktif (sudah dihitung backend berdasarkan tanggal)
+  /// Backend mengirim is_active = true jika hari ini dalam rentang tanggal_mulai - tanggal_selesai
+  bool get _jadwalAktifPerHari => _jadwalAktif;
+
   static const Map<String, Color> _medal = {
     '1': AppColors.prestigeGold, // Gold untuk peringkat #1
     '2': AppColors.upliftSlate, // Slate untuk peringkat #2
@@ -228,6 +232,11 @@ class _WargaDashboardState extends State<WargaDashboard>
           }
           _saldo = (dash['saldo'] as num?)?.toInt() ?? _saldo;
           _minPencairan = (dash['min_pencairan'] as num?)?.toInt() ?? 50000;
+          final pp = dash['pengaturan_pencairan'];
+          if (pp != null) {
+            _maksimalPerWarga = (pp['maksimal_per_warga'] as num?)?.toInt() ?? 0;
+            _jadwalAktif = pp['is_active'] == true;
+          }
           _nextRedeem = dash['next_redeem'] ?? '-';
           _pencairanMenunggu = dash['pencairan_menunggu'];
           if (dash['kontribusi'] != null) {
@@ -951,11 +960,25 @@ class _WargaDashboardState extends State<WargaDashboard>
               icon: Icon(
                 pending
                     ? Icons.hourglass_empty_rounded
-                    : Icons.account_balance_wallet_outlined,
+                    : !_jadwalAktif
+                        ? Icons.event_busy_rounded
+                        : (_minPencairan > _saldo)
+                        ? Icons.lock_outline_rounded
+                        : Icons.account_balance_wallet_outlined,
                 size: 22,
               ),
-              label: Text(pending ? 'Menunggu Validasi' : 'Cairkan Saldo'),
+              label: Text(
+                pending
+                    ? 'Menunggu Validasi'
+                    : !_jadwalAktif
+                        ? 'Jadwal Tidak Aktif'
+                        : (_minPencairan > _saldo)
+                        ? 'Saldo Kurang'
+                        : 'Cairkan Saldo',
+              ),
               onPressed: pending
+                  ? null
+                  : (!_jadwalAktif || _minPencairan > _saldo)
                   ? null
                   : () {
                       HapticFeedback.mediumImpact();
@@ -1800,7 +1823,9 @@ class _WargaDashboardState extends State<WargaDashboard>
                           const SizedBox(width: 12),
                           Expanded(
                             child: Text(
-                              'Jadwal pencairan sedang tutup. Pantau pengumuman posko untuk jadwal berikutnya.',
+                              !_jadwalAktif
+                                  ? 'Jadwal pencairan sedang ditutup atau belum dimulai.'
+                                  : 'Pencairan tidak tersedia saat jadwal tutup',
                               style: AppTypography.caption(
                                 color: AppColors.textSecondary,
                               ).copyWith(height: 1.4),
@@ -2093,8 +2118,8 @@ class _WargaDashboardState extends State<WargaDashboard>
                     const SizedBox(height: 8),
                     Center(
                       child: Text(
-                        jadwalTutup
-                            ? 'Pencairan tidak tersedia saat jadwal tutup'
+                        !_jadwalAktif
+                            ? 'Pencairan tidak tersedia - jadwal sedang ditutup'
                             : 'Tombol aktif setelah saldo mencapai ${_rupiah(_minPencairan)}',
                         style: AppTypography.caption(),
                         textAlign: TextAlign.center,

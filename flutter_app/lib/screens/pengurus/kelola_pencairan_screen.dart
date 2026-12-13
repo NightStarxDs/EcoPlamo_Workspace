@@ -57,30 +57,30 @@ class _KelolaPencairanScreenState extends State<KelolaPencairanScreen>
     final nama = pencairan['nama_warga']?.toString() ?? 'Warga';
     final nominal = (pencairan['nominal_pencairan'] as num?)?.toDouble() ?? 0;
     final label = aksi == 'setujui' ? 'Setujui' : 'Tolak';
-    final color = aksi == 'setujui' ? AppColors.primary : AppColors.error;
+    final color = aksi == 'setujui' ? AppColors.accentGreen : AppColors.error;
 
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        backgroundColor: Colors.white,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        backgroundColor: AppColors.surface,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
         title: Row(
           children: [
             Container(
-              padding: const EdgeInsets.all(8),
+              padding: const EdgeInsets.all(10),
               decoration: BoxDecoration(
-                color: color.withValues(alpha: 0.1),
-                borderRadius: BorderRadius.circular(8),
+                color: color.withValues(alpha: 0.12),
+                borderRadius: BorderRadius.circular(12),
               ),
               child: Icon(
                 aksi == 'setujui'
                     ? Icons.check_circle_outline_rounded
                     : Icons.cancel_outlined,
                 color: color,
-                size: 20,
+                size: 22,
               ),
             ),
-            const SizedBox(width: 10),
+            const SizedBox(width: 14),
             Text('$label Pencairan', style: AppTypography.h3()),
           ],
         ),
@@ -95,7 +95,7 @@ class _KelolaPencairanScreenState extends State<KelolaPencairanScreen>
               TextSpan(
                   text: _fmtRp(nominal),
                   style: const TextStyle(
-                      fontWeight: FontWeight.w700, color: AppColors.primary)),
+                      fontWeight: FontWeight.w700, color: AppColors.accentGreen)),
               const TextSpan(text: ' oleh '),
               TextSpan(
                   text: nama,
@@ -111,7 +111,11 @@ class _KelolaPencairanScreenState extends State<KelolaPencairanScreen>
                 style: AppTypography.button(color: AppColors.textSecondary)),
           ),
           FilledButton(
-            style: FilledButton.styleFrom(backgroundColor: color),
+            style: FilledButton.styleFrom(
+              backgroundColor: color,
+              foregroundColor: Colors.white,
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+            ),
             onPressed: () => Navigator.pop(ctx, true),
             child: Text(label),
           ),
@@ -134,7 +138,7 @@ class _KelolaPencairanScreenState extends State<KelolaPencairanScreen>
       SnackBar(
         content: Text(result['message']?.toString() ?? 'Selesai.'),
         backgroundColor:
-            result['success'] == true ? AppColors.primary : AppColors.error,
+            result['success'] == true ? AppColors.accentGreen : AppColors.error,
       ),
     );
 
@@ -157,9 +161,9 @@ class _KelolaPencairanScreenState extends State<KelolaPencairanScreen>
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: AppColors.canvasWarm,
       appBar: AppBar(
-        backgroundColor: AppColors.primary,
+        backgroundColor: AppColors.houseGreen,
         foregroundColor: Colors.white,
         scrolledUnderElevation: 0,
         title: Text('Kelola Pencairan', style: AppTypography.h2(color: Colors.white)),
@@ -208,7 +212,7 @@ class _KelolaPencairanScreenState extends State<KelolaPencairanScreen>
         ),
       ),
       body: _isLoading
-          ? const Center(child: CircularProgressIndicator(color: AppColors.primary))
+          ? const Center(child: CircularProgressIndicator(color: AppColors.accentGreen))
           : TabBarView(
               controller: _tabCtrl,
               children: [
@@ -226,19 +230,28 @@ class _KelolaPencairanScreenState extends State<KelolaPencairanScreen>
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(
-              showActions
-                  ? Icons.hourglass_empty_rounded
-                  : Icons.history_rounded,
-              size: 64,
-              color: AppColors.textMuted,
+            Container(
+              width: 80,
+              height: 80,
+              decoration: BoxDecoration(
+                color: AppColors.mintWash,
+                shape: BoxShape.circle,
+              ),
+              child: Icon(
+                showActions
+                    ? Icons.hourglass_empty_rounded
+                    : Icons.history_rounded,
+                size: 40,
+                color: AppColors.accentGreen,
+              ),
             ),
-            const SizedBox(height: 16),
-            Text('Tidak ada data.', style: AppTypography.h3()),
-            const SizedBox(height: 6),
+            const SizedBox(height: 20),
+            Text('Tidak Ada Data', style: AppTypography.h3()),
+            const SizedBox(height: 8),
             Text(
               showActions ? 'Semua pengajuan telah diproses.' : 'Belum ada riwayat.',
-              style: AppTypography.caption(),
+              style: AppTypography.caption(color: AppColors.textSecondary).copyWith(height: 1.5),
+              textAlign: TextAlign.center,
             ),
           ],
         ),
@@ -246,7 +259,7 @@ class _KelolaPencairanScreenState extends State<KelolaPencairanScreen>
     }
 
     return RefreshIndicator(
-      color: AppColors.primary,
+      color: AppColors.accentGreen,
       onRefresh: _loadData,
       child: ListView.separated(
         padding: const EdgeInsets.all(16),
@@ -271,7 +284,7 @@ class _KelolaPencairanScreenState extends State<KelolaPencairanScreen>
     IconData statusIcon;
     switch (status) {
       case 'disetujui':
-        statusColor = AppColors.primary;
+        statusColor = AppColors.accentGreen;
         statusIcon = Icons.check_circle_rounded;
         break;
       case 'ditolak':
@@ -284,16 +297,15 @@ class _KelolaPencairanScreenState extends State<KelolaPencairanScreen>
     }
 
     return Container(
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppColors.borderLight),
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(24),
         boxShadow: [
           BoxShadow(
             color: Colors.black.withValues(alpha: 0.04),
-            blurRadius: 8,
-            offset: const Offset(0, 2),
+            blurRadius: 12,
+            offset: const Offset(0, 4),
           ),
         ],
       ),
@@ -303,15 +315,15 @@ class _KelolaPencairanScreenState extends State<KelolaPencairanScreen>
           Row(
             children: [
               Container(
-                width: 46, height: 46,
+                width: 52, height: 52,
                 decoration: BoxDecoration(
-                  color: AppColors.primaryLight,
-                  borderRadius: BorderRadius.circular(14),
+                  color: AppColors.mintWash,
+                  borderRadius: BorderRadius.circular(16),
                 ),
                 child:
-                    const Icon(Icons.person_rounded, color: AppColors.primary, size: 26),
+                    const Icon(Icons.person_rounded, color: AppColors.accentGreen, size: 28),
               ),
-              const SizedBox(width: 12),
+              const SizedBox(width: 14),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -319,30 +331,30 @@ class _KelolaPencairanScreenState extends State<KelolaPencairanScreen>
                     Text(nama,
                         style: AppTypography.bodyMedium()
                             .copyWith(fontWeight: FontWeight.w700)),
-                    Text(alamat, style: AppTypography.caption()),
+                    Text(alamat, style: AppTypography.caption(color: AppColors.textSecondary)),
                     Text(wa,
-                        style: AppTypography.caption(color: AppColors.textMuted)),
+                        style: AppTypography.caption(color: AppColors.textSecondary)),
                   ],
                 ),
               ),
               Column(
                 crossAxisAlignment: CrossAxisAlignment.end,
                 children: [
-                  Icon(statusIcon, color: statusColor, size: 20),
+                  Icon(statusIcon, color: statusColor, size: 22),
                   const SizedBox(height: 4),
                   Text(status.toUpperCase(),
                       style: AppTypography.caption(color: statusColor)
-                          .copyWith(fontWeight: FontWeight.w700, fontSize: 10)),
+                          .copyWith(fontWeight: FontWeight.w700, fontSize: 11)),
                 ],
               ),
             ],
           ),
-          const SizedBox(height: 14),
+          const SizedBox(height: 16),
           Container(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
             decoration: BoxDecoration(
-              color: AppColors.background,
-              borderRadius: BorderRadius.circular(10),
+              color: AppColors.canvasWarm,
+              borderRadius: BorderRadius.circular(16),
             ),
             child: Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -350,19 +362,19 @@ class _KelolaPencairanScreenState extends State<KelolaPencairanScreen>
                 Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text('Nominal Pencairan', style: AppTypography.caption()),
-                    const SizedBox(height: 2),
+                    Text('Nominal Pencairan', style: AppTypography.caption(color: AppColors.textSecondary)),
+                    const SizedBox(height: 4),
                     Text(_fmtRp(nominal),
-                        style: AppTypography.h3(color: AppColors.primary)),
+                        style: AppTypography.h3(color: AppColors.accentGreen)),
                   ],
                 ),
                 Column(
                   crossAxisAlignment: CrossAxisAlignment.end,
                   children: [
-                    Text('Tanggal Pengajuan', style: AppTypography.caption()),
-                    const SizedBox(height: 2),
+                    Text('Tanggal Pengajuan', style: AppTypography.caption(color: AppColors.textSecondary)),
+                    const SizedBox(height: 4),
                     Text(tgl,
-                        style: AppTypography.caption(color: AppColors.textSecondary)
+                        style: AppTypography.caption(color: AppColors.textPrimary)
                             .copyWith(fontWeight: FontWeight.w600)),
                   ],
                 ),
@@ -370,46 +382,47 @@ class _KelolaPencairanScreenState extends State<KelolaPencairanScreen>
             ),
           ),
           if (showActions) ...[
-            const SizedBox(height: 14),
+            const SizedBox(height: 16),
             Row(
               children: [
                 Expanded(
                   child: OutlinedButton.icon(
                     icon: isProcessing
                         ? const SizedBox(
-                            width: 16, height: 16,
+                            width: 18, height: 18,
                             child: CircularProgressIndicator(
                                 strokeWidth: 2, color: AppColors.error),
                           )
-                        : const Icon(Icons.close_rounded, size: 18),
+                        : const Icon(Icons.close_rounded, size: 20),
                     label: const Text('Tolak'),
                     style: OutlinedButton.styleFrom(
                       foregroundColor: AppColors.error,
-                      side: const BorderSide(color: AppColors.error),
-                      padding: const EdgeInsets.symmetric(vertical: 12),
+                      side: const BorderSide(color: AppColors.error, width: 2),
+                      padding: const EdgeInsets.symmetric(vertical: 14),
                       shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(10)),
+                          borderRadius: BorderRadius.circular(28)),
                     ),
                     onPressed:
                         isProcessing ? null : () => _validasi(p, 'tolak'),
                   ),
                 ),
-                const SizedBox(width: 12),
+                const SizedBox(width: 14),
                 Expanded(
                   child: FilledButton.icon(
                     icon: isProcessing
                         ? const SizedBox(
-                            width: 16, height: 16,
+                            width: 18, height: 18,
                             child: CircularProgressIndicator(
                                 strokeWidth: 2, color: Colors.white),
                           )
-                        : const Icon(Icons.check_rounded, size: 18),
+                        : const Icon(Icons.check_rounded, size: 20),
                     label: const Text('Setujui'),
                     style: FilledButton.styleFrom(
-                      backgroundColor: AppColors.primary,
-                      padding: const EdgeInsets.symmetric(vertical: 12),
+                      backgroundColor: AppColors.accentGreen,
+                      foregroundColor: Colors.white,
+                      padding: const EdgeInsets.symmetric(vertical: 14),
                       shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(10)),
+                          borderRadius: BorderRadius.circular(28)),
                     ),
                     onPressed:
                         isProcessing ? null : () => _validasi(p, 'setujui'),
@@ -419,10 +432,10 @@ class _KelolaPencairanScreenState extends State<KelolaPencairanScreen>
             ),
           ],
           if (!showActions && p['validasi_oleh'] != null) ...[
-            const SizedBox(height: 10),
+            const SizedBox(height: 12),
             Text(
               'Divalidasi oleh: ${p['validasi_oleh']} · ${p['tanggal_validasi'] ?? '-'}',
-              style: AppTypography.caption(color: AppColors.textMuted),
+              style: AppTypography.caption(color: AppColors.textSecondary),
             ),
           ],
         ],
