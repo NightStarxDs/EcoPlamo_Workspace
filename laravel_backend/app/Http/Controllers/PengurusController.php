@@ -75,23 +75,67 @@ class PengurusController extends Controller
         }
 
         // 3. Statistik Breakdown Per Kategori Sampah (setoran disetujui)
+        // Mapping nama_kategori spesifik ke kategori umum
+        $kategoriMapping = [
+            'plastik' => 'Plastik',
+            'kertas' => 'Kertas',
+            'logam' => 'Logam',
+            'minyak' => 'Minyak',
+            'kardus' => 'Kertas & Kardus',
+        ];
+
         $kategoriStats = DetailSetoran::join('setoran', 'detail_setoran.id_setoran', '=', 'setoran.id_setoran')
+            ->join('kategori_sampah', 'detail_setoran.id_kategori', '=', 'kategori_sampah.id_kategori')
             ->where('setoran.status', 'disetujui')
-            ->select('detail_setoran.id_kategori', DB::raw('SUM(detail_setoran.berat_kg) as total_berat'), DB::raw('SUM(detail_setoran.subtotal_rp) as total_rp'))
-            ->groupBy('detail_setoran.id_kategori')
-            ->with('kategori')
+            ->select(
+                DB::raw('kategori_sampah.nama_kategori as nama_kategori'),
+                DB::raw('SUM(detail_setoran.berat_kg) as total_berat'),
+                DB::raw('SUM(detail_setoran.subtotal_rp) as total_rp')
+            )
+            ->groupBy('kategori_sampah.nama_kategori')
             ->get()
-            ->map(function ($item) use ($totalSampahKg) {
-                $nama = $item->kategori ? $item->kategori->nama_kategori : 'Lainnya';
+            ->map(function ($item) use ($totalSampahKg, $kategoriMapping) {
+                $namaSpesifik = $item->nama_kategori;
+                $namaUmum = 'Lainnya';
+
+                // Cari mapping berdasarkan keyword
+                foreach ($kategoriMapping as $keyword => $kategoriUmum) {
+                    if (str_contains(strtolower($namaSpesifik), $keyword)) {
+                        $namaUmum = $kategoriUmum;
+                        break;
+                    }
+                }
+
                 $berat = (float) $item->total_berat;
                 $persen = $totalSampahKg > 0 ? round(($berat / $totalSampahKg) * 100, 1) : 0;
                 return [
-                    'kategori' => $nama,
+                    'kategori' => $namaUmum,
+                    'nama_spesifik' => $namaSpesifik,
                     'total_kg' => $berat,
                     'total_rp' => (float) $item->total_rp,
                     'persentase' => $persen,
                 ];
-            });
+            })
+            ->groupBy('kategori')
+            ->map(function ($items) {
+                // Agregasi item dengan kategori umum yang sama
+                $totalKg = $items->sum('total_kg');
+                $totalRp = $items->sum('total_rp');
+                $namaSpesifikList = $items->pluck('nama_spesifik')->unique()->join(', ');
+                return [
+                    'kategori' => $items->first()['kategori'],
+                    'nama_spesifik' => $namaSpesifikList,
+                    'total_kg' => $totalKg,
+                    'total_rp' => $totalRp,
+                    'persentase' => 0, // akan dihitung ulang nanti
+                ];
+            })
+            ->map(function ($item) use ($totalSampahKg) {
+                $item['persentase'] = $totalSampahKg > 0 ? round(($item['total_kg'] / $totalSampahKg) * 100, 1) : 0;
+                return $item;
+            })
+            ->sortByDesc('total_kg')
+            ->values();
 
         return response()->json([
             'success' => true,
@@ -1170,7 +1214,16 @@ HTML;
             ->where('status', 'disetujui')
             ->sum('nominal_pencairan'), 2);
 
-        $rincianKategori = DB::table('detail_setoran')
+        // Mapping nama_kategori spesifik ke kategori umum
+        $kategoriMapping = [
+            'plastik' => 'Plastik',
+            'kertas' => 'Kertas',
+            'logam' => 'Logam',
+            'minyak' => 'Minyak',
+            'kardus' => 'Kertas & Kardus',
+        ];
+
+        $rincianKategoriRaw = DB::table('detail_setoran')
             ->join('setoran', 'detail_setoran.id_setoran', '=', 'setoran.id_setoran')
             ->join('kategori_sampah', 'detail_setoran.id_kategori', '=', 'kategori_sampah.id_kategori')
             ->where('setoran.status', 'disetujui')
@@ -1185,21 +1238,62 @@ HTML;
             )
             ->groupBy('kategori_utama')
             ->orderByDesc('total_berat_kg')
-            ->get()
-            ->map(function ($row) use ($totalKg) {
-                $berat = round((float) $row->total_berat_kg, 2);
-                return [
-                    'kode' => strtoupper(substr((string) $row->kategori_utama, 0, 3)),
-                    'nama_kategori' => $row->kategori_utama,
-                    'jumlah_item' => (int) $row->jumlah_item,
-                    'jumlah_transaksi' => (int) $row->jumlah_transaksi,
-                    'total_berat_kg' => $berat,
-                    'total_nilai_rp' => round((float) $row->total_nilai_rp, 2),
-                    'persentase' => $totalKg > 0 ? (int) round(($berat / $totalKg) * 100) : 0,
-                ];
-            })
-            ->values()
-            ->all();
+            ->get();
+
+        // Map ke kategori umum dan agregasi
+        $rincianKategoriGrouped = $rincianKategoriRaw->map(function ($row) use ($kategoriMapping) {
+            $namaSpesifik = $row->kategori_utama;
+            $namaUmum = 'Lainnya';
+
+            // Cari mapping berdasarkan keyword
+            foreach ($kategoriMapping as $keyword => $kategoriUmum) {
+                if (str_contains(strtolower($namaSpesifik), $keyword)) {
+                    $namaUmum = $kategoriUmum;
+                    break;
+                }
+            }
+
+            return [
+                'kategori_utama' => $namaUmum,
+                'nama_spesifik' => $namaSpesifik,
+                'jumlah_transaksi' => (int) $row->jumlah_transaksi,
+                'jumlah_item' => (int) $row->jumlah_item,
+                'total_berat_kg' => (float) $row->total_berat_kg,
+                'total_nilai_rp' => (float) $row->total_nilai_rp,
+            ];
+        })
+        ->groupBy('kategori_utama')
+        ->map(function ($items) {
+            // Agregasi item dengan kategori umum yang sama
+            $totalBerat = $items->sum('total_berat_kg');
+            $totalNilai = $items->sum('total_nilai_rp');
+            $totalTransaksi = $items->sum('jumlah_transaksi');
+            $totalItem = $items->sum('jumlah_item');
+            $namaSpesifikList = $items->pluck('nama_spesifik')->unique()->join(', ');
+            return [
+                'kategori_utama' => $items->first()['kategori_utama'],
+                'nama_spesifik' => $namaSpesifikList,
+                'jumlah_transaksi' => $totalTransaksi,
+                'jumlah_item' => $totalItem,
+                'total_berat_kg' => $totalBerat,
+                'total_nilai_rp' => $totalNilai,
+            ];
+        })
+        ->values();
+
+        $rincianKategori = $rincianKategoriGrouped->map(function ($row) use ($totalKg) {
+            $berat = round((float) $row->total_berat_kg, 2);
+            return [
+                'kode' => strtoupper(substr((string) $row->kategori_utama, 0, 3)),
+                'nama_kategori' => $row['kategori_utama'],
+                'nama_spesifik' => $row['nama_spesifik'],
+                'jumlah_item' => (int) $row->jumlah_item,
+                'jumlah_transaksi' => (int) $row->jumlah_transaksi,
+                'total_berat_kg' => $berat,
+                'total_nilai_rp' => round((float) $row->total_nilai_rp, 2),
+                'persentase' => $totalKg > 0 ? (int) round(($berat / $totalKg) * 100) : 0,
+            ];
+        })->values()->all();
 
         $verifikasi = VerifikasiLaporan::where('bulan', $bulan)->where('tahun', $tahun)->first();
         $statusVer = $verifikasi ? $verifikasi->status : 'belum_dikirim';
