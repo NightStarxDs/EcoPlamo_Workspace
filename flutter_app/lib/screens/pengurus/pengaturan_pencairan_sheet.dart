@@ -173,6 +173,23 @@ class _PengaturanPencairanSheetState extends State<PengaturanPencairanSheet> {
     return null;
   }
 
+  String? get _kuotaWargaError {
+    if (_kuotaWargaCtrl.text.trim().isNotEmpty &&
+        (_kuotaWarga == null || _kuotaWarga! < 1)) {
+      return 'Kuota minimal 1 orang';
+    }
+    return null;
+  }
+
+  String? get _maxTotalJadwalError {
+    final total = _maxTotalJadwal;
+    final min = _minSaldo;
+    if (total != null && min != null && total < min) {
+      return 'Plafon kas jadwal harus ≥ target minimal saldo';
+    }
+    return null;
+  }
+
   String? get _tanggalError {
     if (_mulai != null && _selesai != null && _selesai!.isBefore(_mulai!)) {
       return 'Tanggal selesai tidak boleh sebelum tanggal mulai';
@@ -186,6 +203,8 @@ class _PengaturanPencairanSheetState extends State<PengaturanPencairanSheet> {
       _selesai != null &&
       _minSaldoError == null &&
       _maxPerWargaError == null &&
+      _kuotaWargaError == null &&
+      _maxTotalJadwalError == null &&
       _tanggalError == null;
 
   Future<void> _pickDate({required bool isMulai}) async {
@@ -255,9 +274,9 @@ class _PengaturanPencairanSheetState extends State<PengaturanPencairanSheet> {
         targetMinimal: _minSaldo!.toDouble(),
         tanggalMulai: _iso(_mulai!),
         tanggalSelesai: _iso(_selesai!),
-        maksimalPerWarga: _maxPerWarga != null ? _maxPerWarga!.toDouble() : null,
+        maksimalPerWarga: _maxPerWarga?.toDouble(),
         kuotaWarga: _kuotaWarga,
-        maksimalTotalJadwal: _maxTotalJadwal != null ? _maxTotalJadwal!.toDouble() : null,
+        maksimalTotalJadwal: _maxTotalJadwal?.toDouble(),
         catatanAturan: _catatanCtrl.text.trim(),
         buatPengumumanOtomatis: _buatPengumumanOtomatis,
       );
@@ -348,21 +367,16 @@ class _PengaturanPencairanSheetState extends State<PengaturanPencairanSheet> {
   Widget _buildSheetHeader() {
     return Row(
       children: [
-        Container(
-          width: 44,
-          height: 44,
-          decoration: BoxDecoration(
-            color: AppColors.mintWash,
-            borderRadius: BorderRadius.circular(14),
-            border: Border.all(color: AppColors.accentLight.withValues(alpha: 0.5)),
-          ),
-          child: const Icon(
+        const CircleAvatar(
+          radius: 21,
+          backgroundColor: AppColors.mintWash,
+          child: Icon(
             Icons.tune_rounded,
             color: AppColors.accentGreen,
-            size: 22,
+            size: 20,
           ),
         ),
-        const SizedBox(width: 14),
+        const SizedBox(width: 12),
         Expanded(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -379,25 +393,13 @@ class _PengaturanPencairanSheetState extends State<PengaturanPencairanSheet> {
             ],
           ),
         ),
-        Material(
-          color: Colors.transparent,
-          borderRadius: BorderRadius.circular(50),
-          child: InkWell(
-            borderRadius: BorderRadius.circular(50),
-            onTap: () => Navigator.pop(context),
-            child: Container(
-              padding: const EdgeInsets.all(8),
-              decoration: BoxDecoration(
-                color: Colors.white,
-                shape: BoxShape.circle,
-                border: Border.all(color: AppColors.borderLight),
-              ),
-              child: const Icon(
-                Icons.close_rounded,
-                size: 18,
-                color: AppColors.textSecondary,
-              ),
-            ),
+        IconButton(
+          tooltip: 'Tutup',
+          onPressed: () => Navigator.pop(context),
+          icon: const Icon(
+            Icons.close_rounded,
+            size: 20,
+            color: AppColors.textSecondary,
           ),
         ),
       ],
@@ -409,17 +411,10 @@ class _PengaturanPencairanSheetState extends State<PengaturanPencairanSheet> {
     final danaTerpakai = (_statistik?['total_dana_terpakai'] as num?)?.toDouble() ?? 0;
 
     return Container(
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
         color: AppColors.houseGreen,
-        borderRadius: BorderRadius.circular(16),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.12),
-            blurRadius: 10,
-            offset: const Offset(0, 3),
-          ),
-        ],
+        borderRadius: BorderRadius.circular(20),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -594,13 +589,16 @@ class _PengaturanPencairanSheetState extends State<PengaturanPencairanSheet> {
                 ),
               ),
               const SizedBox(height: 8),
-              Row(
+              Wrap(
+                spacing: 6,
+                runSpacing: 6,
                 children: [
-                  _presetPill('Rp 20.000', () => _setVal(_minSaldoCtrl, '20000')),
-                  const SizedBox(width: 6),
-                  _presetPill('Rp 50.000', () => _setVal(_minSaldoCtrl, '50000')),
-                  const SizedBox(width: 6),
-                  _presetPill('Rp 100.000', () => _setVal(_minSaldoCtrl, '100000')),
+                  _presetPill('Rp 20.000', () => _setVal(_minSaldoCtrl, '20000'),
+                      selected: _minSaldo == 20000),
+                  _presetPill('Rp 50.000', () => _setVal(_minSaldoCtrl, '50000'),
+                      selected: _minSaldo == 50000),
+                  _presetPill('Rp 100.000', () => _setVal(_minSaldoCtrl, '100000'),
+                      selected: _minSaldo == 100000),
                 ],
               ),
               const SizedBox(height: 16),
@@ -623,15 +621,18 @@ class _PengaturanPencairanSheetState extends State<PengaturanPencairanSheet> {
                 ),
               ),
               const SizedBox(height: 8),
-              Row(
+              Wrap(
+                spacing: 6,
+                runSpacing: 6,
                 children: [
-                  _presetPill('Rp 100.000', () => _setVal(_maxPerWargaCtrl, '100000')),
-                  const SizedBox(width: 6),
-                  _presetPill('Rp 200.000', () => _setVal(_maxPerWargaCtrl, '200000')),
-                  const SizedBox(width: 6),
-                  _presetPill('Rp 500.000', () => _setVal(_maxPerWargaCtrl, '500000')),
-                  const SizedBox(width: 6),
-                  _presetPill('Bebas', () => _setVal(_maxPerWargaCtrl, '')),
+                  _presetPill('Rp 100.000', () => _setVal(_maxPerWargaCtrl, '100000'),
+                      selected: _maxPerWarga == 100000),
+                  _presetPill('Rp 200.000', () => _setVal(_maxPerWargaCtrl, '200000'),
+                      selected: _maxPerWarga == 200000),
+                  _presetPill('Rp 500.000', () => _setVal(_maxPerWargaCtrl, '500000'),
+                      selected: _maxPerWarga == 500000),
+                  _presetPill('Bebas', () => _setVal(_maxPerWargaCtrl, ''),
+                      selected: _maxPerWargaCtrl.text.trim().isEmpty),
                 ],
               ),
             ],
@@ -655,24 +656,28 @@ class _PengaturanPencairanSheetState extends State<PengaturanPencairanSheet> {
                 inputFormatters: [FilteringTextInputFormatter.digitsOnly],
                 onChanged: (_) => setState(() {}),
                 style: AppTypography.h3(),
-                decoration: const InputDecoration(
+                decoration: InputDecoration(
                   labelText: 'Maksimal Kuota Orang Dalam Jadwal Ini',
                   floatingLabelBehavior: FloatingLabelBehavior.always,
                   suffixText: 'Orang',
                   hintText: 'Contoh: 25',
                   helperText: 'Batas jumlah warga yang boleh mengajukan di sesi jadwal ini',
+                  errorText: _kuotaWargaError,
                 ),
               ),
               const SizedBox(height: 8),
-              Row(
+              Wrap(
+                spacing: 6,
+                runSpacing: 6,
                 children: [
-                  _presetPill('15 Warga', () => _setVal(_kuotaWargaCtrl, '15')),
-                  const SizedBox(width: 6),
-                  _presetPill('25 Warga', () => _setVal(_kuotaWargaCtrl, '25')),
-                  const SizedBox(width: 6),
-                  _presetPill('50 Warga', () => _setVal(_kuotaWargaCtrl, '50')),
-                  const SizedBox(width: 6),
-                  _presetPill('Tak Terbatas', () => _setVal(_kuotaWargaCtrl, '')),
+                  _presetPill('15 Warga', () => _setVal(_kuotaWargaCtrl, '15'),
+                      selected: _kuotaWarga == 15),
+                  _presetPill('25 Warga', () => _setVal(_kuotaWargaCtrl, '25'),
+                      selected: _kuotaWarga == 25),
+                  _presetPill('50 Warga', () => _setVal(_kuotaWargaCtrl, '50'),
+                      selected: _kuotaWarga == 50),
+                  _presetPill('Tak Terbatas', () => _setVal(_kuotaWargaCtrl, ''),
+                      selected: _kuotaWargaCtrl.text.trim().isEmpty),
                 ],
               ),
               const SizedBox(height: 16),
@@ -684,29 +689,37 @@ class _PengaturanPencairanSheetState extends State<PengaturanPencairanSheet> {
                 inputFormatters: [FilteringTextInputFormatter.digitsOnly],
                 onChanged: (_) => setState(() {}),
                 style: AppTypography.h3(),
-                decoration: const InputDecoration(
+                decoration: InputDecoration(
                   labelText: 'Plafon Total Dana Kas Posko Jadwal Ini',
                   floatingLabelBehavior: FloatingLabelBehavior.always,
                   prefixText: 'Rp  ',
-                  prefixStyle: TextStyle(
+                  prefixStyle: const TextStyle(
                     fontSize: 18,
                     fontWeight: FontWeight.w700,
                     color: AppColors.accentGreen,
                   ),
                   hintText: 'Contoh: 2500000',
-                  helperText: 'Total alokasi uang tunai yang disediakan posko',
+                  helperText: (_maxTotalJadwal != null &&
+                          _maxPerWarga != null &&
+                          _maxPerWarga! > 0)
+                      ? 'Cukup untuk ~${(_maxTotalJadwal! / _maxPerWarga!).floor()} warga dengan pencairan maksimal'
+                      : 'Total alokasi uang tunai yang disediakan posko',
+                  errorText: _maxTotalJadwalError,
                 ),
               ),
               const SizedBox(height: 8),
-              Row(
+              Wrap(
+                spacing: 6,
+                runSpacing: 6,
                 children: [
-                  _presetPill('Rp 1 Jt', () => _setVal(_maxTotalJadwalCtrl, '1000000')),
-                  const SizedBox(width: 6),
-                  _presetPill('Rp 2.5 Jt', () => _setVal(_maxTotalJadwalCtrl, '2500000')),
-                  const SizedBox(width: 6),
-                  _presetPill('Rp 5 Jt', () => _setVal(_maxTotalJadwalCtrl, '5000000')),
-                  const SizedBox(width: 6),
-                  _presetPill('Fleksibel', () => _setVal(_maxTotalJadwalCtrl, '')),
+                  _presetPill('Rp 1 Jt', () => _setVal(_maxTotalJadwalCtrl, '1000000'),
+                      selected: _maxTotalJadwal == 1000000),
+                  _presetPill('Rp 2.5 Jt', () => _setVal(_maxTotalJadwalCtrl, '2500000'),
+                      selected: _maxTotalJadwal == 2500000),
+                  _presetPill('Rp 5 Jt', () => _setVal(_maxTotalJadwalCtrl, '5000000'),
+                      selected: _maxTotalJadwal == 5000000),
+                  _presetPill('Fleksibel', () => _setVal(_maxTotalJadwalCtrl, ''),
+                      selected: _maxTotalJadwalCtrl.text.trim().isEmpty),
                 ],
               ),
             ],
@@ -733,57 +746,30 @@ class _PengaturanPencairanSheetState extends State<PengaturanPencairanSheet> {
                   hintText: 'Misal: Harap bawa KTP/buku tabungan saat pencairan...',
                 ),
               ),
-              const SizedBox(height: 14),
-              // Switch Buat Pengumuman Otomatis
-              Container(
-                padding: const EdgeInsets.all(12),
-                decoration: BoxDecoration(
-                  color: AppColors.canvasWarm,
-                  borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: AppColors.borderLight),
+              const Divider(height: 24, color: AppColors.line),
+              SwitchListTile.adaptive(
+                contentPadding: EdgeInsets.zero,
+                activeThumbColor: AppColors.accentGreen,
+                secondary: const Icon(
+                  Icons.notifications_active_outlined,
+                  color: AppColors.accentGreen,
+                  size: 22,
                 ),
-                child: Row(
-                  children: [
-                    Container(
-                      padding: const EdgeInsets.all(6),
-                      decoration: BoxDecoration(
-                        color: AppColors.mintWash,
-                        borderRadius: BorderRadius.circular(8),
-                      ),
-                      child: const Icon(
-                        Icons.notifications_active_outlined,
-                        color: AppColors.accentGreen,
-                        size: 20,
-                      ),
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            'Kirim Pengumuman Posko',
-                            style: AppTypography.bodySmall(color: AppColors.textPrimary)
-                                .copyWith(fontWeight: FontWeight.w600),
-                          ),
-                          Text(
-                            'Otomatis terbitkan jadwal & aturan baru di info posko warga',
-                            style: AppTypography.caption(color: AppColors.textSecondary)
-                                .copyWith(fontSize: 11),
-                          ),
-                        ],
-                      ),
-                    ),
-                    Switch.adaptive(
-                      value: _buatPengumumanOtomatis,
-                      activeColor: AppColors.accentGreen,
-                      onChanged: (val) {
-                        HapticFeedback.selectionClick();
-                        setState(() => _buatPengumumanOtomatis = val);
-                      },
-                    ),
-                  ],
+                title: Text(
+                  'Kirim Pengumuman Posko',
+                  style: AppTypography.bodySmall(color: AppColors.textPrimary)
+                      .copyWith(fontWeight: FontWeight.w600),
                 ),
+                subtitle: Text(
+                  'Otomatis terbitkan jadwal & aturan baru di info posko warga',
+                  style: AppTypography.caption(color: AppColors.textSecondary)
+                      .copyWith(fontSize: 11),
+                ),
+                value: _buatPengumumanOtomatis,
+                onChanged: (val) {
+                  HapticFeedback.selectionClick();
+                  setState(() => _buatPengumumanOtomatis = val);
+                },
               ),
             ],
           ),
@@ -874,23 +860,29 @@ class _PengaturanPencairanSheetState extends State<PengaturanPencairanSheet> {
     );
   }
 
-  Widget _presetPill(String label, VoidCallback onTap) {
+  Widget _presetPill(
+    String label,
+    VoidCallback onTap, {
+    bool selected = false,
+  }) {
     return InkWell(
       borderRadius: BorderRadius.circular(50),
       onTap: onTap,
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
         decoration: BoxDecoration(
-          color: Colors.white,
+          color: selected ? AppColors.mintWash : Colors.white,
           borderRadius: BorderRadius.circular(50),
-          border: Border.all(color: AppColors.borderLight),
+          border: Border.all(
+            color: selected ? AppColors.accentGreen : AppColors.borderLight,
+          ),
         ),
         child: Text(
           label,
-          style: const TextStyle(
+          style: TextStyle(
             fontSize: 11,
-            color: AppColors.textSecondary,
-            fontWeight: FontWeight.w600,
+            color: selected ? AppColors.accentGreen : AppColors.textSecondary,
+            fontWeight: selected ? FontWeight.w700 : FontWeight.w600,
           ),
         ),
       ),
@@ -932,14 +924,7 @@ class _PengaturanPencairanSheetState extends State<PengaturanPencairanSheet> {
     return BoxDecoration(
       color: Colors.white,
       borderRadius: BorderRadius.circular(16),
-      border: Border.all(color: AppColors.borderLight.withValues(alpha: 0.8)),
-      boxShadow: [
-        BoxShadow(
-          color: Colors.black.withValues(alpha: 0.02),
-          blurRadius: 6,
-          offset: const Offset(0, 2),
-        ),
-      ],
+      border: Border.all(color: AppColors.line),
     );
   }
 

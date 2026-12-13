@@ -151,20 +151,13 @@ class _InfoScreenState extends State<InfoScreen> {
                   const SizedBox(height: 16),
                   Row(
                     children: [
-                      Container(
-                        width: 42,
-                        height: 42,
-                        decoration: BoxDecoration(
-                          color: AppColors.mintWash,
-                          borderRadius: BorderRadius.circular(12),
-                          border: Border.all(
-                            color: AppColors.accentLight.withValues(alpha: 0.5),
-                          ),
-                        ),
-                        child: const Icon(
+                      const CircleAvatar(
+                        radius: 20,
+                        backgroundColor: AppColors.mintWash,
+                        child: Icon(
                           Icons.campaign_rounded,
                           color: AppColors.accentGreen,
-                          size: 22,
+                          size: 20,
                         ),
                       ),
                       const SizedBox(width: 12),
@@ -474,12 +467,16 @@ class _InfoScreenState extends State<InfoScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: AppColors.canvasWarm,
       appBar: const EcoAppBar(title: 'Informasi Posko'),
       floatingActionButton: _isPengurus
           ? FloatingActionButton.extended(
-              backgroundColor: AppColors.primary,
+              backgroundColor: AppColors.accentGreen,
               foregroundColor: Colors.white,
+              elevation: 2,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(50),
+              ),
               icon: const Icon(Icons.add_rounded),
               label: const Text('Tambah Info'),
               onPressed: _buatPengumumanModal,
@@ -515,49 +512,46 @@ class _InfoScreenState extends State<InfoScreen> {
                       const SizedBox(height: 16),
 
                       // Search Field
-                      Container(
-                        decoration: BoxDecoration(
-                          color: Colors.white,
-                          borderRadius: BorderRadius.circular(12),
-                          border: Border.all(color: AppColors.borderLight),
-                          boxShadow: [
-                            BoxShadow(
-                              color: Colors.black.withValues(alpha: 0.02),
-                              blurRadius: 6,
-                              offset: const Offset(0, 2),
+                      TextField(
+                        controller: _searchController,
+                        onChanged: (val) =>
+                            setState(() => _searchQuery = val),
+                        style: AppTypography.formInput(),
+                        decoration: InputDecoration(
+                          hintText: 'Cari agenda, pengumuman, atau tips...',
+                          hintStyle: AppTypography.formHint(),
+                          prefixIcon: const Icon(
+                            Icons.search_rounded,
+                            color: AppColors.textHint,
+                            size: 22,
+                          ),
+                          suffixIcon: _searchQuery.isNotEmpty
+                              ? IconButton(
+                                  icon: const Icon(
+                                    Icons.clear_rounded,
+                                    size: 18,
+                                  ),
+                                  onPressed: () {
+                                    _searchController.clear();
+                                    setState(() => _searchQuery = '');
+                                  },
+                                )
+                              : null,
+                          filled: true,
+                          fillColor: Colors.white,
+                          enabledBorder: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(14),
+                            borderSide: const BorderSide(color: AppColors.line),
+                          ),
+                          focusedBorder: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(14),
+                            borderSide: const BorderSide(
+                              color: AppColors.accentGreen,
                             ),
-                          ],
-                        ),
-                        child: TextField(
-                          controller: _searchController,
-                          onChanged: (val) =>
-                              setState(() => _searchQuery = val),
-                          style: AppTypography.formInput(),
-                          decoration: InputDecoration(
-                            hintText: 'Cari agenda, pengumuman, atau tips...',
-                            hintStyle: AppTypography.formHint(),
-                            prefixIcon: const Icon(
-                              Icons.search_rounded,
-                              color: AppColors.textHint,
-                              size: 22,
-                            ),
-                            suffixIcon: _searchQuery.isNotEmpty
-                                ? IconButton(
-                                    icon: const Icon(
-                                      Icons.clear_rounded,
-                                      size: 18,
-                                    ),
-                                    onPressed: () {
-                                      _searchController.clear();
-                                      setState(() => _searchQuery = '');
-                                    },
-                                  )
-                                : null,
-                            border: InputBorder.none,
-                            contentPadding: const EdgeInsets.symmetric(
-                              horizontal: 16,
-                              vertical: 13,
-                            ),
+                          ),
+                          contentPadding: const EdgeInsets.symmetric(
+                            horizontal: 16,
+                            vertical: 13,
                           ),
                         ),
                       ),
@@ -587,7 +581,7 @@ class _InfoScreenState extends State<InfoScreen> {
                           HapticFeedback.lightImpact();
                           setState(() => _activeCategory = cat);
                         },
-                        selectedColor: AppColors.primary,
+                        selectedColor: AppColors.houseGreen,
                         backgroundColor: Colors.white,
                         labelStyle: TextStyle(
                           fontFamily: 'Plus Jakarta Sans',
@@ -600,11 +594,11 @@ class _InfoScreenState extends State<InfoScreen> {
                               : AppColors.textSecondary,
                         ),
                         shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(20),
+                          borderRadius: BorderRadius.circular(50),
                           side: BorderSide(
                             color: isSelected
-                                ? AppColors.primary
-                                : AppColors.borderLight,
+                                ? AppColors.houseGreen
+                                : AppColors.line,
                           ),
                         ),
                         padding: const EdgeInsets.symmetric(
@@ -708,9 +702,12 @@ class _InfoScreenState extends State<InfoScreen> {
                   sliver: SliverList(
                     delegate: SliverChildBuilderDelegate((context, index) {
                       final item = _filteredItems[index];
-                      return Padding(
-                        padding: const EdgeInsets.only(bottom: 14),
-                        child: _buildInfoCard(item),
+                      return RepaintBoundary(
+                        key: ValueKey(item['id'] ?? index),
+                        child: Padding(
+                          padding: const EdgeInsets.only(bottom: 14),
+                          child: _buildInfoCard(item),
+                        ),
                       );
                     }, childCount: _filteredItems.length),
                   ),
@@ -736,19 +733,8 @@ class _InfoScreenState extends State<InfoScreen> {
 
     return Container(
       decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          colors: [Color(0xFF005232), Color(0xFF006D44)],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ),
-        borderRadius: BorderRadius.circular(18),
-        boxShadow: [
-          BoxShadow(
-            color: const Color(0xFF006D44).withValues(alpha: 0.25),
-            blurRadius: 12,
-            offset: const Offset(0, 4),
-          ),
-        ],
+        color: AppColors.houseGreen,
+        borderRadius: BorderRadius.circular(20),
       ),
       child: Material(
         color: Colors.transparent,
@@ -773,15 +759,16 @@ class _InfoScreenState extends State<InfoScreen> {
                         vertical: 4,
                       ),
                       decoration: BoxDecoration(
-                        color: const Color(0xFF10B981),
-                        borderRadius: BorderRadius.circular(6),
+                        color: AppColors.goldLightTint,
+                        borderRadius: BorderRadius.circular(999),
                       ),
-                      child: const Text(
+                      child: Text(
                         'Paling Baru',
-                        style: TextStyle(
-                          color: Colors.white,
+                        style: AppTypography.caption(
+                          color: AppColors.textPrimary,
+                        ).copyWith(
                           fontSize: 10,
-                          fontWeight: FontWeight.bold,
+                          fontWeight: FontWeight.w700,
                         ),
                       ),
                     ),
@@ -880,14 +867,7 @@ class _InfoScreenState extends State<InfoScreen> {
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppColors.borderLight),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.03),
-            blurRadius: 8,
-            offset: const Offset(0, 2),
-          ),
-        ],
+        border: Border.all(color: AppColors.line),
       ),
       child: Material(
         color: Colors.transparent,
@@ -904,15 +884,10 @@ class _InfoScreenState extends State<InfoScreen> {
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                // Icon Thumbnail
-                Container(
-                  width: 48,
-                  height: 48,
-                  decoration: BoxDecoration(
-                    color: badgeBg,
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  child: Icon(icon, color: badgeColor, size: 26),
+                CircleAvatar(
+                  radius: 21,
+                  backgroundColor: badgeBg,
+                  child: Icon(icon, color: badgeColor, size: 20),
                 ),
                 const SizedBox(width: 14),
                 // Texts
@@ -921,33 +896,24 @@ class _InfoScreenState extends State<InfoScreen> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 8,
-                              vertical: 3,
-                            ),
-                            decoration: BoxDecoration(
-                              color: badgeBg,
-                              borderRadius: BorderRadius.circular(4),
-                            ),
-                            child: Text(
-                              kategori,
-                              style: TextStyle(
-                                fontSize: 10,
-                                fontWeight: FontWeight.bold,
-                                color: badgeColor,
-                              ),
+                          Text(
+                            kategori,
+                            style: TextStyle(
+                              fontSize: 11,
+                              fontWeight: FontWeight.w700,
+                              color: badgeColor,
                             ),
                           ),
+                          const Spacer(),
                           Text(
                             tanggal,
                             style: AppTypography.caption(
                               color: AppColors.textMuted,
                             ),
                           ),
-                          if (_isPengurus)
+                          if (_isPengurus) ...[
+                            const SizedBox(width: 6),
                             IconButton(
                               icon: const Icon(
                                 Icons.delete_outline_rounded,
@@ -960,6 +926,7 @@ class _InfoScreenState extends State<InfoScreen> {
                               tooltip: 'Hapus Pengumuman',
                               onPressed: () => _hapusPengumuman(item['id']),
                             ),
+                          ],
                         ],
                       ),
                       const SizedBox(height: 8),
