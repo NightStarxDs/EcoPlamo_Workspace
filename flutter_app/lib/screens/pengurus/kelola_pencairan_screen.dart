@@ -274,6 +274,8 @@ class _KelolaPencairanScreenState extends State<KelolaPencairanScreen>
     final id = p['id_pencairan'] as int;
     final nama = p['nama_warga']?.toString() ?? 'Warga';
     final alamat = p['alamat']?.toString() ?? '-';
+    final tipeHunian = p['tipe_hunian']?.toString() ?? '-';
+    final nomorPintu = p['nomor_pintu']?.toString() ?? '-';
     final wa = p['no_whatsapp']?.toString() ?? '-';
     final nominal = (p['nominal_pencairan'] as num?)?.toDouble() ?? 0;
     final status = p['status']?.toString() ?? '-';
@@ -331,6 +333,37 @@ class _KelolaPencairanScreenState extends State<KelolaPencairanScreen>
                     Text(nama,
                         style: AppTypography.bodyMedium()
                             .copyWith(fontWeight: FontWeight.w700)),
+                    const SizedBox(height: 2),
+                    Row(
+                      children: [
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                          decoration: BoxDecoration(
+                            color: AppColors.mintWash,
+                            borderRadius: BorderRadius.circular(6),
+                          ),
+                          child: Text(
+                            tipeHunian,
+                            style: AppTypography.caption(
+                              color: AppColors.accentGreen,
+                              fontWeight: FontWeight.w600,
+                              fontSize: 10,
+                            ),
+                          ),
+                        ),
+                        if (nomorPintu != '-') ...[
+                          const SizedBox(width: 6),
+                          Text(
+                            'No. $nomorPintu',
+                            style: AppTypography.caption(
+                              color: AppColors.textSecondary,
+                              fontWeight: FontWeight.w500,
+                            ),
+                          ),
+                        ],
+                      ],
+                    ),
+                    const SizedBox(height: 2),
                     Text(alamat, style: AppTypography.caption(color: AppColors.textSecondary)),
                     Text(wa,
                         style: AppTypography.caption(color: AppColors.textSecondary)),
