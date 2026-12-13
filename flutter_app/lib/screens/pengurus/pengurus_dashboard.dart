@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../../services/auth_service.dart';
+import '../../services/notifikasi_service.dart';
 import '../../theme/app_colors.dart';
 import '../../theme/app_typography.dart';
 import '../../widgets/eco_bottom_nav.dart';
+import '../../widgets/eco_notif_bell.dart';
 import '../../widgets/eco_responsive_body.dart';
 import 'catat_setoran_screen.dart';
 import 'kelola_pencairan_screen.dart';
@@ -139,6 +141,7 @@ class _PengurusDashboardState extends State<PengurusDashboard>
     try {
       final user = await _authService.getCurrentUser();
       final dash = await _authService.getPengurusDashboard();
+      NotifikasiService().refreshUnreadCount();
       final verif = await _authService.getDaftarVerifikasi(status: 'menunggu');
       if (!mounted) return;
       setState(() {
@@ -345,37 +348,7 @@ class _PengurusDashboardState extends State<PengurusDashboard>
         child: Text('Eco Plamo', style: AppTypography.h2(color: Colors.white)),
       ),
       actions: [
-        IconButton(
-          tooltip: 'Notifikasi',
-          icon: Stack(
-            clipBehavior: Clip.none,
-            children: [
-              const Icon(
-                Icons.notifications_none_rounded,
-                color: Colors.white,
-                size: 26,
-              ),
-              Positioned(
-                right: -1,
-                top: -1,
-                child: Container(
-                  width: 10,
-                  height: 10,
-                  decoration: BoxDecoration(
-                    color: AppColors.error,
-                    shape: BoxShape.circle,
-                    // Ring putih memisahkan merah dari hijau (merah vs hijau saja ≈1.3:1).
-                    border: Border.all(color: AppColors.surface, width: 1.5),
-                  ),
-                ),
-              ),
-            ],
-          ),
-          onPressed: () {
-            HapticFeedback.lightImpact();
-            _snack('Tidak ada notifikasi baru saat ini.');
-          },
-        ),
+        const EcoNotifBell(iconSize: 26),
         Padding(
           padding: const EdgeInsets.only(right: 12),
           child: PopupMenuButton<String>(

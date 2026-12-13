@@ -1,8 +1,9 @@
-﻿import 'package:flutter/material.dart';
+import 'package:flutter/material.dart';
 import '../services/auth_service.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_typography.dart';
 import 'eco_logo.dart';
+import 'eco_notif_bell.dart';
 
 /// Top App Bar Spec sesuai Figma Halaman 17:
 /// - Logo Eco Plamo & Title
@@ -58,42 +59,7 @@ class EcoAppBar extends StatelessWidget implements PreferredSizeWidget {
       ),
       actions: actions ??
           [
-            if (showNotification)
-              IconButton(
-                tooltip: 'Notifikasi Posko',
-                icon: Stack(
-                  clipBehavior: Clip.none,
-                  children: [
-                    const Icon(
-                      Icons.notifications_none_rounded,
-                      color: Colors.white,
-                      size: 24,
-                    ),
-                    Positioned(
-                      right: 1,
-                      top: 1,
-                      child: Container(
-                        width: 8,
-                        height: 8,
-                        decoration: BoxDecoration(
-                          color: AppColors.error,
-                          shape: BoxShape.circle,
-                          border: Border.all(color: AppColors.primary, width: 1.5),
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-                onPressed: onNotificationTap ??
-                    () {
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(
-                          content: Text('Belum ada notifikasi baru dari Posko.'),
-                          duration: Duration(seconds: 2),
-                        ),
-                      );
-                    },
-              ),
+            if (showNotification) EcoNotifBell(onTap: onNotificationTap),
             if (showAvatar)
               Padding(
                 padding: const EdgeInsets.only(right: 16, left: 4),

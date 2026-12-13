@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
+import 'notifikasi_service.dart';
 
 class AuthService {
   // Singleton pattern
@@ -420,6 +421,7 @@ class AuthService {
     } finally {
       await _remove(_keyToken);
       await _remove(_keyUser);
+      NotifikasiService.reset();
     }
   }
 
