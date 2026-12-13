@@ -72,12 +72,12 @@ class _RiwayatMutasiScreenState extends State<RiwayatMutasiScreen> {
     final filteredList = _filteredMutasiList;
 
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: AppColors.canvasWarm,
       appBar: AppBar(
-        backgroundColor: AppColors.primary,
+        backgroundColor: AppColors.houseGreen,
         foregroundColor: Colors.white,
         scrolledUnderElevation: 0,
-        title: Text('Buku Mutasi Saldo', style: AppTypography.h2(color: Colors.white)),
+        title: Text('Riwayat Mutasi', style: AppTypography.h2(color: Colors.white)),
         systemOverlayStyle: SystemUiOverlayStyle.light,
         actions: [
           IconButton(
@@ -88,9 +88,9 @@ class _RiwayatMutasiScreenState extends State<RiwayatMutasiScreen> {
         ],
       ),
       body: _isLoading
-          ? const Center(child: CircularProgressIndicator(color: AppColors.primary))
+          ? const Center(child: CircularProgressIndicator(color: AppColors.accentGreen))
           : RefreshIndicator(
-              color: AppColors.primary,
+              color: AppColors.accentGreen,
               onRefresh: _loadMutasi,
               child: ListView(
                 physics: const AlwaysScrollableScrollPhysics(parent: BouncingScrollPhysics()),
@@ -121,19 +121,15 @@ class _RiwayatMutasiScreenState extends State<RiwayatMutasiScreen> {
 
   Widget _buildSaldoCard() {
     return Container(
-      padding: const EdgeInsets.all(20),
+      padding: const EdgeInsets.all(24),
       decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          colors: [AppColors.primary, AppColors.primaryDark],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ),
-        borderRadius: BorderRadius.circular(18),
+        color: AppColors.houseGreen,
+        borderRadius: BorderRadius.circular(24),
         boxShadow: [
           BoxShadow(
-            color: AppColors.primary.withValues(alpha: 0.25),
-            blurRadius: 14,
-            offset: const Offset(0, 6),
+            color: AppColors.houseGreen.withValues(alpha: 0.15),
+            blurRadius: 16,
+            offset: const Offset(0, 8),
           ),
         ],
       ),
@@ -144,42 +140,42 @@ class _RiwayatMutasiScreenState extends State<RiwayatMutasiScreen> {
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Text(
-                'Saldo Tersimpan Saat Ini',
+                'Saldo Kamu Saat Ini',
                 style: AppTypography.caption(color: Colors.white70),
               ),
               Container(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                 decoration: BoxDecoration(
-                  color: Colors.black.withValues(alpha: 0.15),
-                  borderRadius: BorderRadius.circular(6),
+                  color: Colors.white.withValues(alpha: 0.15),
+                  borderRadius: BorderRadius.circular(20),
                 ),
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    const Icon(Icons.verified_outlined, size: 12, color: Colors.white),
+                    const Icon(Icons.savings_outlined, size: 14, color: Colors.white),
                     const SizedBox(width: 4),
                     Text(
-                      'Buku Kas Digital',
-                      style: AppTypography.caption(color: Colors.white).copyWith(fontSize: 11),
+                      'Tabungan',
+                      style: AppTypography.caption(color: Colors.white).copyWith(fontSize: 12),
                     ),
                   ],
                 ),
               ),
             ],
           ),
-          const SizedBox(height: 6),
+          const SizedBox(height: 8),
           Text(
             _fmtRp(_saldoSekarang),
             style: AppTypography.displayBold(color: Colors.white),
           ),
-          const SizedBox(height: 16),
+          const SizedBox(height: 20),
 
-          // Baris Akumulasi Setor (+) & Tarik (-)
+          // Ringkasan Pergerakan
           Container(
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
             decoration: BoxDecoration(
-              color: Colors.black.withValues(alpha: 0.16),
-              borderRadius: BorderRadius.circular(12),
+              color: Colors.white.withValues(alpha: 0.1),
+              borderRadius: BorderRadius.circular(16),
             ),
             child: Row(
               children: [
@@ -187,30 +183,31 @@ class _RiwayatMutasiScreenState extends State<RiwayatMutasiScreen> {
                   child: Row(
                     children: [
                       Container(
-                        padding: const EdgeInsets.all(5),
+                        padding: const EdgeInsets.all(6),
                         decoration: BoxDecoration(
-                          color: Colors.white.withValues(alpha: 0.2),
+                          color: AppColors.accentGreen.withValues(alpha: 0.2),
                           shape: BoxShape.circle,
                         ),
                         child: const Icon(
                           Icons.arrow_downward_rounded,
-                          size: 14,
-                          color: Color(0xFF6EE7B7),
+                          size: 16,
+                          color: AppColors.accentGreen,
                         ),
                       ),
-                      const SizedBox(width: 8),
+                      const SizedBox(width: 10),
                       Expanded(
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
-                              'Total Setor',
+                              'Total Masuk',
                               style: AppTypography.caption(color: Colors.white70).copyWith(fontSize: 11),
                             ),
                             Text(
                               '+${_fmtRp(_totalSetor)}',
                               style: AppTypography.caption(color: Colors.white).copyWith(
                                 fontWeight: FontWeight.w700,
+                                fontSize: 13,
                               ),
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
@@ -221,36 +218,37 @@ class _RiwayatMutasiScreenState extends State<RiwayatMutasiScreen> {
                     ],
                   ),
                 ),
-                Container(width: 1, height: 28, color: Colors.white24),
-                const SizedBox(width: 12),
+                Container(width: 1, height: 32, color: Colors.white24),
+                const SizedBox(width: 14),
                 Expanded(
                   child: Row(
                     children: [
                       Container(
-                        padding: const EdgeInsets.all(5),
+                        padding: const EdgeInsets.all(6),
                         decoration: BoxDecoration(
-                          color: Colors.white.withValues(alpha: 0.2),
+                          color: AppColors.error.withValues(alpha: 0.2),
                           shape: BoxShape.circle,
                         ),
                         child: const Icon(
                           Icons.arrow_upward_rounded,
-                          size: 14,
+                          size: 16,
                           color: Color(0xFFFCA5A5),
                         ),
                       ),
-                      const SizedBox(width: 8),
+                      const SizedBox(width: 10),
                       Expanded(
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
-                              'Total Tarik',
+                              'Total Keluar',
                               style: AppTypography.caption(color: Colors.white70).copyWith(fontSize: 11),
                             ),
                             Text(
                               '-${_fmtRp(_totalTarik)}',
                               style: AppTypography.caption(color: Colors.white).copyWith(
                                 fontWeight: FontWeight.w700,
+                                fontSize: 13,
                               ),
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
@@ -276,14 +274,21 @@ class _RiwayatMutasiScreenState extends State<RiwayatMutasiScreen> {
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            Text('Riwayat Pergerakan Saldo', style: AppTypography.h3()),
-            Text(
-              '$filteredCount transaksi',
-              style: AppTypography.caption(color: AppColors.textMuted),
+            Text('Riwayat Mutasi', style: AppTypography.h3()),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+              decoration: BoxDecoration(
+                color: AppColors.surfaceCeramic,
+                borderRadius: BorderRadius.circular(16),
+              ),
+              child: Text(
+                '$filteredCount transaksi',
+                style: AppTypography.caption(color: AppColors.textSecondary).copyWith(fontWeight: FontWeight.w600),
+              ),
             ),
           ],
         ),
-        const SizedBox(height: 12),
+        const SizedBox(height: 16),
 
         // Filter Tabs / Chips
         SingleChildScrollView(
@@ -303,9 +308,9 @@ class _RiwayatMutasiScreenState extends State<RiwayatMutasiScreen> {
                 label: 'Setor Sampah',
                 count: _countSetor,
                 icon: Icons.arrow_downward_rounded,
-                selectedColor: AppColors.primary,
+                selectedColor: AppColors.accentGreen,
               ),
-              const SizedBox(width: 8),
+              const SizedBox(width: 10),
               _buildFilterChip(
                 id: 'debit',
                 label: 'Tarik Tunai',
@@ -328,29 +333,29 @@ class _RiwayatMutasiScreenState extends State<RiwayatMutasiScreen> {
     Color? selectedColor,
   }) {
     final isSelected = _activeFilter == id;
-    final themeColor = selectedColor ?? AppColors.primary;
+    final themeColor = selectedColor ?? AppColors.accentGreen;
 
     return Semantics(
       button: true,
       selected: isSelected,
       label: '$label, $count transaksi',
       child: Material(
-        color: isSelected ? themeColor.withValues(alpha: 0.12) : Colors.white,
-        borderRadius: BorderRadius.circular(24),
+        color: isSelected ? themeColor.withValues(alpha: 0.15) : AppColors.surface,
+        borderRadius: BorderRadius.circular(25),
         child: InkWell(
           onTap: () {
             HapticFeedback.lightImpact();
             setState(() => _activeFilter = id);
           },
-          borderRadius: BorderRadius.circular(24),
+          borderRadius: BorderRadius.circular(25),
           child: AnimatedContainer(
             duration: const Duration(milliseconds: 200),
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
+            padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
             decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(24),
+              borderRadius: BorderRadius.circular(25),
               border: Border.all(
                 color: isSelected ? themeColor : AppColors.borderLight,
-                width: isSelected ? 1.5 : 1.0,
+                width: isSelected ? 2 : 1,
               ),
             ),
             child: Row(
@@ -358,28 +363,28 @@ class _RiwayatMutasiScreenState extends State<RiwayatMutasiScreen> {
               children: [
                 Icon(
                   icon,
-                  size: 16,
+                  size: 18,
                   color: isSelected ? themeColor : AppColors.textSecondary,
                 ),
-                const SizedBox(width: 6),
+                const SizedBox(width: 8),
                 Text(
                   label,
                   style: AppTypography.bodySmall().copyWith(
-                    fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
+                    fontWeight: isSelected ? FontWeight.w700 : FontWeight.w600,
                     color: isSelected ? themeColor : AppColors.textSecondary,
                   ),
                 ),
-                const SizedBox(width: 6),
+                const SizedBox(width: 8),
                 Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                   decoration: BoxDecoration(
-                    color: isSelected ? themeColor : AppColors.borderLight,
-                    borderRadius: BorderRadius.circular(10),
+                    color: isSelected ? themeColor : AppColors.surfaceCeramic,
+                    borderRadius: BorderRadius.circular(12),
                   ),
                   child: Text(
                     '$count',
                     style: TextStyle(
-                      fontSize: 11,
+                      fontSize: 12,
                       fontWeight: FontWeight.w700,
                       color: isSelected ? Colors.white : AppColors.textSecondary,
                       height: 1,
@@ -396,18 +401,30 @@ class _RiwayatMutasiScreenState extends State<RiwayatMutasiScreen> {
 
   Widget _buildEmptyStateGlobal() {
     return Container(
-      padding: const EdgeInsets.all(32),
+      padding: const EdgeInsets.all(40),
       alignment: Alignment.center,
       child: Column(
         children: [
-          Icon(Icons.receipt_long_rounded, size: 54, color: AppColors.textMuted),
-          const SizedBox(height: 12),
-          Text('Belum ada riwayat mutasi.', style: AppTypography.h3()),
-          const SizedBox(height: 4),
+          Container(
+            width: 80,
+            height: 80,
+            decoration: BoxDecoration(
+              color: AppColors.mintWash,
+              shape: BoxShape.circle,
+            ),
+            child: const Icon(
+              Icons.receipt_long_rounded,
+              size: 40,
+              color: AppColors.accentGreen,
+            ),
+          ),
+          const SizedBox(height: 20),
+          Text('Belum Ada Mutasi', style: AppTypography.h3()),
+          const SizedBox(height: 8),
           Text(
-            'Mutasi akan muncul setiap Anda menyetor sampah atau mencairkan saldo.',
+            'Mutasi akan muncul setiap kamu menyetor sampah atau mencairkan saldo.',
             textAlign: TextAlign.center,
-            style: AppTypography.caption(),
+            style: AppTypography.caption(color: AppColors.textSecondary).copyWith(height: 1.5),
           ),
         ],
       ),
@@ -416,53 +433,61 @@ class _RiwayatMutasiScreenState extends State<RiwayatMutasiScreen> {
 
   Widget _buildEmptyStateFiltered() {
     final isKredit = _activeFilter == 'kredit';
+    final color = isKredit ? AppColors.accentGreen : AppColors.error;
     return Container(
-      padding: const EdgeInsets.symmetric(vertical: 40, horizontal: 24),
+      padding: const EdgeInsets.symmetric(vertical: 48, horizontal: 24),
       alignment: Alignment.center,
       decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppColors.borderLight),
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(24),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.04),
+            blurRadius: 12,
+            offset: const Offset(0, 4),
+          ),
+        ],
       ),
       child: Column(
         children: [
           Container(
-            width: 56,
-            height: 56,
+            width: 72,
+            height: 72,
             decoration: BoxDecoration(
-              color: (isKredit ? AppColors.primary : AppColors.error).withValues(alpha: 0.1),
+              color: color.withValues(alpha: 0.1),
               shape: BoxShape.circle,
             ),
             child: Icon(
               isKredit ? Icons.delete_outline_rounded : Icons.account_balance_wallet_outlined,
-              size: 28,
-              color: isKredit ? AppColors.primary : AppColors.error,
+              size: 36,
+              color: color,
             ),
           ),
-          const SizedBox(height: 14),
+          const SizedBox(height: 16),
           Text(
             isKredit ? 'Belum Ada Setoran Sampah' : 'Belum Ada Tarik Tunai',
             style: AppTypography.h3(),
             textAlign: TextAlign.center,
           ),
-          const SizedBox(height: 6),
+          const SizedBox(height: 8),
           Text(
             isKredit
                 ? 'Setoran sampah yang ditimbang pengurus posko akan tercatat di sini sebagai saldo masuk.'
                 : 'Pencairan saldo tunai yang telah divalidasi akan tercatat di sini sebagai saldo keluar.',
             textAlign: TextAlign.center,
-            style: AppTypography.caption(color: AppColors.textMuted),
+            style: AppTypography.caption(color: AppColors.textSecondary).copyWith(height: 1.5),
           ),
-          const SizedBox(height: 16),
+          const SizedBox(height: 20),
           TextButton.icon(
             onPressed: () {
               HapticFeedback.lightImpact();
               setState(() => _activeFilter = 'semua');
             },
-            icon: const Icon(Icons.refresh_rounded, size: 16),
+            icon: const Icon(Icons.refresh_rounded, size: 18),
             label: const Text('Tampilkan Semua Transaksi'),
             style: TextButton.styleFrom(
-              foregroundColor: AppColors.primary,
+              foregroundColor: AppColors.accentGreen,
+              textStyle: AppTypography.bodySmall().copyWith(fontWeight: FontWeight.w600),
             ),
           ),
         ],
@@ -476,19 +501,19 @@ class _RiwayatMutasiScreenState extends State<RiwayatMutasiScreen> {
     final saldoSetelah = (item['saldo_setelah'] as num?)?.toDouble() ?? 0.0;
     final ket = item['keterangan']?.toString() ?? 'Transaksi Saldo';
     final tgl = item['tanggal']?.toString() ?? '-';
+    final accentColor = isKredit ? AppColors.accentGreen : AppColors.error;
 
     return Container(
       margin: const EdgeInsets.only(bottom: 12),
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppColors.borderLight),
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(20),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: 0.03),
-            blurRadius: 8,
-            offset: const Offset(0, 2),
+            color: Colors.black.withValues(alpha: 0.04),
+            blurRadius: 12,
+            offset: const Offset(0, 4),
           ),
         ],
       ),
@@ -497,21 +522,19 @@ class _RiwayatMutasiScreenState extends State<RiwayatMutasiScreen> {
         children: [
           // Icon Bulat
           Container(
-            width: 44,
-            height: 44,
+            width: 48,
+            height: 48,
             decoration: BoxDecoration(
-              color: isKredit
-                  ? AppColors.primary.withValues(alpha: 0.12)
-                  : AppColors.error.withValues(alpha: 0.12),
-              borderRadius: BorderRadius.circular(12),
+              color: accentColor.withValues(alpha: 0.12),
+              borderRadius: BorderRadius.circular(14),
             ),
             child: Icon(
               isKredit ? Icons.arrow_downward_rounded : Icons.arrow_upward_rounded,
-              color: isKredit ? AppColors.primary : AppColors.error,
-              size: 22,
+              color: accentColor,
+              size: 24,
             ),
           ),
-          const SizedBox(width: 14),
+          const SizedBox(width: 16),
 
           // Deskripsi
           Expanded(
@@ -521,41 +544,42 @@ class _RiwayatMutasiScreenState extends State<RiwayatMutasiScreen> {
                 Row(
                   children: [
                     Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                       decoration: BoxDecoration(
-                        color: isKredit
-                            ? AppColors.primary.withValues(alpha: 0.1)
-                            : AppColors.error.withValues(alpha: 0.1),
-                        borderRadius: BorderRadius.circular(4),
+                        color: accentColor.withValues(alpha: 0.15),
+                        borderRadius: BorderRadius.circular(12),
                       ),
                       child: Text(
-                        isKredit ? 'SETOR' : 'TARIK',
+                        isKredit ? 'MASUK' : 'KELUAR',
                         style: TextStyle(
-                          fontSize: 10,
+                          fontSize: 11,
                           fontWeight: FontWeight.w700,
-                          color: isKredit ? AppColors.primary : AppColors.error,
+                          color: accentColor,
                           letterSpacing: 0.5,
                         ),
                       ),
                     ),
-                    const SizedBox(width: 6),
+                    const SizedBox(width: 8),
                     Expanded(
                       child: Text(
                         tgl,
-                        style: AppTypography.caption(color: AppColors.textMuted),
+                        style: AppTypography.caption(color: AppColors.textSecondary),
                         overflow: TextOverflow.ellipsis,
                       ),
                     ),
                   ],
                 ),
-                const SizedBox(height: 6),
+                const SizedBox(height: 8),
                 Text(
                   ket,
-                  style: AppTypography.bodyMedium().copyWith(fontWeight: FontWeight.w700),
+                  style: AppTypography.bodyMedium().copyWith(
+                    fontWeight: FontWeight.w600,
+                    color: AppColors.textPrimary,
+                  ),
                 ),
                 const SizedBox(height: 6),
                 Text(
-                  'Saldo akhir: ${_fmtRp(saldoSetelah)}',
+                  'Saldo: ${_fmtRp(saldoSetelah)}',
                   style: AppTypography.caption(color: AppColors.textSecondary)
                       .copyWith(fontWeight: FontWeight.w500),
                 ),
@@ -563,12 +587,15 @@ class _RiwayatMutasiScreenState extends State<RiwayatMutasiScreen> {
             ),
           ),
 
+          const SizedBox(width: 12),
+
           // Nominal +/-
           Text(
             '${isKredit ? '+' : '-'}${_fmtRp(nominal)}',
             style: AppTypography.bodyMedium().copyWith(
-              color: isKredit ? AppColors.primary : AppColors.error,
+              color: accentColor,
               fontWeight: FontWeight.w700,
+              fontSize: 15,
             ),
           ),
         ],
