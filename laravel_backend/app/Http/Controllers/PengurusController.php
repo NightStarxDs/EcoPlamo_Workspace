@@ -562,6 +562,8 @@ class PengurusController extends Controller
                 'nama_warga' => $p->warga && $p->warga->user ? $p->warga->user->nama_lengkap : 'Warga',
                 'no_whatsapp' => $p->warga && $p->warga->user ? $p->warga->user->no_whatsapp : '-',
                 'alamat' => $p->warga ? $p->warga->alamat : '-',
+                'tipe_hunian' => $p->warga ? $p->warga->tipe_hunian : '-',
+                'nomor_pintu' => $p->warga ? ($p->warga->nomor_hunian ?? $p->warga->nomor_unit ?? '-') : '-',
                 'nominal_pencairan' => (float) $p->nominal_pencairan,
                 'status' => $p->status,
                 'tanggal_pengajuan' => $p->tanggal_pengajuan ? Carbon::parse($p->tanggal_pengajuan)->format('d M Y, H:i') : '-',
