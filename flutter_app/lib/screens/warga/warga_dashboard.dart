@@ -629,68 +629,9 @@ class _WargaDashboardState extends State<WargaDashboard>
                         ),
                       ],
                     ),
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 10,
-                        vertical: 4,
-                      ),
-                      decoration: BoxDecoration(
-                        color: AppColors.mintWash,
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                      child: Text(
-                        'Warga Aktif',
-                        style: AppTypography.caption(
-                          color: AppColors.accentGreen,
-                        ).copyWith(fontWeight: FontWeight.w600, fontSize: 12),
-                      ),
-                    ),
                   ],
                 ),
               ],
-            ),
-          ),
-          const SizedBox(width: 12),
-          // Streak badge (nilai "3 Hari" masih hardcode — lihat catatan).
-          Semantics(
-            label: 'Streak 3 hari berturut-turut',
-            excludeSemantics: true,
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-              decoration: BoxDecoration(
-                color: AppColors.warning.withValues(alpha: 0.12),
-                borderRadius: BorderRadius.circular(16),
-                border: Border.all(
-                  color: AppColors.warningDark.withValues(alpha: 0.3),
-                ),
-              ),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  const Icon(
-                    Icons.local_fire_department_rounded,
-                    color: AppColors.warningDark,
-                    size: 22,
-                  ),
-                  const SizedBox(width: 8),
-                  Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text(
-                        '3 Hari',
-                        style: AppTypography.caption(
-                          color: AppColors.textPrimary,
-                        ).copyWith(fontWeight: FontWeight.w700, height: 1.2, fontSize: 13),
-                      ),
-                      Text(
-                        'Streak',
-                        style: AppTypography.caption(color: AppColors.textSecondary).copyWith(height: 1.2, fontSize: 11),
-                      ),
-                    ],
-                  ),
-                ],
-              ),
             ),
           ),
         ],

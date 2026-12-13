@@ -1177,7 +1177,7 @@ HTML;
             ->whereMonth('setoran.tanggal', $bulan)
             ->whereYear('setoran.tanggal', $tahun)
             ->select(
-                DB::raw("COALESCE(NULLIF(TRIM(kategori_sampah.jenis), ''), 'Lainnya') as kategori_utama"),
+                DB::raw("COALESCE(NULLIF(TRIM(kategori_sampah.nama_kategori), ''), 'Lainnya') as kategori_utama"),
                 DB::raw('COUNT(DISTINCT detail_setoran.id_setoran) as jumlah_transaksi'),
                 DB::raw('COUNT(DISTINCT kategori_sampah.id_kategori) as jumlah_item'),
                 DB::raw('SUM(detail_setoran.berat_kg) as total_berat_kg'),
