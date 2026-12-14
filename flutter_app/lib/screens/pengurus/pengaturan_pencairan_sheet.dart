@@ -413,7 +413,7 @@ class _PengaturanPencairanSheetState extends State<PengaturanPencairanSheet> {
     return Container(
       padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
-        color: AppColors.houseGreen,
+        gradient: AppColors.heroGradient,
         borderRadius: BorderRadius.circular(20),
       ),
       child: Column(
@@ -577,10 +577,11 @@ class _PengaturanPencairanSheetState extends State<PengaturanPencairanSheet> {
                 controller: _minSaldoCtrl,
                 keyboardType: TextInputType.number,
                 inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                maxLength: 10,
                 onChanged: (_) => setState(() {}),
                 style: AppTypography.h3(),
                 decoration: InputDecoration(
-                  labelText: 'Target Minimal Saldo Warga',
+                  labelText: 'Target Minimal Saldo Warga *',
                   floatingLabelBehavior: FloatingLabelBehavior.always,
                   prefixText: 'Rp  ',
                   prefixStyle: AppTypography.h3(color: AppColors.accentGreen),
@@ -608,10 +609,11 @@ class _PengaturanPencairanSheetState extends State<PengaturanPencairanSheet> {
                 controller: _maxPerWargaCtrl,
                 keyboardType: TextInputType.number,
                 inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                maxLength: 10,
                 onChanged: (_) => setState(() {}),
                 style: AppTypography.h3(),
                 decoration: InputDecoration(
-                  labelText: 'Batas Maksimal Pencairan Per Orang',
+                  labelText: 'Batas Maksimal Pencairan Per Orang (opsional)',
                   floatingLabelBehavior: FloatingLabelBehavior.always,
                   prefixText: 'Rp  ',
                   prefixStyle: AppTypography.h3(color: AppColors.accentGreen),
@@ -654,10 +656,11 @@ class _PengaturanPencairanSheetState extends State<PengaturanPencairanSheet> {
                 controller: _kuotaWargaCtrl,
                 keyboardType: TextInputType.number,
                 inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                maxLength: 5,
                 onChanged: (_) => setState(() {}),
                 style: AppTypography.h3(),
                 decoration: InputDecoration(
-                  labelText: 'Maksimal Kuota Orang Dalam Jadwal Ini',
+                  labelText: 'Maksimal Kuota Orang Dalam Jadwal Ini *',
                   floatingLabelBehavior: FloatingLabelBehavior.always,
                   suffixText: 'Orang',
                   hintText: 'Contoh: 25',
@@ -687,10 +690,11 @@ class _PengaturanPencairanSheetState extends State<PengaturanPencairanSheet> {
                 controller: _maxTotalJadwalCtrl,
                 keyboardType: TextInputType.number,
                 inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                maxLength: 12,
                 onChanged: (_) => setState(() {}),
                 style: AppTypography.h3(),
                 decoration: InputDecoration(
-                  labelText: 'Plafon Total Dana Kas Posko Jadwal Ini',
+                  labelText: 'Plafon Total Dana Kas Posko Jadwal Ini *',
                   floatingLabelBehavior: FloatingLabelBehavior.always,
                   prefixText: 'Rp  ',
                   prefixStyle: const TextStyle(
@@ -739,9 +743,10 @@ class _PengaturanPencairanSheetState extends State<PengaturanPencairanSheet> {
               TextField(
                 controller: _catatanCtrl,
                 maxLines: 2,
+                maxLength: 500,
                 style: AppTypography.bodyMedium(),
                 decoration: const InputDecoration(
-                  labelText: 'Pesan / Catatan Khusus untuk Warga (Opsional)',
+                  labelText: 'Pesan / Catatan Khusus untuk Warga (opsional)',
                   floatingLabelBehavior: FloatingLabelBehavior.always,
                   hintText: 'Misal: Harap bawa KTP/buku tabungan saat pencairan...',
                 ),

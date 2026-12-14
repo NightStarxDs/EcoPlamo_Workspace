@@ -13,6 +13,8 @@ class EcoTextField extends StatelessWidget {
   final Widget? suffixIcon;
   final Widget? prefixIcon;
   final void Function(String)? onFieldSubmitted;
+  final bool isRequired;
+  final int? maxLength;
 
   const EcoTextField({
     super.key,
@@ -26,6 +28,8 @@ class EcoTextField extends StatelessWidget {
     this.suffixIcon,
     this.prefixIcon,
     this.onFieldSubmitted,
+    this.isRequired = true,
+    this.maxLength,
   });
 
   @override
@@ -34,9 +38,30 @@ class EcoTextField extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         // Label Form (Plus Jakarta Sans, 14sp, w500)
-        Text(
-          label,
-          style: AppTypography.formLabel(),
+        Row(
+          children: [
+            Text(
+              label,
+              style: AppTypography.formLabel(),
+            ),
+            if (isRequired) ...[
+              const SizedBox(width: 4),
+              const Text(
+                '*',
+                style: TextStyle(
+                  color: AppColors.error,
+                  fontSize: 14,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ] else ...[
+              const SizedBox(width: 4),
+              Text(
+                '(opsional)',
+                style: AppTypography.caption(color: AppColors.textMuted),
+              ),
+            ],
+          ],
         ),
         const SizedBox(height: 8),
 
@@ -48,6 +73,7 @@ class EcoTextField extends StatelessWidget {
           textInputAction: textInputAction,
           onFieldSubmitted: onFieldSubmitted,
           validator: validator,
+          maxLength: maxLength,
           style: AppTypography.formInput(),
           decoration: InputDecoration(
             hintText: hintText,

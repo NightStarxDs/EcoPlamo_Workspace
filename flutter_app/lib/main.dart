@@ -7,6 +7,7 @@ import 'screens/pengurus/pengurus_dashboard.dart';
 import 'screens/dlh/dlh_dashboard.dart';
 import 'screens/info/info_screen.dart';
 import 'screens/profile/profile_screen.dart';
+import 'screens/scan/qr_scan_screen.dart';
 import 'screens/tes_koneksi.dart';
 import 'screens/splash_screen.dart';
 import 'theme/app_theme.dart';
@@ -41,6 +42,7 @@ class EcoPlamoApp extends StatelessWidget {
         '/katalog': (context) => const KatalogScreen(),
         '/info': (context) => const InfoScreen(),
         '/profile': (context) => const ProfileScreen(),
+        '/qr-scan': (context) => const QrScanScreen(),
       },
     );
   }

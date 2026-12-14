@@ -49,14 +49,13 @@ String _iso(DateTime d) =>
     '${d.year.toString().padLeft(4, '0')}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
 
 BoxDecoration _cardDecoration() => BoxDecoration(
-  color: AppColors.cardBg,
-  borderRadius: BorderRadius.circular(16),
-  border: Border.all(color: AppColors.borderLight), // dekoratif, bukan kontrol
+  color: AppColors.surface,
+  borderRadius: BorderRadius.circular(20),
   boxShadow: [
     BoxShadow(
-      color: Colors.black.withValues(alpha: 0.03),
-      blurRadius: 10,
-      offset: const Offset(0, 3),
+      color: Colors.black.withValues(alpha: 0.04),
+      blurRadius: 12,
+      offset: const Offset(0, 4),
     ),
   ],
 );
@@ -273,14 +272,14 @@ class _PengurusDashboardState extends State<PengurusDashboard>
     // AnnotatedRegion dihapus: AppBar sudah memakai SystemUiOverlayStyle.light
     // (ikon status bar terang di atas hijau). Wrapper lama menyatakan "dark".
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: AppColors.canvasWarm,
       appBar: _buildAppBar(),
       body: EcoResponsiveBody(
         currentIndex: 0,
         onTap: onNavTap,
         onScanTap: onScanTap,
         child: RefreshIndicator(
-          color: AppColors.primary,
+          color: AppColors.accentGreen,
           onRefresh: _loadUserData,
           child: FadeTransition(
             opacity: _bodyFade,
@@ -327,7 +326,10 @@ class _PengurusDashboardState extends State<PengurusDashboard>
   // ---------------------------------------------------------------------------
   PreferredSizeWidget _buildAppBar() {
     return AppBar(
-      backgroundColor: AppColors.primary,
+      backgroundColor: Colors.transparent,
+      flexibleSpace: Container(
+        decoration: BoxDecoration(gradient: AppColors.heroGradient),
+      ),
       foregroundColor: Colors.white, // 6.4:1
       scrolledUnderElevation: 0,
       systemOverlayStyle: SystemUiOverlayStyle.light,
@@ -451,7 +453,7 @@ class _PengurusDashboardState extends State<PengurusDashboard>
               const Icon(
                 Icons.work_rounded,
                 size: 16,
-                color: AppColors.primary,
+                color: AppColors.accentGreen,
               ),
               const SizedBox(width: 6),
               Flexible(
@@ -483,15 +485,11 @@ class _PengurusDashboardState extends State<PengurusDashboard>
       margin: const EdgeInsets.symmetric(horizontal: 16),
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          colors: [AppColors.primary, AppColors.primaryDark],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ),
-        borderRadius: BorderRadius.circular(20),
+        gradient: AppColors.heroGradient,
+        borderRadius: BorderRadius.circular(28),
         boxShadow: [
           BoxShadow(
-            color: AppColors.primary.withValues(alpha: 0.3),
+            color: AppColors.houseGreen.withValues(alpha: 0.25),
             blurRadius: 20,
             offset: const Offset(0, 10),
           ),
@@ -741,12 +739,12 @@ class _PengurusDashboardState extends State<PengurusDashboard>
                               width: 40,
                               height: 40,
                               decoration: BoxDecoration(
-                                color: AppColors.primaryLight,
-                                borderRadius: BorderRadius.circular(10),
+                                color: AppColors.mintWash,
+                                borderRadius: BorderRadius.circular(12),
                               ),
                               child: Icon(
                                 icon,
-                                color: AppColors.primary,
+                                color: AppColors.accentGreen,
                                 size: 22,
                               ),
                             ),
@@ -773,12 +771,12 @@ class _PengurusDashboardState extends State<PengurusDashboard>
                               width: 40,
                               height: 40,
                               decoration: BoxDecoration(
-                                color: AppColors.primaryLight,
-                                borderRadius: BorderRadius.circular(10),
+                                color: AppColors.mintWash,
+                                borderRadius: BorderRadius.circular(12),
                               ),
                               child: Icon(
                                 icon,
-                                color: AppColors.primary,
+                                color: AppColors.accentGreen,
                                 size: 22,
                               ),
                             ),
@@ -835,10 +833,10 @@ class _PengurusDashboardState extends State<PengurusDashboard>
               width: 32,
               height: 32,
               decoration: BoxDecoration(
-                color: AppColors.primaryLight,
-                borderRadius: BorderRadius.circular(8),
+                color: AppColors.mintWash,
+                borderRadius: BorderRadius.circular(10),
               ),
-              child: Icon(icon, color: AppColors.primary, size: 18),
+              child: Icon(icon, color: AppColors.accentGreen, size: 18),
             ),
             const SizedBox(width: 12),
           ],
@@ -924,10 +922,10 @@ class _PengurusDashboardState extends State<PengurusDashboard>
               width: 40,
               height: 40,
               decoration: BoxDecoration(
-                color: AppColors.primaryLight,
-                borderRadius: BorderRadius.circular(12),
+                color: AppColors.mintWash,
+                borderRadius: BorderRadius.circular(14),
               ),
-              child: Icon(icon, color: AppColors.primary, size: 22),
+              child: Icon(icon, color: AppColors.accentGreen, size: 22),
             ),
             const SizedBox(width: 12),
             Expanded(
@@ -1000,7 +998,7 @@ class _PengurusDashboardState extends State<PengurusDashboard>
                                           ?.toInt() ??
                                       0)
                                   .clamp(0, 100),
-                          color: AppColors.primary,
+                          color: AppColors.accentGreen,
                         ),
                         if (i != _kategoriStats.length - 1)
                           const SizedBox(height: 16),

@@ -163,7 +163,10 @@ class _KelolaPencairanScreenState extends State<KelolaPencairanScreen>
     return Scaffold(
       backgroundColor: AppColors.canvasWarm,
       appBar: AppBar(
-        backgroundColor: AppColors.houseGreen,
+        backgroundColor: Colors.transparent,
+        flexibleSpace: Container(
+          decoration: BoxDecoration(gradient: AppColors.heroGradient),
+        ),
         foregroundColor: Colors.white,
         scrolledUnderElevation: 0,
         title: Text('Kelola Pencairan', style: AppTypography.h2(color: Colors.white)),

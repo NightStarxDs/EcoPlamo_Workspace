@@ -3,8 +3,8 @@ import 'package:flutter/services.dart';
 import '../../services/auth_service.dart';
 import '../../theme/app_colors.dart';
 import '../../theme/app_typography.dart';
-import '../../widgets/eco_app_bar.dart';
 import '../../widgets/eco_bottom_nav.dart';
+import '../../widgets/eco_notif_bell.dart';
 import '../../widgets/eco_responsive_body.dart';
 import '../../widgets/eco_scan_modal.dart';
 import '../pengurus/catat_setoran_screen.dart';
@@ -99,6 +99,49 @@ class _InfoScreenState extends State<InfoScreen> {
     } else if (index == 4) {
       Navigator.pushReplacementNamed(context, '/profile');
     }
+  }
+
+  PreferredSizeWidget _buildAppBar() {
+    return AppBar(
+      backgroundColor: Colors.transparent,
+      flexibleSpace: Container(
+        decoration: BoxDecoration(gradient: AppColors.heroGradient),
+      ),
+      foregroundColor: Colors.white,
+      scrolledUnderElevation: 0,
+      systemOverlayStyle: SystemUiOverlayStyle.light,
+      leadingWidth: 64,
+      leading: Padding(
+        padding: const EdgeInsets.only(left: 20, top: 8, bottom: 8),
+        child: Image.asset(
+          'assets/images/Logo-Without-BG.png',
+          fit: BoxFit.contain,
+          excludeFromSemantics: true,
+          errorBuilder: (_, _, _) =>
+              const Icon(Icons.eco_rounded, color: Colors.white, size: 28),
+        ),
+      ),
+      titleSpacing: 6,
+      title: Semantics(
+        header: true,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text('Eco Plamo', style: AppTypography.h2(color: Colors.white)),
+            Text(
+              'Informasi Posko',
+              style: AppTypography.caption(
+                color: Colors.white.withValues(alpha: 0.8),
+              ),
+            ),
+          ],
+        ),
+      ),
+      actions: [
+        const EcoNotifBell(iconSize: 26),
+      ],
+    );
   }
 
   void _buatPengumumanModal() {
@@ -468,7 +511,7 @@ class _InfoScreenState extends State<InfoScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: AppColors.canvasWarm,
-      appBar: const EcoAppBar(title: 'Informasi Posko'),
+      appBar: _buildAppBar(),
       floatingActionButton: _isPengurus
           ? FloatingActionButton.extended(
               backgroundColor: AppColors.accentGreen,
@@ -494,25 +537,11 @@ class _InfoScreenState extends State<InfoScreen> {
               parent: BouncingScrollPhysics(),
             ),
             slivers: [
-              // Header Info & Search
+              // Search Field
               SliverToBoxAdapter(
                 child: Padding(
-                  padding: const EdgeInsets.fromLTRB(20, 16, 20, 12),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text('Informasi & Pengumuman', style: AppTypography.h2()),
-                      const SizedBox(height: 4),
-                      Text(
-                        'Agenda kegiatan posko, pengumuman warga, dan edukasi lingkungan hidup.',
-                        style: AppTypography.bodySmall(
-                          color: AppColors.textSecondary,
-                        ),
-                      ),
-                      const SizedBox(height: 16),
-
-                      // Search Field
-                      TextField(
+                  padding: const EdgeInsets.fromLTRB(20, 8, 20, 12),
+                  child: TextField(
                         controller: _searchController,
                         onChanged: (val) =>
                             setState(() => _searchQuery = val),
@@ -554,8 +583,6 @@ class _InfoScreenState extends State<InfoScreen> {
                             vertical: 13,
                           ),
                         ),
-                      ),
-                    ],
                   ),
                 ),
               ),
@@ -658,9 +685,9 @@ class _InfoScreenState extends State<InfoScreen> {
 
               // Announcements List
               if (_isLoading)
-                const SliverToBoxAdapter(
+                SliverToBoxAdapter(
                   child: Padding(
-                    padding: EdgeInsets.all(40),
+                    padding: const EdgeInsets.all(40),
                     child: Center(
                       child: CircularProgressIndicator(
                         color: AppColors.primary,
@@ -733,7 +760,7 @@ class _InfoScreenState extends State<InfoScreen> {
 
     return Container(
       decoration: BoxDecoration(
-        color: AppColors.houseGreen,
+        gradient: AppColors.heroGradient,
         borderRadius: BorderRadius.circular(20),
       ),
       child: Material(

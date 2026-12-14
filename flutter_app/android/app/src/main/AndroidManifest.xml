@@ -2,6 +2,7 @@
 
     <!-- TAMBAHKAN IZIN INTERNET DI SINI (TEPAT DI ATAS APPLICATION) -->
     <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.CAMERA" />
 
     <application
         android:label="EcoPlamo"

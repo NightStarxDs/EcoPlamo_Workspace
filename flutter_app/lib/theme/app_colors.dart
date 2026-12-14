@@ -76,6 +76,11 @@ class AppColors {
   // Canonical Handoff v2 Tokens
   static const Color heroFrom = figmaHeroFrom; // #00573B
   static const Color heroTo = figmaHeroTo; // #006544
+  static const LinearGradient heroGradient = LinearGradient(
+    colors: [heroFrom, heroTo],
+    begin: Alignment.topLeft,
+    end: Alignment.bottomRight,
+  );
   static const Color sun = Color(0xFFFFD84D); // #FFD84D (Usulan, hanya isian)
   static const Color link = figmaLink; // #115E39
   static const Color focus = figmaFocus; // #0095FF

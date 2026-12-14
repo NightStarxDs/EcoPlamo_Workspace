@@ -192,7 +192,7 @@ class _NotifikasiSheetState extends State<_NotifikasiSheet> {
               Container(
                 padding: const EdgeInsets.fromLTRB(20, 16, 12, 16),
                 decoration: const BoxDecoration(
-                  color: AppColors.houseGreen,
+                  gradient: AppColors.heroGradient,
                   borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
                 ),
                 child: Row(

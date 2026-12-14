@@ -398,11 +398,11 @@ class _AjukanSetoranScreenState extends State<AjukanSetoranScreen> {
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 36),
       children: [
-        // Hero Band House Green (#1E3932) + Gold Ceremony Badge (tanpa blur berat)
+        // Hero Band Gradasi Hijau + Gold Ceremony Badge (tanpa blur berat)
         Container(
           padding: const EdgeInsets.all(22),
           decoration: BoxDecoration(
-            color: AppColors.houseGreen,
+            gradient: AppColors.heroGradient,
             borderRadius: BorderRadius.circular(24),
           ),
           child: Column(
@@ -534,8 +534,9 @@ class _AjukanSetoranScreenState extends State<AjukanSetoranScreen> {
         TextField(
           controller: _catatanCtrl,
           maxLines: 2,
+          maxLength: 500,
           decoration: InputDecoration(
-            labelText: 'Catatan untuk Pengurus (Opsional)',
+            labelText: 'Catatan untuk Pengurus (opsional)',
             hintText: 'Misal: Dikemas 2 kantong, sudah dicuci bersih.',
             filled: true,
             fillColor: Colors.white,
@@ -944,7 +945,7 @@ class _AjukanSetoranScreenState extends State<AjukanSetoranScreen> {
                           child: Container(
                             padding: const EdgeInsets.all(20),
                             decoration: BoxDecoration(
-                              color: AppColors.houseGreen,
+                              gradient: AppColors.heroGradient,
                               borderRadius: BorderRadius.circular(22),
                             ),
                             child: Row(

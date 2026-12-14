@@ -410,8 +410,10 @@ class _LoginState extends State<Login> with TickerProviderStateMixin {
         statusBarIconBrightness: Brightness.light,
       ),
       child: Scaffold(
-        backgroundColor: AppColors.houseGreen,
-        body: SafeArea(
+        backgroundColor: Colors.transparent,
+        body: Container(
+          decoration: const BoxDecoration(gradient: AppColors.heroGradient),
+          child: SafeArea(
           bottom: false,
           child: LayoutBuilder(
             builder: (context, constraints) {
@@ -433,6 +435,7 @@ class _LoginState extends State<Login> with TickerProviderStateMixin {
                 ),
               );
             },
+            ),
           ),
         ),
       ),
@@ -569,6 +572,7 @@ class _LoginState extends State<Login> with TickerProviderStateMixin {
                       color: AppColors.accentGreen,
                       size: 20,
                     ),
+                    maxLength: 13,
                     validator: (val) {
                       final raw = val?.trim() ?? '';
                       if (raw.isEmpty) {
@@ -580,6 +584,7 @@ class _LoginState extends State<Login> with TickerProviderStateMixin {
                       }
                       return null;
                     },
+                    isRequired: true,
                   ),
                 ),
                 const SizedBox(height: 16),
@@ -632,6 +637,7 @@ class _LoginState extends State<Login> with TickerProviderStateMixin {
                       }
                       return null;
                     },
+                    isRequired: true,
                   ),
                 ),
                 const SizedBox(height: 24),

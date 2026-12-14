@@ -793,7 +793,7 @@ class AuthService {
 
   // ── Profil ─────────────────────────────────────────────────────────────────
 
-  /// PUT /api/profile  — perbarui nama & alamat
+  /// POST /api/profile/update  — perbarui nama & alamat
   Future<Map<String, dynamic>> updateProfile({
     required String namaLengkap,
     String? alamat,
@@ -802,8 +802,8 @@ class AuthService {
       final baseUrl = await getBaseUrl();
       final headers = await _authHeaders();
       final response = await http
-          .put(
-            Uri.parse('$baseUrl/profile'),
+          .post(
+            Uri.parse('$baseUrl/profile/update'),
             headers: headers,
             body: jsonEncode({
               'nama_lengkap': namaLengkap,

@@ -72,21 +72,22 @@ class _RiwayatMutasiScreenState extends State<RiwayatMutasiScreen> {
     final filteredList = _filteredMutasiList;
 
     return Scaffold(
-      backgroundColor: AppColors.canvasWarm,
-      appBar: AppBar(
-        backgroundColor: AppColors.houseGreen,
-        foregroundColor: Colors.white,
-        scrolledUnderElevation: 0,
-        title: Text('Riwayat Mutasi', style: AppTypography.h2(color: Colors.white)),
-        systemOverlayStyle: SystemUiOverlayStyle.light,
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.refresh_rounded),
-            tooltip: 'Segarkan',
-            onPressed: _loadMutasi,
-          ),
-        ],
+  backgroundColor: AppColors.canvasWarm,
+  appBar: AppBar(
+    backgroundColor: Colors.transparent, 
+    surfaceTintColor: Colors.white, 
+    foregroundColor: Colors.black,
+    scrolledUnderElevation: 0,
+    title: Text('Riwayat Mutasi', style: AppTypography.h2(color: Colors.black)),
+    systemOverlayStyle: SystemUiOverlayStyle.dark, // 4. Ubah ikon baterai/jam status bar jadi gelap
+    actions: [
+      IconButton(
+        icon: const Icon(Icons.refresh_rounded),
+        tooltip: 'Segarkan',
+        onPressed: _loadMutasi,
       ),
+    ],
+  ),
       body: _isLoading
           ? const Center(child: CircularProgressIndicator(color: AppColors.accentGreen))
           : RefreshIndicator(
@@ -123,7 +124,7 @@ class _RiwayatMutasiScreenState extends State<RiwayatMutasiScreen> {
     return Container(
       padding: const EdgeInsets.all(24),
       decoration: BoxDecoration(
-        color: AppColors.houseGreen,
+        gradient: AppColors.heroGradient,
         borderRadius: BorderRadius.circular(24),
         boxShadow: [
           BoxShadow(
@@ -185,7 +186,7 @@ class _RiwayatMutasiScreenState extends State<RiwayatMutasiScreen> {
                       Container(
                         padding: const EdgeInsets.all(6),
                         decoration: BoxDecoration(
-                          color: AppColors.accentGreen.withValues(alpha: 0.2),
+                          color: Colors.white.withValues(alpha: 0.2),
                           shape: BoxShape.circle,
                         ),
                         child: const Icon(
@@ -226,13 +227,13 @@ class _RiwayatMutasiScreenState extends State<RiwayatMutasiScreen> {
                       Container(
                         padding: const EdgeInsets.all(6),
                         decoration: BoxDecoration(
-                          color: AppColors.error.withValues(alpha: 0.2),
+                          color: Colors.white.withValues(alpha: 0.2),
                           shape: BoxShape.circle,
                         ),
                         child: const Icon(
                           Icons.arrow_upward_rounded,
                           size: 16,
-                          color: Color(0xFFFCA5A5),
+                          color: AppColors.error,
                         ),
                       ),
                       const SizedBox(width: 10),

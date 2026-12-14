@@ -23,6 +23,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
   Map<String, dynamic>? _user;
   Map<String, dynamic>? _dashboardData;
   bool _isLoading = true;
+  bool _contactVisible = false;
+  bool _balanceVisible = false;
 
   @override
   void initState() {
@@ -47,6 +49,18 @@ class _ProfileScreenState extends State<ProfileScreen> {
     return role == 'pengurus' ||
         _user?['pengurus'] != null ||
         (_user?['role_data'] != null && _user?['role_data']['jabatan'] != null);
+  }
+
+  String _mask(String s) => '*' * s.length.clamp(4, 16);
+
+  void _toggleContact() {
+    HapticFeedback.selectionClick();
+    setState(() => _contactVisible = !_contactVisible);
+  }
+
+  void _toggleBalance() {
+    HapticFeedback.selectionClick();
+    setState(() => _balanceVisible = !_balanceVisible);
   }
 
   void _onNavTap(int index) {
@@ -152,7 +166,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
               bottom: MediaQuery.of(ctx).viewInsets.bottom,
             ),
             decoration: const BoxDecoration(
-              color: Colors.white,
+              color: AppColors.canvasWarm,
               borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
             ),
             child: SingleChildScrollView(
@@ -215,6 +229,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       Icons.person_outline_rounded,
                       color: AppColors.textHint,
                     ),
+                    isRequired: true,
+                    maxLength: 100,
                   ),
                   const SizedBox(height: 16),
                   EcoTextField(
@@ -225,6 +241,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       Icons.home_outlined,
                       color: AppColors.textHint,
                     ),
+                    isRequired: false,
+                    maxLength: 200,
                   ),
                   const SizedBox(height: 24),
                   EcoPrimaryButton(
@@ -296,7 +314,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
               bottom: MediaQuery.of(ctx).viewInsets.bottom,
             ),
             decoration: const BoxDecoration(
-              color: Colors.white,
+              color: AppColors.canvasWarm,
               borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
             ),
             child: SingleChildScrollView(
@@ -360,6 +378,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       Icons.lock_outline_rounded,
                       color: AppColors.textHint,
                     ),
+                    isRequired: true,
+                    maxLength: 128,
                   ),
                   const SizedBox(height: 14),
                   EcoTextField(
@@ -371,6 +391,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       Icons.vpn_key_outlined,
                       color: AppColors.textHint,
                     ),
+                    isRequired: true,
+                    maxLength: 128,
                   ),
                   const SizedBox(height: 14),
                   EcoTextField(
@@ -382,6 +404,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       Icons.check_circle_outline_rounded,
                       color: AppColors.textHint,
                     ),
+                    isRequired: true,
+                    maxLength: 128,
                   ),
                   const SizedBox(height: 24),
                   EcoPrimaryButton(
@@ -458,7 +482,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
       builder: (ctx) => Container(
         height: MediaQuery.of(ctx).size.height * 0.72,
         decoration: const BoxDecoration(
-          color: Colors.white,
+          color: AppColors.canvasWarm,
           borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
         ),
         child: Column(
@@ -520,9 +544,15 @@ class _ProfileScreenState extends State<ProfileScreen> {
     return Container(
       margin: const EdgeInsets.only(bottom: 12),
       decoration: BoxDecoration(
-        color: AppColors.background,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: AppColors.borderLight),
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(16),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.04),
+            blurRadius: 8,
+            offset: const Offset(0, 2),
+          ),
+        ],
       ),
       child: ExpansionTile(
         title: Text(
@@ -531,7 +561,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
             fontWeight: FontWeight.w600,
           ),
         ),
-        iconColor: AppColors.primary,
+        iconColor: AppColors.accentGreen,
         collapsedIconColor: AppColors.textSecondary,
         childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
         children: [
@@ -548,9 +578,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
   Widget build(BuildContext context) {
     if (_isLoading) {
       return const Scaffold(
-        backgroundColor: AppColors.background,
+        backgroundColor: AppColors.canvasWarm,
         body: Center(
-          child: CircularProgressIndicator(color: AppColors.primary),
+          child: CircularProgressIndicator(color: AppColors.accentGreen),
         ),
       );
     }
@@ -574,13 +604,13 @@ class _ProfileScreenState extends State<ProfileScreen> {
         );
 
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: AppColors.canvasWarm,
       body: EcoResponsiveBody(
         currentIndex: 4,
         onTap: _onNavTap,
         onScanTap: () => EcoScanModal.show(context),
         child: RefreshIndicator(
-          color: AppColors.primary,
+          color: AppColors.accentGreen,
           onRefresh: _loadProfileData,
           child: SingleChildScrollView(
             physics: const AlwaysScrollableScrollPhysics(
@@ -598,11 +628,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     right: 20,
                   ),
                   decoration: const BoxDecoration(
-                    gradient: LinearGradient(
-                      colors: [Color(0xFF005232), Color(0xFF006D44)],
-                      begin: Alignment.topLeft,
-                      end: Alignment.bottomRight,
-                    ),
+                    gradient: AppColors.heroGradient,
                     borderRadius: BorderRadius.vertical(
                       bottom: Radius.circular(28),
                     ),
@@ -679,10 +705,40 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         ).copyWith(fontSize: 20),
                       ),
                       const SizedBox(height: 4),
-                      Text(
-                        '$wa • $alamat',
-                        style: AppTypography.bodySmall(
-                          color: Colors.white.withValues(alpha: 0.85),
+                      Semantics(
+                        button: true,
+                        label: _contactVisible
+                            ? 'Nomor WhatsApp $wa dan alamat $alamat. Ketuk untuk menyembunyikan'
+                            : 'Data kontak disembunyikan. Ketuk untuk menampilkan',
+                        onTap: _toggleContact,
+                        child: GestureDetector(
+                          behavior: HitTestBehavior.opaque,
+                          onTap: _toggleContact,
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Flexible(
+                                child: Text(
+                                  _contactVisible
+                                      ? '$wa • $alamat'
+                                      : '${_mask(wa)} • ${_mask(alamat)}',
+                                  style: AppTypography.bodySmall(
+                                    color: Colors.white.withValues(
+                                      alpha: 0.85,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(width: 6),
+                              Icon(
+                                _contactVisible
+                                    ? Icons.visibility_outlined
+                                    : Icons.visibility_off_outlined,
+                                color: Colors.white.withValues(alpha: 0.85),
+                                size: 16,
+                              ),
+                            ],
+                          ),
                         ),
                       ),
                       const SizedBox(height: 8),
@@ -728,14 +784,13 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   child: Container(
                     padding: const EdgeInsets.all(18),
                     decoration: BoxDecoration(
-                      color: Colors.white,
-                      borderRadius: BorderRadius.circular(18),
-                      border: Border.all(color: AppColors.borderLight),
+                      color: AppColors.surface,
+                      borderRadius: BorderRadius.circular(20),
                       boxShadow: [
                         BoxShadow(
                           color: Colors.black.withValues(alpha: 0.04),
-                          blurRadius: 10,
-                          offset: const Offset(0, 3),
+                          blurRadius: 12,
+                          offset: const Offset(0, 4),
                         ),
                       ],
                     ),
@@ -746,19 +801,51 @@ class _ProfileScreenState extends State<ProfileScreen> {
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text(
-                                _isPengurus
-                                    ? 'Hak Akses Sistem'
-                                    : 'Saldo Tabungan',
+                                _isPengurus ? 'Hak Akses Sistem' : 'Saldo Tabungan',
                                 style: AppTypography.caption(
                                   color: AppColors.textMuted,
                                 ),
                               ),
                               const SizedBox(height: 4),
-                              Text(
-                                _isPengurus ? 'Pengurus Posko' : 'Rp $saldoFmt',
-                                style: AppTypography.h2(
-                                  color: AppColors.primary,
-                                ).copyWith(fontSize: 18),
+                              Row(
+                                children: [
+                                  Flexible(
+                                    child: Text(
+                                      _isPengurus
+                                          ? 'Pengurus Posko'
+                                          : (_balanceVisible
+                                                ? 'Rp $saldoFmt'
+                                                : 'Rp ******'),
+                                      style: AppTypography.h2(
+                                        color: AppColors.accentGreen,
+                                      ).copyWith(fontSize: 18),
+                                    ),
+                                  ),
+                                  if (!_isPengurus) ...[
+                                    const SizedBox(width: 4),
+                                    Semantics(
+                                      button: true,
+                                      label: _balanceVisible
+                                          ? 'Saldo Rp $saldoFmt. Ketuk untuk menyembunyikan saldo'
+                                          : 'Saldo disembunyikan. Ketuk untuk menampilkan saldo',
+                                      onTap: _toggleBalance,
+                                      child: GestureDetector(
+                                        behavior: HitTestBehavior.opaque,
+                                        onTap: _toggleBalance,
+                                        child: Padding(
+                                          padding: const EdgeInsets.all(6),
+                                          child: Icon(
+                                            _balanceVisible
+                                                ? Icons.visibility_outlined
+                                                : Icons.visibility_off_outlined,
+                                            color: AppColors.textMuted,
+                                            size: 18,
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ],
                               ),
                             ],
                           ),
@@ -813,9 +900,15 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       const SizedBox(height: 10),
                       Container(
                         decoration: BoxDecoration(
-                          color: Colors.white,
-                          borderRadius: BorderRadius.circular(16),
-                          border: Border.all(color: AppColors.borderLight),
+                          color: AppColors.surface,
+                          borderRadius: BorderRadius.circular(20),
+                          boxShadow: [
+                            BoxShadow(
+                              color: Colors.black.withValues(alpha: 0.04),
+                              blurRadius: 12,
+                              offset: const Offset(0, 4),
+                            ),
+                          ],
                         ),
                         child: Column(
                           children: [
@@ -862,9 +955,15 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       const SizedBox(height: 10),
                       Container(
                         decoration: BoxDecoration(
-                          color: Colors.white,
-                          borderRadius: BorderRadius.circular(16),
-                          border: Border.all(color: AppColors.borderLight),
+                          color: AppColors.surface,
+                          borderRadius: BorderRadius.circular(20),
+                          boxShadow: [
+                            BoxShadow(
+                              color: Colors.black.withValues(alpha: 0.04),
+                              blurRadius: 12,
+                              offset: const Offset(0, 4),
+                            ),
+                          ],
                         ),
                         child: Column(
                           children: [
@@ -909,7 +1008,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   padding: const EdgeInsets.symmetric(horizontal: 20),
                   child: SizedBox(
                     width: double.infinity,
-                    height: 48,
+                    height: 52,
                     child: OutlinedButton.icon(
                       onPressed: _handleLogout,
                       icon: const Icon(
@@ -924,10 +1023,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         ).copyWith(fontSize: 14),
                       ),
                       style: OutlinedButton.styleFrom(
-                        side: const BorderSide(color: Color(0xFFFCA5A5)),
-                        backgroundColor: const Color(0xFFFEF2F2),
+                        side: const BorderSide(color: AppColors.error),
+                        backgroundColor: AppColors.surface,
                         shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(12),
+                          borderRadius: BorderRadius.circular(28),
                         ),
                       ),
                     ),
@@ -964,13 +1063,13 @@ class _ProfileScreenState extends State<ProfileScreen> {
           child: Row(
             children: [
               Container(
-                width: 38,
-                height: 38,
+                width: 40,
+                height: 40,
                 decoration: BoxDecoration(
-                  color: AppColors.primaryLight,
-                  borderRadius: BorderRadius.circular(10),
+                  color: AppColors.mintWash,
+                  borderRadius: BorderRadius.circular(12),
                 ),
-                child: Icon(icon, color: AppColors.primary, size: 20),
+                child: Icon(icon, color: AppColors.accentGreen, size: 22),
               ),
               const SizedBox(width: 14),
               Expanded(

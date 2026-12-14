@@ -122,6 +122,7 @@ class _CatatSetoranScreenState extends State<CatatSetoranScreen> {
           content: TextField(
             controller: ctrl,
             maxLines: 3,
+            maxLength: 255,
             decoration: InputDecoration(
               labelText: 'Alasan penolakan (opsional)',
               hintText: 'Misal: Berat fisik berbeda atau sampah masih tercampur.',
@@ -382,7 +383,7 @@ class _CatatSetoranScreenState extends State<CatatSetoranScreen> {
     return Container(
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
-        color: AppColors.houseGreen,
+        gradient: AppColors.heroGradient,
         borderRadius: BorderRadius.circular(22),
       ),
       child: Row(
@@ -547,7 +548,26 @@ class _CatatSetoranScreenState extends State<CatatSetoranScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(namaWarga, style: AppTypography.h3()),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Text(namaWarga, style: AppTypography.h3()),
+                        ),
+                        Icon(
+                          status == 'disetujui'
+                              ? Icons.check_circle_rounded
+                              : (status == 'ditolak'
+                                  ? Icons.cancel_rounded
+                                  : Icons.hourglass_top_rounded),
+                          size: 20,
+                          color: status == 'disetujui'
+                              ? AppColors.accentGreen
+                              : (status == 'ditolak'
+                                  ? AppColors.error
+                                  : AppColors.textSecondary),
+                        ),
+                      ],
+                    ),
                     const SizedBox(height: 2),
                     Text(
                       '$hunianTag · ${item['alamat']?.toString() ?? '-'}',

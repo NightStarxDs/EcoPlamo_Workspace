@@ -568,17 +568,6 @@ class _KatalogScreenState extends State<KatalogScreen> {
 
   // ---------------- Navigasi ----------------
 
-  void _kembali() {
-    if (Navigator.canPop(context)) {
-      Navigator.pop(context);
-    } else {
-      Navigator.pushReplacementNamed(
-        context,
-        _isPengurus ? '/pengurus-dashboard' : '/warga-dashboard',
-      );
-    }
-  }
-
   void _onNavTap(int index) {
     HapticFeedback.selectionClick();
     if (index == 1) return;
@@ -601,6 +590,53 @@ class _KatalogScreenState extends State<KatalogScreen> {
     } else if (index == 4) {
       Navigator.pushReplacementNamed(context, '/profile');
     }
+  }
+
+  PreferredSizeWidget _buildAppBar() {
+    return AppBar(
+      backgroundColor: Colors.transparent,
+      flexibleSpace: Container(
+        decoration: BoxDecoration(gradient: AppColors.heroGradient),
+      ),
+      foregroundColor: Colors.white,
+      scrolledUnderElevation: 0,
+      systemOverlayStyle: SystemUiOverlayStyle.light,
+      leadingWidth: 64,
+      leading: Padding(
+        padding: const EdgeInsets.only(left: 20, top: 8, bottom: 8),
+        child: Image.asset(
+          'assets/images/Logo-Without-BG.png',
+          fit: BoxFit.contain,
+          excludeFromSemantics: true,
+          errorBuilder: (_, _, _) =>
+              const Icon(Icons.eco_rounded, color: Colors.white, size: 28),
+        ),
+      ),
+      titleSpacing: 6,
+      title: Semantics(
+        header: true,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text('Eco Plamo', style: AppTypography.h2(color: Colors.white)),
+            Text(
+              'Katalog Sampah',
+              style: AppTypography.caption(
+                color: Colors.white.withValues(alpha: 0.8),
+              ),
+            ),
+          ],
+        ),
+      ),
+      actions: [
+        IconButton(
+          tooltip: 'Segarkan',
+          icon: const Icon(Icons.refresh_rounded, color: Colors.white, size: 22),
+          onPressed: _loadKatalog,
+        ),
+      ],
+    );
   }
 
   void _bukaFilter() {
@@ -652,6 +688,7 @@ class _KatalogScreenState extends State<KatalogScreen> {
     final reduceMotion = MediaQuery.of(context).disableAnimations;
     return Scaffold(
       backgroundColor: AppColors.canvasWarm,
+      appBar: _buildAppBar(),
       floatingActionButton: _isPengurus
           ? FloatingActionButton.extended(
               backgroundColor: AppColors.accentGreen,
@@ -683,12 +720,11 @@ class _KatalogScreenState extends State<KatalogScreen> {
             EcoScanModal.show(context);
           }
         },
-        child: SafeArea(
-          bottom: false,
-          child: Column(
-            children: [
-              _buildUnifiedHeader(),
-              Expanded(
+        child: Column(
+          children: [
+            Expanded(
+              child: SafeArea(
+                bottom: false,
                 child: RefreshIndicator(
                   color: AppColors.brandEmerald,
                   onRefresh: _loadKatalog,
@@ -717,8 +753,8 @@ class _KatalogScreenState extends State<KatalogScreen> {
                   ),
                 ),
               ),
-            ],
-          ),
+            ),
+          ],
         ),
       ),
       bottomNavigationBar: EcoBottomNavBar(
@@ -738,66 +774,7 @@ class _KatalogScreenState extends State<KatalogScreen> {
     );
   }
 
-  /// Header tunggal, hangat, dan bersih
-  Widget _buildUnifiedHeader() {
-    return Container(
-      color: AppColors.canvasWarm,
-      padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
-      child: Row(
-        children: [
-          Material(
-            color: AppColors.surfaceCeramic,
-            shape: const CircleBorder(),
-            child: InkWell(
-              customBorder: const CircleBorder(),
-              onTap: _kembali,
-              child: const SizedBox(
-                width: 38,
-                height: 38,
-                child: Icon(
-                  Icons.arrow_back_rounded,
-                  color: AppColors.textPrimary,
-                  size: 20,
-                ),
-              ),
-            ),
-          ),
-          const SizedBox(width: 14),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(
-                  'Katalog Sampah',
-                  style: AppTypography.h3(color: AppColors.textPrimary),
-                ),
-                Text(
-                  _isPengurus
-                      ? 'Kelola spesifikasi & harga sampah posko'
-                      : 'Daftar harga daur ulang terpilah',
-                  style: AppTypography.caption(
-                    color: AppColors.textSecondary,
-                  ),
-                ),
-              ],
-            ),
-          ),
-          IconButton(
-            tooltip: 'Segarkan',
-            icon: const Icon(
-              Icons.refresh_rounded,
-              color: AppColors.textSecondary,
-              size: 22,
-            ),
-            onPressed: _loadKatalog,
-          ),
-        ],
-      ),
-    );
-  }
-
-  /// Hero band House Green (#1E3932) ala Warm & Alive Flagship (tanpa nested box)
+  /// Hero band Gradasi Hijau
   Widget _buildHeroSummary() {
     final total = _items.length;
     final aktif = _items.where((i) => i.status == 'aktif').length;
@@ -807,7 +784,7 @@ class _KatalogScreenState extends State<KatalogScreen> {
       margin: const EdgeInsets.fromLTRB(16, 6, 16, 14),
       padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
-        color: AppColors.houseGreen,
+        gradient: AppColors.heroGradient,
         borderRadius: BorderRadius.circular(22),
       ),
       child: _isPengurus
@@ -860,28 +837,34 @@ class _KatalogScreenState extends State<KatalogScreen> {
                     ],
                   ),
                 ),
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-                  decoration: BoxDecoration(
-                    color: AppColors.goldLightTint,
-                    borderRadius: BorderRadius.circular(999),
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      const Icon(
-                        Icons.spa_rounded,
-                        size: 14,
-                        color: AppColors.prestigeGold,
-                      ),
-                      const SizedBox(width: 4),
-                      Text(
-                        'Harga Posko',
-                        style: AppTypography.caption(
-                          color: AppColors.textPrimary,
-                        ).copyWith(fontWeight: FontWeight.w700),
-                      ),
-                    ],
+                const SizedBox(width: 8),
+                Flexible(
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                    decoration: BoxDecoration(
+                      color: AppColors.goldLightTint,
+                      borderRadius: BorderRadius.circular(999),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Icon(
+                          Icons.spa_rounded,
+                          size: 14,
+                          color: AppColors.prestigeGold,
+                        ),
+                        const SizedBox(width: 4),
+                        Flexible(
+                          child: Text(
+                            'Harga Posko',
+                            style: AppTypography.caption(
+                              color: AppColors.textPrimary,
+                            ).copyWith(fontWeight: FontWeight.w700),
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
               ],

@@ -77,6 +77,8 @@ class _WargaDashboardState extends State<WargaDashboard>
   int _maksimalPerWarga = 0;
   bool _jadwalAktif = false;
   String _nextRedeem = '-';
+  String _tanggalMulai = '-';
+  String _tanggalSelesai = '-';
   Map<String, dynamic>? _pencairanMenunggu;
   Map<String, dynamic> _kontribusiData = {};
   List<_AktivitasData> _aktivitasList = [];
@@ -109,10 +111,25 @@ class _WargaDashboardState extends State<WargaDashboard>
 
   String get _balanceText => _isLoadingUser ? 'Memuat…' : _rupiah(_saldo);
 
-  String get _nextRedeemLabel =>
-      (_nextRedeem.trim().isEmpty || _nextRedeem.trim() == '-')
-      ? 'Belum dijadwalkan'
-      : _nextRedeem;
+  String get _nextRedeemLabel {
+    if (_tanggalMulai == '-' || _tanggalSelesai == '-') {
+      return 'Belum dijadwalkan';
+    }
+    return '${_formatDate(_tanggalMulai)} s/d ${_formatDate(_tanggalSelesai)}';
+  }
+
+  String _formatDate(String dateStr) {
+    try {
+      final date = DateTime.parse(dateStr);
+      const months = [
+        'Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun',
+        'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'
+      ];
+      return '${date.day} ${months[date.month - 1]} ${date.year}';
+    } catch (_) {
+      return dateStr;
+    }
+  }
 
   String get _bulanTahunAktif {
     const months = [
@@ -236,6 +253,8 @@ class _WargaDashboardState extends State<WargaDashboard>
           if (pp != null) {
             _maksimalPerWarga = (pp['maksimal_per_warga'] as num?)?.toInt() ?? 0;
             _jadwalAktif = pp['is_active'] == true;
+            _tanggalMulai = pp['tanggal_mulai']?.toString() ?? '-';
+            _tanggalSelesai = pp['tanggal_selesai']?.toString() ?? '-';
           }
           _nextRedeem = dash['next_redeem'] ?? '-';
           _pencairanMenunggu = dash['pencairan_menunggu'];
@@ -453,7 +472,10 @@ class _WargaDashboardState extends State<WargaDashboard>
   // ---------------------------------------------------------------------------
   PreferredSizeWidget _buildAppBar() {
     return AppBar(
-      backgroundColor: AppColors.houseGreen,
+      backgroundColor: Colors.transparent,
+      flexibleSpace: Container(
+        decoration: BoxDecoration(gradient: AppColors.heroGradient),
+      ),
       foregroundColor: Colors.white, // 6.4:1
       scrolledUnderElevation: 0,
       systemOverlayStyle: SystemUiOverlayStyle.light,
@@ -629,68 +651,9 @@ class _WargaDashboardState extends State<WargaDashboard>
                         ),
                       ],
                     ),
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 10,
-                        vertical: 4,
-                      ),
-                      decoration: BoxDecoration(
-                        color: AppColors.mintWash,
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                      child: Text(
-                        'Warga Aktif',
-                        style: AppTypography.caption(
-                          color: AppColors.accentGreen,
-                        ).copyWith(fontWeight: FontWeight.w600, fontSize: 12),
-                      ),
-                    ),
                   ],
                 ),
               ],
-            ),
-          ),
-          const SizedBox(width: 12),
-          // Streak badge (nilai "3 Hari" masih hardcode — lihat catatan).
-          Semantics(
-            label: 'Streak 3 hari berturut-turut',
-            excludeSemantics: true,
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-              decoration: BoxDecoration(
-                color: AppColors.warning.withValues(alpha: 0.12),
-                borderRadius: BorderRadius.circular(16),
-                border: Border.all(
-                  color: AppColors.warningDark.withValues(alpha: 0.3),
-                ),
-              ),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  const Icon(
-                    Icons.local_fire_department_rounded,
-                    color: AppColors.warningDark,
-                    size: 22,
-                  ),
-                  const SizedBox(width: 8),
-                  Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text(
-                        '3 Hari',
-                        style: AppTypography.caption(
-                          color: AppColors.textPrimary,
-                        ).copyWith(fontWeight: FontWeight.w700, height: 1.2, fontSize: 13),
-                      ),
-                      Text(
-                        'Streak',
-                        style: AppTypography.caption(color: AppColors.textSecondary).copyWith(height: 1.2, fontSize: 11),
-                      ),
-                    ],
-                  ),
-                ],
-              ),
             ),
           ),
         ],
@@ -707,7 +670,7 @@ class _WargaDashboardState extends State<WargaDashboard>
       margin: const EdgeInsets.symmetric(horizontal: 16),
       padding: const EdgeInsets.all(24),
       decoration: BoxDecoration(
-        color: AppColors.houseGreen,
+        gradient: AppColors.heroGradient,
         borderRadius: BorderRadius.circular(28),
         boxShadow: [
           BoxShadow(
@@ -759,7 +722,6 @@ class _WargaDashboardState extends State<WargaDashboard>
               child: ConstrainedBox(
                 constraints: const BoxConstraints(minHeight: _kTarget),
                 child: Row(
-                  mainAxisSize: MainAxisSize.min,
                   children: [
                     Flexible(
                       child: AnimatedSwitcher(
@@ -773,7 +735,7 @@ class _WargaDashboardState extends State<WargaDashboard>
                           child: Text(
                             _balanceVisible
                                 ? _balanceText
-                                : 'Rp \u25CF\u25CF\u25CF\u25CF\u25CF\u25CF',
+                                : 'Rp ******',
                             style: AppTypography.displayBold(
                               color: Colors.white, // 6.4–9.5:1
                             ),
@@ -834,7 +796,7 @@ class _WargaDashboardState extends State<WargaDashboard>
           Divider(height: 1, color: _onGreen(0.14)),
           const SizedBox(height: 16),
 
-          // Next redeem
+          // Tanggal Redeem
           Row(
             children: [
               Icon(
@@ -848,7 +810,7 @@ class _WargaDashboardState extends State<WargaDashboard>
                   TextSpan(
                     children: [
                       TextSpan(
-                        text: 'Next Redeem: ',
+                        text: 'Tanggal Redeem: ',
                         style: AppTypography.caption(color: _onGreen()),
                       ),
                       TextSpan(
@@ -1841,7 +1803,7 @@ class _WargaDashboardState extends State<WargaDashboard>
                   Container(
                     padding: const EdgeInsets.all(20),
                     decoration: BoxDecoration(
-                      color: AppColors.houseGreen,
+                      gradient: AppColors.heroGradient,
                       borderRadius: BorderRadius.circular(20),
                     ),
                     child: Column(
@@ -1930,7 +1892,7 @@ class _WargaDashboardState extends State<WargaDashboard>
                       child: Row(
                         children: [
                           const Icon(
-                            Icons.info_outline_rounded,
+                            Icons.account_balance_wallet_outlined,
                             color: AppColors.accentGreen,
                             size: 18,
                           ),
@@ -1960,7 +1922,7 @@ class _WargaDashboardState extends State<WargaDashboard>
                       child: Row(
                         children: [
                           const Icon(
-                            Icons.info_outline_rounded,
+                            Icons.warning_rounded,
                             color: AppColors.warningDark,
                             size: 22,
                           ),

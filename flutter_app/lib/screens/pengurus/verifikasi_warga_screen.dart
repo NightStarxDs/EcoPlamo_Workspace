@@ -159,9 +159,12 @@ class _VerifikasiWargaScreenState extends State<VerifikasiWargaScreen>
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: AppColors.canvasWarm,
       appBar: AppBar(
-        backgroundColor: AppColors.primary,
+        backgroundColor: Colors.transparent,
+        flexibleSpace: Container(
+          decoration: BoxDecoration(gradient: AppColors.heroGradient),
+        ),
         foregroundColor: Colors.white,
         systemOverlayStyle: SystemUiOverlayStyle.light,
         scrolledUnderElevation: 0,
@@ -761,7 +764,7 @@ class _SetujuiDialogState extends State<_SetujuiDialog> {
 
               // Biaya Pendaftaran
               Text(
-                'Biaya Kas Posko (Rp)',
+                'Biaya Kas Posko (Rp) *',
                 style: AppTypography.caption(color: AppColors.textSecondary)
                     .copyWith(fontWeight: FontWeight.w600),
               ),
@@ -770,6 +773,7 @@ class _SetujuiDialogState extends State<_SetujuiDialog> {
                 controller: _biayaCtrl,
                 keyboardType: TextInputType.number,
                 inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                maxLength: 10,
                 style: AppTypography.bodyMedium(color: AppColors.textPrimary),
                 decoration: InputDecoration(
                   prefixText: 'Rp ',

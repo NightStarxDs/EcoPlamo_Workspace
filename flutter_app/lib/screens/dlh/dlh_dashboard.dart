@@ -321,7 +321,7 @@ class _DlhDashboardState extends State<DlhDashboard>
     }
 
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: AppColors.canvasWarm,
       appBar: _buildAppBar(),
       body: EcoResponsiveBody(
         currentIndex: _currentNavIndex,
@@ -370,7 +370,10 @@ class _DlhDashboardState extends State<DlhDashboard>
   PreferredSizeWidget _buildAppBar() {
     final nip = _currentUser?['role_data']?['nip_pegawai'] ?? '-';
     return AppBar(
-      backgroundColor: AppColors.primary,
+      backgroundColor: Colors.transparent,
+      flexibleSpace: Container(
+        decoration: BoxDecoration(gradient: AppColors.heroGradient),
+      ),
       foregroundColor: Colors.white,
       scrolledUnderElevation: 0,
       systemOverlayStyle: SystemUiOverlayStyle.light,

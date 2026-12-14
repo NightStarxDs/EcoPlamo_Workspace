@@ -75,14 +75,19 @@ class PengurusController extends Controller
         }
 
         // 3. Statistik Breakdown Per Kategori Sampah (setoran disetujui)
+        // Gunakan field 'jenis' untuk konsistensi dengan pill di katalog
         $kategoriStats = DetailSetoran::join('setoran', 'detail_setoran.id_setoran', '=', 'setoran.id_setoran')
+            ->join('kategori_sampah', 'detail_setoran.id_kategori', '=', 'kategori_sampah.id_kategori')
             ->where('setoran.status', 'disetujui')
-            ->select('detail_setoran.id_kategori', DB::raw('SUM(detail_setoran.berat_kg) as total_berat'), DB::raw('SUM(detail_setoran.subtotal_rp) as total_rp'))
-            ->groupBy('detail_setoran.id_kategori')
-            ->with('kategori')
+            ->select(
+                DB::raw("COALESCE(NULLIF(TRIM(kategori_sampah.jenis), ''), 'Lainnya') as kategori_utama"),
+                DB::raw('SUM(detail_setoran.berat_kg) as total_berat'),
+                DB::raw('SUM(detail_setoran.subtotal_rp) as total_rp')
+            )
+            ->groupBy('kategori_utama')
             ->get()
             ->map(function ($item) use ($totalSampahKg) {
-                $nama = $item->kategori ? $item->kategori->nama_kategori : 'Lainnya';
+                $nama = $item->kategori_utama;
                 $berat = (float) $item->total_berat;
                 $persen = $totalSampahKg > 0 ? round(($berat / $totalSampahKg) * 100, 1) : 0;
                 return [
@@ -91,7 +96,9 @@ class PengurusController extends Controller
                     'total_rp' => (float) $item->total_rp,
                     'persentase' => $persen,
                 ];
-            });
+            })
+            ->sortByDesc('total_kg')
+            ->values();
 
         return response()->json([
             'success' => true,
@@ -1170,6 +1177,7 @@ HTML;
             ->where('status', 'disetujui')
             ->sum('nominal_pencairan'), 2);
 
+        // Gunakan field 'jenis' untuk konsistensi dengan pill di katalog
         $rincianKategori = DB::table('detail_setoran')
             ->join('setoran', 'detail_setoran.id_setoran', '=', 'setoran.id_setoran')
             ->join('kategori_sampah', 'detail_setoran.id_kategori', '=', 'kategori_sampah.id_kategori')

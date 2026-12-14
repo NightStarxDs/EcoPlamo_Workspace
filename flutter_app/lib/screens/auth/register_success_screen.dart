@@ -68,11 +68,7 @@ class RegisterSuccessScreen extends StatelessWidget {
                 width: double.infinity,
                 padding: EdgeInsets.fromLTRB(24, statusBarHeight + 20, 24, 32),
                 decoration: const BoxDecoration(
-                  gradient: LinearGradient(
-                    begin: Alignment.topCenter,
-                    end: Alignment.bottomCenter,
-                    colors: [AppColors.houseGreen, AppColors.brandEmerald],
-                  ),
+                  gradient: AppColors.heroGradient,
                 ),
                 child: Column(
                   children: [
