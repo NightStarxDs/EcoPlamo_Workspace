@@ -31,9 +31,15 @@ const List<String> _namaBulan = [
 ];
 
 BoxDecoration _flatCardDecoration() => BoxDecoration(
-      color: AppColors.cardBg,
-      borderRadius: BorderRadius.circular(AppRadius.card),
-      border: Border.all(color: AppColors.line),
+      color: AppColors.surface,
+      borderRadius: BorderRadius.circular(20),
+      boxShadow: [
+        BoxShadow(
+          color: Colors.black.withValues(alpha: 0.04),
+          blurRadius: 12,
+          offset: const Offset(0, 4),
+        ),
+      ],
     );
 
 class LaporanPengurusScreen extends StatefulWidget {
@@ -147,7 +153,7 @@ class _LaporanPengurusScreenState extends State<LaporanPengurusScreen> {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(res['message']?.toString() ?? 'Laporan diproses.'),
-        backgroundColor: ok ? AppColors.primary : AppColors.error,
+        backgroundColor: ok ? AppColors.accentGreen : AppColors.error,
       ),
     );
     if (ok) await _loadLaporan();
@@ -171,9 +177,9 @@ class _LaporanPengurusScreenState extends State<LaporanPengurusScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: AppColors.canvasWarm,
       appBar: AppBar(
-        backgroundColor: AppColors.primary,
+        backgroundColor: AppColors.houseGreen,
         foregroundColor: Colors.white,
         scrolledUnderElevation: 0,
         systemOverlayStyle: SystemUiOverlayStyle.light,
@@ -190,7 +196,7 @@ class _LaporanPengurusScreenState extends State<LaporanPengurusScreen> {
         ],
       ),
       body: RefreshIndicator(
-        color: AppColors.primary,
+        color: AppColors.accentGreen,
         onRefresh: _loadLaporan,
         child: ListView(
           physics: const AlwaysScrollableScrollPhysics(
@@ -292,12 +298,8 @@ class _LaporanPengurusScreenState extends State<LaporanPengurusScreen> {
     return Container(
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          colors: [AppColors.heroFrom, AppColors.heroTo],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ),
-        borderRadius: BorderRadius.circular(AppRadius.hero),
+        color: AppColors.houseGreen,
+        borderRadius: BorderRadius.circular(28),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -316,14 +318,14 @@ class _LaporanPengurusScreenState extends State<LaporanPengurusScreen> {
                     const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                 decoration: BoxDecoration(
                   color: isVerified
-                      ? AppColors.accentLight
+                      ? AppColors.mintWash
                       : Colors.white.withValues(alpha: 0.2),
                   borderRadius: BorderRadius.circular(999),
                 ),
                 child: Text(
                   isVerified ? 'Terverifikasi DLH' : statusLabel,
                   style: AppTypography.caption(
-                    color: isVerified ? AppColors.textPrimary : Colors.white,
+                    color: isVerified ? AppColors.accentGreen : Colors.white,
                   ).copyWith(fontWeight: FontWeight.w700),
                 ),
               ),
@@ -401,17 +403,17 @@ class _LaporanPengurusScreenState extends State<LaporanPengurusScreen> {
 
     return SizedBox(
       width: double.infinity,
-      height: 48,
+      height: 56,
       child: ElevatedButton.icon(
         style: ElevatedButton.styleFrom(
-          backgroundColor: AppColors.primary,
+          backgroundColor: AppColors.accentGreen,
           foregroundColor: Colors.white,
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(AppRadius.card),
+            borderRadius: BorderRadius.circular(28),
           ),
         ),
         onPressed: _isSending ? null : _kirimKeDlh,
-        icon: const Icon(Icons.send_rounded, size: 20),
+        icon: const Icon(Icons.send_rounded, size: 22),
         label: Text(
           _isSending ? 'Mengirim...' : 'Kirim Laporan ke DLH',
         ),
@@ -424,35 +426,35 @@ class _LaporanPengurusScreenState extends State<LaporanPengurusScreen> {
       children: [
         Expanded(
           child: SizedBox(
-            height: 48,
+            height: 56,
             child: ElevatedButton.icon(
               style: ElevatedButton.styleFrom(
-                backgroundColor: AppColors.primary,
+                backgroundColor: AppColors.accentGreen,
                 foregroundColor: Colors.white,
                 shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(AppRadius.input),
+                  borderRadius: BorderRadius.circular(28),
                 ),
               ),
               onPressed: () => _exportFile('pdf'),
-              icon: const Icon(Icons.picture_as_pdf_rounded, size: 20),
+              icon: const Icon(Icons.picture_as_pdf_rounded, size: 22),
               label: const Text('Ekspor PDF'),
             ),
           ),
         ),
-        const SizedBox(width: 12),
+        const SizedBox(width: 14),
         Expanded(
           child: SizedBox(
-            height: 48,
+            height: 56,
             child: OutlinedButton.icon(
               style: OutlinedButton.styleFrom(
-                foregroundColor: AppColors.primary,
-                side: const BorderSide(color: AppColors.primary),
+                foregroundColor: AppColors.accentGreen,
+                side: const BorderSide(color: AppColors.accentGreen, width: 2),
                 shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(AppRadius.input),
+                  borderRadius: BorderRadius.circular(28),
                 ),
               ),
               onPressed: () => _exportFile('excel'),
-              icon: const Icon(Icons.table_view_rounded, size: 20),
+              icon: const Icon(Icons.table_view_rounded, size: 22),
               label: const Text('Ekspor Excel'),
             ),
           ),
@@ -465,15 +467,15 @@ class _LaporanPengurusScreenState extends State<LaporanPengurusScreen> {
     return Row(
       children: [
         Container(
-          width: 32,
-          height: 32,
+          width: 36,
+          height: 36,
           decoration: BoxDecoration(
-            color: AppColors.primaryLight,
-            borderRadius: BorderRadius.circular(8),
+            color: AppColors.mintWash,
+            borderRadius: BorderRadius.circular(12),
           ),
-          child: Icon(icon, color: AppColors.primary, size: 18),
+          child: Icon(icon, color: AppColors.accentGreen, size: 20),
         ),
-        const SizedBox(width: 10),
+        const SizedBox(width: 12),
         Expanded(child: Text(title, style: AppTypography.h3())),
       ],
     );
@@ -530,7 +532,7 @@ class _LaporanPengurusScreenState extends State<LaporanPengurusScreen> {
             ),
             Text(
               '${_kg(berat)} ($persen%)',
-              style: AppTypography.caption(color: AppColors.primary)
+              style: AppTypography.caption(color: AppColors.accentGreen)
                   .copyWith(fontWeight: FontWeight.w700),
             ),
           ],
@@ -541,8 +543,8 @@ class _LaporanPengurusScreenState extends State<LaporanPengurusScreen> {
           child: LinearProgressIndicator(
             value: persen / 100,
             minHeight: 8,
-            backgroundColor: AppColors.primaryLight,
-            valueColor: const AlwaysStoppedAnimation<Color>(AppColors.primary),
+            backgroundColor: AppColors.mintWash,
+            valueColor: const AlwaysStoppedAnimation<Color>(AppColors.accentGreen),
           ),
         ),
       ],
@@ -601,13 +603,13 @@ class _LaporanPengurusScreenState extends State<LaporanPengurusScreen> {
       child: Row(
         children: [
           Container(
-            width: 40,
-            height: 40,
+            width: 44,
+            height: 44,
             decoration: BoxDecoration(
-              color: AppColors.primaryLight,
-              borderRadius: BorderRadius.circular(12),
+              color: AppColors.mintWash,
+              borderRadius: BorderRadius.circular(14),
             ),
-            child: Icon(_kategoriIcon(nama), color: AppColors.primary, size: 22),
+            child: Icon(_kategoriIcon(nama), color: AppColors.accentGreen, size: 24),
           ),
           const SizedBox(width: 12),
           Expanded(
