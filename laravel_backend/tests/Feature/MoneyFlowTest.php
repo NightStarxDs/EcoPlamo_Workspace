@@ -243,4 +243,27 @@ class MoneyFlowTest extends TestCase
 
         $this->assertEquals(0, Pencairan::where('id_warga', $warga->id_pengguna)->count());
     }
+
+    public function test_export_url_issues_signed_url_that_grants_access(): void
+    {
+        $pengurus = $this->makePengurus();
+
+        $res = $this->actingAs($pengurus, 'sanctum')
+            ->getJson('/api/pengurus/export-url?type=pdf');
+
+        $res->assertStatus(200)->assertJson(['success' => true]);
+        $url = $res->json('data.url');
+        $this->assertNotNull($url);
+        $this->assertStringContainsString('signature=', $url);
+
+        // URL bertanda tangan bisa diakses tanpa Bearer token.
+        $path = parse_url($url, PHP_URL_PATH) . '?' . parse_url($url, PHP_URL_QUERY);
+        $this->get($path)->assertStatus(200);
+    }
+
+    public function test_export_endpoint_rejects_unsigned_request(): void
+    {
+        $this->get('/api/pengurus/download/pdf')->assertStatus(403);
+        $this->get('/api/pengurus/download/pdf?u=1&signature= forged')->assertStatus(403);
+    }
 }

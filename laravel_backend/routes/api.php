@@ -10,7 +10,7 @@ use Illuminate\Support\Facades\Route;
 
 // Authentication routes (Public)
 Route::post('/register', [AuthController::class, 'register'])->middleware('throttle:10,1');
-Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:5,1');
+Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:10,1');
 
 // Katalog harga sampah (Public read)
 Route::get('/katalog', [KatalogController::class, 'index']);

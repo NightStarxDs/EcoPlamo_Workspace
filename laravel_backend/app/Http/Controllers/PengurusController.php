@@ -809,8 +809,8 @@ class PengurusController extends Controller
             'maksimal_per_warga' => 'nullable|numeric|min:5000',
             'kuota_warga' => 'nullable|integer|min:1',
             'maksimal_total_jadwal' => 'nullable|numeric|min:5000',
-            'tanggal_mulai' => 'nullable|date',
-            'tanggal_selesai' => 'nullable|date',
+            'tanggal_mulai' => 'required|date',
+            'tanggal_selesai' => 'required|date|after_or_equal:tanggal_mulai',
             'catatan_aturan' => 'nullable|string|max:500',
             'buat_pengumuman_otomatis' => 'nullable|boolean',
         ]);
@@ -821,8 +821,8 @@ class PengurusController extends Controller
             'maksimal_per_warga' => $request->maksimal_per_warga,
             'kuota_warga' => $request->kuota_warga,
             'maksimal_total_jadwal' => $request->maksimal_total_jadwal,
-            'tanggal_mulai' => $request->tanggal_mulai ?? Carbon::now(),
-            'tanggal_selesai' => $request->tanggal_selesai ?? Carbon::now()->endOfMonth(),
+            'tanggal_mulai' => $request->tanggal_mulai,
+            'tanggal_selesai' => $request->tanggal_selesai,
             'catatan_aturan' => $request->catatan_aturan,
             'created_at' => Carbon::now(),
         ]);
@@ -930,14 +930,6 @@ class PengurusController extends Controller
         $bulan = (int) $request->bulan;
         $tahun = (int) $request->tahun;
 
-        $existing = VerifikasiLaporan::where('bulan', $bulan)->where('tahun', $tahun)->first();
-        if ($existing && $existing->status === 'diverifikasi') {
-            return response()->json([
-                'success' => false,
-                'message' => 'Laporan periode ini sudah diverifikasi DLH dan tidak dapat diubah lagi.',
-            ], 422);
-        }
-
         $sistemBerat = round((float) Setoran::where('status', 'disetujui')
             ->whereMonth('tanggal', $bulan)->whereYear('tanggal', $tahun)
             ->sum('total_berat_kg'), 2);
@@ -948,19 +940,46 @@ class PengurusController extends Controller
         $volumeDilaporkan = $request->filled('total_volume_kg') ? round((float) $request->total_volume_kg, 2) : $sistemBerat;
         $nilaiDilaporkan = $request->filled('total_insentif_rp') ? round((float) $request->total_insentif_rp, 2) : $sistemNilai;
 
-        VerifikasiLaporan::updateOrCreate(
-            ['bulan' => $bulan, 'tahun' => $tahun],
-            [
-                'status' => 'menunggu',
-                'total_volume_kg' => $volumeDilaporkan,
-                'total_insentif_rp' => $nilaiDilaporkan,
-                'catatan' => $request->filled('catatan')
-                    ? trim((string) $request->catatan)
-                    : 'Laporan diajukan oleh pengurus posko untuk pemeriksaan DLH.',
-                'tanggal_verifikasi' => null,
-            ]
-        );
+        // Kunci baris periode (bila sudah ada) agar dua submit bersamaan
+        // tidak sama-sama lolos cek 'diverifikasi'. Index unik (bulan,tahun)
+        // menahan insert ganda; pelanggaran diabaikan karena baris telah
+        // dibuat request yang menang.
+        $sudahDiverifikasi = false;
+        DB::transaction(function () use ($bulan, $tahun, $volumeDilaporkan, $nilaiDilaporkan, $request, &$sudahDiverifikasi) {
+            $existing = VerifikasiLaporan::where('bulan', $bulan)
+                ->where('tahun', $tahun)
+                ->lockForUpdate()
+                ->first();
+            if ($existing && $existing->status === 'diverifikasi') {
+                $sudahDiverifikasi = true;
+                return;
+            }
+            try {
+                VerifikasiLaporan::updateOrCreate(
+                    ['bulan' => $bulan, 'tahun' => $tahun],
+                    [
+                        'status' => 'menunggu',
+                        'total_volume_kg' => $volumeDilaporkan,
+                        'total_insentif_rp' => $nilaiDilaporkan,
+                        'catatan' => $request->filled('catatan')
+                            ? trim((string) $request->catatan)
+                            : 'Laporan diajukan oleh pengurus posko untuk pemeriksaan DLH.',
+                        'tanggal_verifikasi' => null,
+                    ]
+                );
+            } catch (\Illuminate\Database\QueryException $e) {
+                // unique(bulan,tahun) dilanggar oleh request bersamaan — abaikan.
+            }
+        });
 
+        if ($sudahDiverifikasi) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Laporan periode ini sudah diverifikasi DLH dan tidak dapat diubah lagi.',
+            ], 422);
+        }
+
+        $existing = VerifikasiLaporan::where('bulan', $bulan)->where('tahun', $tahun)->first();
         $periodeLabel = Carbon::createFromDate($tahun, $bulan, 1)->translatedFormat('F Y');
 
         return response()->json([
