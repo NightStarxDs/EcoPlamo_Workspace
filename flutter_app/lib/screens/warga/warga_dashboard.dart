@@ -193,16 +193,6 @@ class _WargaDashboardState extends State<WargaDashboard>
     }
   }
 
-  IconData _resolveIcon(String iconName) {
-    // 'withdraw'/'tarik'/'pencairan' adalah ikon transaksional, bukan kategori
-    if (iconName.toLowerCase().contains('withdraw') ||
-        iconName.toLowerCase().contains('tarik') ||
-        iconName.toLowerCase().contains('pencairan')) {
-      return Icons.payments_outlined;
-    }
-    return kategoriIconFor(iconName);
-  }
-
   Future<void> _loadUserData() async {
     final user = await _authService.refreshCurrentUser();
     if (!mounted) return;
@@ -245,7 +235,13 @@ class _WargaDashboardState extends State<WargaDashboard>
                 weight: a['weight'] ?? '0 Kg',
                 date: a['date'] ?? '-',
                 nominal: a['nominal'] ?? '+Rp 0',
-                icon: _resolveIcon(a['icon'] ?? ''),
+                icon: kategoriIconFor(
+                  a['title']?.toString() ?? a['icon']?.toString(),
+                ),
+                color: kategoriColorFor(
+                  name: a['title']?.toString(),
+                  jenis: a['jenis']?.toString(),
+                ),
               );
             }).toList();
           }
@@ -1599,12 +1595,14 @@ class _WargaDashboardState extends State<WargaDashboard>
                                   width: 44,
                                   height: 44,
                                   decoration: BoxDecoration(
-                                    color: AppColors.mintWash,
+                                    color: activities[i]
+                                        .color
+                                        .withValues(alpha: 0.12),
                                     borderRadius: BorderRadius.circular(12),
                                   ),
                                   child: Icon(
                                     activities[i].icon,
-                                    color: AppColors.accentGreen,
+                                    color: activities[i].color,
                                     size: 22,
                                   ),
                                 ),
@@ -2344,6 +2342,7 @@ class _AktivitasData {
   final String date;
   final String nominal;
   final IconData icon;
+  final Color color;
 
   const _AktivitasData({
     required this.title,
@@ -2351,6 +2350,7 @@ class _AktivitasData {
     required this.date,
     required this.nominal,
     required this.icon,
+    required this.color,
   });
 }
 

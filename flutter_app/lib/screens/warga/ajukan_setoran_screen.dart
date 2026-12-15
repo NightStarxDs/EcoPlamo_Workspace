@@ -1065,7 +1065,10 @@ class _AjukanSetoranScreenState extends State<AjukanSetoranScreen> {
                                       _kategoriIcon(
                                           items[i]['nama_kategori']?.toString() ?? ''),
                                       size: 18,
-                                      color: AppColors.accentGreen,
+                                      color: kategoriColorFor(
+                                        name: items[i]['nama_kategori']
+                                            ?.toString(),
+                                      ),
                                     ),
                                     const SizedBox(width: 8),
                                     Expanded(

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../theme/app_colors.dart';
 
 /// Resolver ikon kategori sampah terpusat.
 ///
@@ -87,4 +88,59 @@ IconData kategoriIconFor(String? raw) {
   if (s.contains('plastik')) return Icons.shopping_bag_outlined;
   if (s.contains('logam')) return Icons.hardware_outlined;
   return Icons.compost;
+}
+
+/// Warna identitas material — disamakan dengan katalog (`_kodeColor`):
+/// B3/Berbahaya → merah, Plastik → cyan, Logam → amber, Kertas → emerald,
+/// Minyak → ochre. `jenis`/`kode` opsional; jika tidak ada, jenis
+/// diinferensikan dari keyword nama kategori.
+Color kategoriColorFor({String? name, String? jenis, String? kode}) {
+  final n = (name ?? '').toLowerCase();
+  final j = (jenis ?? '').toLowerCase();
+
+  final isBerbahaya = j.contains('b3') ||
+      j.contains('berbahaya') ||
+      n.contains('aki') ||
+      n.contains('baterai');
+  if (isBerbahaya) return AppColors.error;
+
+  final prefix = (kode == null || kode.isEmpty)
+      ? ''
+      : kode[0].toUpperCase();
+
+  final isPlastik = j.contains('plastik') ||
+      prefix == 'P' ||
+      _containsAny(n, const [
+        'plastik', 'gelas', 'botol', 'cup', 'ember', 'tutup',
+        'asoy', 'kantong', 'kresek', 'hdpe', 'kaset',
+      ]);
+  if (isPlastik) return const Color(0xFF0284C7); // Ocean Cyan
+
+  final isLogam = j.contains('logam') ||
+      prefix == 'C' ||
+      _containsAny(n, const [
+        'kaleng', 'alka', 'alum', 'besi', 'panci', 'dapur',
+      ]);
+  if (isLogam) return const Color(0xFFD97706); // Warm Amber
+
+  final isKertas = j.contains('kertas') ||
+      prefix == 'K' ||
+      _containsAny(n, const [
+        'kardus', 'kertas', 'hvs', 'koran', 'buku', 'majalah', 'telur', 'dus',
+      ]);
+  if (isKertas) return AppColors.accentGreen;
+
+  final isMinyak = j.contains('minyak') ||
+      prefix == 'M' ||
+      _containsAny(n, const ['minyak', 'jelantah']);
+  if (isMinyak) return const Color(0xFFCA8A04); // Golden Ochre
+
+  return AppColors.textSecondary;
+}
+
+bool _containsAny(String s, List<String> keywords) {
+  for (final k in keywords) {
+    if (s.contains(k)) return true;
+  }
+  return false;
 }

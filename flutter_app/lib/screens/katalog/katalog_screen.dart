@@ -7,6 +7,7 @@ import '../../theme/app_colors.dart';
 import '../../theme/app_typography.dart';
 import '../../widgets/eco_bottom_nav.dart';
 import '../../widgets/eco_illustration.dart';
+import '../../utils/kategori_icon.dart';
 import '../../widgets/eco_responsive_body.dart';
 import '../../widgets/eco_scan_modal.dart';
 import '../pengurus/catat_setoran_screen.dart';
@@ -131,59 +132,20 @@ class _KatalogScreenState extends State<KatalogScreen> {
         n.contains('baterai');
   }
 
-  /// Warna aksen identitas material
+  /// Warna aksen identitas material — logika di util bersama
+  /// `kategoriColorFor` agar konsisten dengan layar lain.
   Color _kodeColor(KatalogItem item) {
-    if (_isBerbahaya(item)) return AppColors.error;
-    final jenis = (item.jenis ?? '').toLowerCase();
-    final prefix = item.kode.isEmpty ? '' : item.kode[0].toUpperCase();
-    if (jenis.contains('plastik') || prefix == 'P') {
-      return const Color(0xFF0284C7); // Plastik – Ocean Cyan
-    }
-    if (jenis.contains('logam') || prefix == 'C') {
-      return const Color(0xFFD97706); // Logam/Kaleng – Warm Amber
-    }
-    if (jenis.contains('kertas') || prefix == 'K') {
-      return AppColors.accentGreen; // Kertas – Forest Emerald
-    }
-    if (jenis.contains('minyak') || prefix == 'M') {
-      return const Color(0xFFCA8A04); // Minyak – Golden Ochre
-    }
-    return AppColors.textSecondary;
+    return kategoriColorFor(
+      name: item.nama,
+      jenis: item.jenis,
+      kode: item.kode,
+    );
   }
 
-  /// Ikon spesifik sesuai jenis/nama sampah agar tidak seragam logo daur ulang
+  /// Ikon spesifik per item — resolver bersama `kategoriIconFor`.
   IconData _kategoriIcon(KatalogItem item) {
     if (_isBerbahaya(item)) return Icons.battery_alert_rounded;
-    final n = item.nama.toLowerCase();
-    final j = (item.jenis ?? '').toLowerCase();
-
-    if (n.contains('minyak') || n.contains('jelantah') || j.contains('minyak')) {
-      return Icons.water_drop_rounded;
-    }
-    if (n.contains('buku')) return Icons.menu_book_rounded;
-    if (n.contains('koran')) return Icons.newspaper_rounded;
-    if (n.contains('kardus')) return Icons.inventory_2_rounded;
-    if (n.contains('hvs') || n.contains('kertas') || n.contains('telur') || j.contains('kertas')) {
-      return Icons.description_rounded;
-    }
-    if (n.contains('cd') || n.contains('kaset')) return Icons.album_rounded;
-    if (n.contains('asoy') || n.contains('kantong')) return Icons.shopping_bag_rounded;
-    if (n.contains('botol') || n.contains('cup') || n.contains('gelas') || n.contains('tutup')) {
-      return Icons.local_drink_rounded;
-    }
-    if (n.contains('ember') || n.contains('hdpe') || j.contains('plastik')) {
-      return Icons.cleaning_services_rounded;
-    }
-    if (n.contains('panci') || n.contains('alma') || n.contains('dapur')) {
-      return Icons.soup_kitchen_rounded;
-    }
-    if (n.contains('kaleng') || n.contains('alka')) {
-      return Icons.local_cafe_rounded;
-    }
-    if (n.contains('besi') || n.contains('aluminium') || j.contains('logam')) {
-      return Icons.build_circle_rounded;
-    }
-    return Icons.category_rounded;
+    return kategoriIconFor(item.nama);
   }
 
   void _tambahKategoriModal() {

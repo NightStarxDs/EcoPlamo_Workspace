@@ -112,6 +112,9 @@ class WargaController extends Controller
                 'date' => Carbon::parse($s->tanggal)->translatedFormat('d M'),
                 'nominal' => '+Rp ' . number_format($s->total_nilai_rp, 0, ',', '.'),
                 'icon' => $this->getCategoryIcon($kategoriNama),
+                'jenis' => $firstDetail && $firstDetail->kategori
+                    ? $firstDetail->kategori->jenis
+                    : null,
             ];
         }
 

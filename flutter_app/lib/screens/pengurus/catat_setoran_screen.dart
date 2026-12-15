@@ -568,7 +568,9 @@ class _CatatSetoranScreenState extends State<CatatSetoranScreen> {
                   _kategoriIcon(
                       details[i]['nama_kategori']?.toString() ?? ''),
                   size: 18,
-                  color: AppColors.accentGreen,
+                  color: kategoriColorFor(
+                    name: details[i]['nama_kategori']?.toString(),
+                  ),
                 ),
                 const SizedBox(width: 8),
                 Expanded(
