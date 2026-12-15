@@ -198,7 +198,7 @@ class WargaController extends Controller
                     'maksimal_total_jadwal' => $pengaturan && $pengaturan->maksimal_total_jadwal ? (float) $pengaturan->maksimal_total_jadwal : null,
                     'tanggal_mulai' => $pengaturan ? Carbon::parse($pengaturan->tanggal_mulai)->format('Y-m-d') : null,
                     'tanggal_selesai' => $pengaturan ? Carbon::parse($pengaturan->tanggal_selesai)->format('Y-m-d') : null,
-                    'is_active' => $pengaturan ? Carbon::today()->betweenIncluded(Carbon::parse($pengaturan->tanggal_mulai)->startOfDay(), Carbon::parse($pengaturan->tanggal_selesai)->endOfDay()) : true,
+                    'is_active' => $pengaturan ? Carbon::today()->betweenIncluded(Carbon::parse($pengaturan->tanggal_mulai)->startOfDay(), Carbon::parse($pengaturan->tanggal_selesai)->endOfDay()) : false,
                     'catatan_aturan' => $pengaturan ? $pengaturan->catatan_aturan : null,
                 ],
             ],
@@ -250,7 +250,8 @@ class WargaController extends Controller
      */
     public function ajukanSetoran(Request $request)
     {
-        $warga = $request->user()->warga;
+        $user = $request->user();
+        $warga = $user->warga;
         if (!$warga) {
             return response()->json(['success' => false, 'message' => 'Profil warga tidak ditemukan.'], 404);
         }
@@ -266,7 +267,7 @@ class WargaController extends Controller
             'catatan' => 'nullable|string|max:500',
         ]);
 
-        return DB::transaction(function () use ($request, $warga) {
+        return DB::transaction(function () use ($request, $warga, $user) {
             $totalBerat = 0.0;
             $totalNilai = 0.0;
             $detailData = [];

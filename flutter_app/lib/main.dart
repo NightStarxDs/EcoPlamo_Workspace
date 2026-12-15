@@ -8,9 +8,9 @@ import 'screens/dlh/dlh_dashboard.dart';
 import 'screens/info/info_screen.dart';
 import 'screens/profile/profile_screen.dart';
 import 'screens/scan/qr_scan_screen.dart';
-import 'screens/tes_koneksi.dart';
 import 'screens/splash_screen.dart';
 import 'theme/app_theme.dart';
+import 'app_navigator.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 
 Future<void> main() async {
@@ -27,6 +27,7 @@ class EcoPlamoApp extends StatelessWidget {
   Widget build(BuildContext context) {
     return MaterialApp(
       title: 'Eco Plamo',
+      navigatorKey: appNavigatorKey,
       debugShowCheckedModeBanner: false,
       theme: AppTheme.lightTheme,
       initialRoute: initialRoute,
@@ -37,8 +38,6 @@ class EcoPlamoApp extends StatelessWidget {
         '/warga-dashboard': (context) => const WargaDashboard(),
         '/pengurus-dashboard': (context) => const PengurusDashboard(),
         '/dlh-dashboard': (context) => const DlhDashboard(),
-        '/home': (context) => const WargaDashboard(), // Fallback for legacy
-        '/tes-koneksi': (context) => const TesKoneksiScreen(),
         '/katalog': (context) => const KatalogScreen(),
         '/info': (context) => const InfoScreen(),
         '/profile': (context) => const ProfileScreen(),

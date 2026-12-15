@@ -285,17 +285,19 @@ class PengurusController extends Controller
      */
     public function wargaList()
     {
-        $wargas = Warga::with(['user', 'setoran'])->get()->map(function ($w) {
-            $totalSetoran = $w->setoran->count();
-            $totalBerat = (float) $w->setoran->sum('total_berat_kg');
+        $wargas = Warga::with('user')
+            ->withSum('setoran', 'total_berat_kg')
+            ->withCount('setoran')
+            ->get()
+            ->map(function ($w) {
             return [
                 'id_warga' => $w->id_pengguna,
                 'nama_lengkap' => $w->user ? $w->user->nama_lengkap : 'Warga',
                 'no_whatsapp' => $w->user ? $w->user->no_whatsapp : '-',
                 'alamat' => $w->alamat ?? '-',
                 'total_saldo' => (float) $w->total_saldo,
-                'total_setoran' => $totalSetoran,
-                'total_berat_kg' => $totalBerat,
+                'total_setoran' => (int) $w->setoran_count,
+                'total_berat_kg' => (float) $w->setoran_sum_total_berat_kg,
                 'status_verifikasi' => $w->status_verifikasi ?? 'terverifikasi',
             ];
         });
@@ -493,7 +495,7 @@ class PengurusController extends Controller
             foreach ($request->items as $item) {
                 $kategori = KategoriSampah::findOrFail($item['id_kategori']);
                 $berat = (float) $item['berat_kg'];
-                $subtotal = $berat * (float) $kategori->harga_per_satuan;
+                $subtotal = $berat * (float) $kategori->harga_per_kg;
 
                 $totalBerat += $berat;
                 $totalNilai += $subtotal;
@@ -501,6 +503,7 @@ class PengurusController extends Controller
                 $detailData[] = [
                     'id_kategori' => $kategori->id_kategori,
                     'berat_kg' => $berat,
+                    'harga_saat_setor' => (float) $kategori->harga_per_kg,
                     'subtotal_rp' => $subtotal,
                 ];
             }
@@ -519,21 +522,20 @@ class PengurusController extends Controller
             }
 
             // Tambah saldo warga
-            $warga = Warga::findOrFail($request->id_warga);
-            $saldoSebelumnya = (float) $warga->total_saldo;
-            $saldoSesudahnya = $saldoSebelumnya + $totalNilai;
+            $warga = Warga::lockForUpdate()->findOrFail($request->id_warga);
+            $saldoSesudahnya = (float) $warga->total_saldo + $totalNilai;
             $warga->total_saldo = $saldoSesudahnya;
             $warga->save();
 
-            // Catat ke mutasi saldo (kredit)
+            // Catat ke mutasi saldo (kredit) — skema hanya punya
+            // saldo_setelah_mutasi; keterangan dirender dari relasi.
             MutasiSaldo::create([
                 'id_warga' => $warga->id_pengguna,
                 'id_setoran' => $setoran->id_setoran,
+                'id_pencairan' => null,
                 'tipe' => 'kredit',
                 'nominal' => $totalNilai,
-                'saldo_sebelumnya' => $saldoSebelumnya,
-                'saldo_sesudahnya' => $saldoSesudahnya,
-                'keterangan' => 'Setor Sampah (' . number_format($totalBerat, 1, ',', '.') . ' Kg)',
+                'saldo_setelah_mutasi' => $saldoSesudahnya,
             ]);
 
             return response()->json([
@@ -598,7 +600,7 @@ class PengurusController extends Controller
         ]);
 
         return DB::transaction(function () use ($request, $user, $id) {
-            $pencairan = Pencairan::findOrFail($id);
+            $pencairan = Pencairan::lockForUpdate()->findOrFail($id);
 
             if ($pencairan->status !== 'menunggu') {
                 return response()->json([
@@ -607,7 +609,7 @@ class PengurusController extends Controller
                 ], 422);
             }
 
-            $warga = Warga::findOrFail($pencairan->id_warga);
+            $warga = Warga::lockForUpdate()->findOrFail($pencairan->id_warga);
             $aksi = $request->aksi;
 
             if ($aksi === 'setujui') {
@@ -618,20 +620,19 @@ class PengurusController extends Controller
                     ], 422);
                 }
 
-                $saldoSebelumnya = (float) $warga->total_saldo;
-                $saldoSesudahnya = $saldoSebelumnya - (float) $pencairan->nominal_pencairan;
+                $saldoSesudahnya = (float) $warga->total_saldo - (float) $pencairan->nominal_pencairan;
                 $warga->total_saldo = $saldoSesudahnya;
                 $warga->save();
 
-                // Catat ke mutasi debit
+                // Catat ke mutasi debit — skema hanya punya
+                // saldo_setelah_mutasi.
                 MutasiSaldo::create([
                     'id_warga' => $warga->id_pengguna,
+                    'id_setoran' => null,
                     'id_pencairan' => $pencairan->id_pencairan,
                     'tipe' => 'debit',
                     'nominal' => $pencairan->nominal_pencairan,
-                    'saldo_sebelumnya' => $saldoSebelumnya,
-                    'saldo_sesudahnya' => $saldoSesudahnya,
-                    'keterangan' => 'Pencairan Saldo Tunai',
+                    'saldo_setelah_mutasi' => $saldoSesudahnya,
                 ]);
 
                 $pencairan->status = 'disetujui';
@@ -768,7 +769,7 @@ class PengurusController extends Controller
         $today = Carbon::today();
         $start = Carbon::parse($tglMulai)->startOfDay();
         $end = Carbon::parse($tglSelesai)->endOfDay();
-        $isActive = $today->betweenIncluded($start, $end);
+        $isActive = $aturan ? $today->betweenIncluded($start, $end) : false;
 
         $sisaKuota = $kuotaWarga > 0 ? max(0, $kuotaWarga - $totalPendaftar) : null;
         $sisaPlafon = $maksimalTotalJadwal > 0 ? max(0, $maksimalTotalJadwal - $totalDanaTerpakai) : null;

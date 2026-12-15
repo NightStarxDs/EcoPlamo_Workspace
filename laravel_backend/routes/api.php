@@ -8,16 +8,9 @@ use App\Http\Controllers\KatalogController;
 use App\Http\Controllers\NotifikasiController;
 use Illuminate\Support\Facades\Route;
 
-Route::get('/tes-koneksi', function () {
-    return response()->json([
-        'status' => 'berhasil',
-        'pesan' => 'Halo Warga Eco Plamo, koneksi ke Laravel sukses!'
-    ]);
-});
-
 // Authentication routes (Public)
-Route::post('/register', [AuthController::class, 'register']);
-Route::post('/login', [AuthController::class, 'login']);
+Route::post('/register', [AuthController::class, 'register'])->middleware('throttle:10,1');
+Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:5,1');
 
 // Katalog harga sampah (Public read)
 Route::get('/katalog', [KatalogController::class, 'index']);
@@ -64,7 +57,7 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::post('/notifikasi/baca-semua', [NotifikasiController::class, 'tandaiSemuaDibaca']);
 
     // ── Pengurus Routes ───────────────────────────────────────────────────────
-    Route::prefix('pengurus')->group(function () {
+    Route::prefix('pengurus')->middleware('role:pengurus')->group(function () {
         Route::get('/dashboard', [PengurusController::class, 'dashboard']);
         Route::get('/verifikasi-warga', [PengurusController::class, 'getDaftarVerifikasi']);
         Route::post('/verifikasi-warga/{id}/setujui', [PengurusController::class, 'setujuiWarga']);
@@ -88,17 +81,19 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::delete('/katalog/{id}', [KatalogController::class, 'destroy']);
     });
 
-    // Top-level aliases for service compatibility
-    Route::get('/warga/search', [PengurusController::class, 'wargaSearch']);
-    Route::post('/setoran', [PengurusController::class, 'catatSetoran']);
-    Route::get('/pencairan', [PengurusController::class, 'pencairanList']);
-    Route::post('/pencairan/{id}/validasi', [PengurusController::class, 'validasiPencairan']);
-    Route::post('/pengumuman', [PengurusController::class, 'buatPengumuman']);
-    Route::delete('/pengumuman/{id}', [PengurusController::class, 'hapusPengumuman']);
-    Route::post('/katalog', [KatalogController::class, 'store']);
-    Route::put('/katalog/{id}', [KatalogController::class, 'update']);
-    Route::post('/katalog/{id}/toggle-status', [KatalogController::class, 'toggleStatus']);
-    Route::delete('/katalog/{id}', [KatalogController::class, 'destroy']);
+    // Top-level aliases for service compatibility (semuanya khusus pengurus)
+    Route::middleware('role:pengurus')->group(function () {
+        Route::get('/warga/search', [PengurusController::class, 'wargaSearch']);
+        Route::post('/setoran', [PengurusController::class, 'catatSetoran']);
+        Route::get('/pencairan', [PengurusController::class, 'pencairanList']);
+        Route::post('/pencairan/{id}/validasi', [PengurusController::class, 'validasiPencairan']);
+        Route::post('/pengumuman', [PengurusController::class, 'buatPengumuman']);
+        Route::delete('/pengumuman/{id}', [PengurusController::class, 'hapusPengumuman']);
+        Route::post('/katalog', [KatalogController::class, 'store']);
+        Route::put('/katalog/{id}', [KatalogController::class, 'update']);
+        Route::post('/katalog/{id}/toggle-status', [KatalogController::class, 'toggleStatus']);
+        Route::delete('/katalog/{id}', [KatalogController::class, 'destroy']);
+    });
 
     // ── Warga Routes ──────────────────────────────────────────────────────────
     Route::get('/warga/dashboard', [WargaController::class, 'dashboard']);
@@ -108,11 +103,13 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::get('/warga/mutasi', [WargaController::class, 'mutasiSaldo']);
 
     // ── DLH Routes ────────────────────────────────────────────────────────────
-    Route::get('/dlh/dashboard', [DlhController::class, 'dashboard']);
-    Route::get('/dlh/verifikasi', [DlhController::class, 'verifikasiList']);
-    Route::post('/dlh/verifikasi', [DlhController::class, 'simpanVerifikasi']);
-    Route::get('/dlh/export/excel', [DlhController::class, 'exportExcel']);
-    Route::get('/dlh/export/berita-acara', [DlhController::class, 'exportBeritaAcara']);
+    Route::prefix('dlh')->middleware('role:dlh')->group(function () {
+        Route::get('/dashboard', [DlhController::class, 'dashboard']);
+        Route::get('/verifikasi', [DlhController::class, 'verifikasiList']);
+        Route::post('/verifikasi', [DlhController::class, 'simpanVerifikasi']);
+        Route::get('/export/excel', [DlhController::class, 'exportExcel']);
+        Route::get('/export/berita-acara', [DlhController::class, 'exportBeritaAcara']);
+    });
 });
 
 // Export bertoken query untuk unduhan langsung dari browser/mobile

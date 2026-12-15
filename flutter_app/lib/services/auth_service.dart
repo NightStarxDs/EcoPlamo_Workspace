@@ -1,8 +1,10 @@
 import 'dart:convert';
 import 'dart:io';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/widgets.dart';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
+import '../app_navigator.dart';
 import 'notifikasi_service.dart';
 
 class AuthService {
@@ -18,6 +20,33 @@ class AuthService {
   // Fallback in-memory storage jika plugin native SharedPreferences
   // belum terpasang sempurna saat hot reload atau dalam unit test
   static final Map<String, String> _memoryStorage = {};
+
+  // Mencegah handleUnauthorized dipanggil berulang saat banyak request
+  // paralel sama-sama menerima 401.
+  static bool _sessionExpiredHandled = false;
+
+  /// Panggil setelah response API diterima. Jika server menolak token
+  /// (401), bersihkan sesi lokal dan arahkan ke layar login.
+  void _checkAuth(http.Response response) {
+    if (response.statusCode == 401) {
+      AuthService.handleUnauthorized();
+    }
+  }
+
+  /// Bersihkan token/user lokal lalu kembali ke /login. Idempotent.
+  static void handleUnauthorized() {
+    if (_sessionExpiredHandled) return;
+    _sessionExpiredHandled = true;
+    _remove(_keyToken);
+    _remove(_keyUser);
+    NotifikasiService.reset();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      appNavigatorKey.currentState?.pushNamedAndRemoveUntil(
+        '/login',
+        (route) => false,
+      );
+    });
+  }
 
   static Future<String?> _getString(String key) async {
     try {
@@ -118,38 +147,6 @@ class AuthService {
     await _remove(_keyBaseUrl);
   }
 
-  /// Tes koneksi ke backend Laravel
-  Future<Map<String, dynamic>> testConnection() async {
-    try {
-      final baseUrl = await getBaseUrl();
-      final url = Uri.parse('$baseUrl/tes-koneksi');
-      final response = await http.get(url).timeout(const Duration(seconds: 5));
-
-      if (response.statusCode == 200) {
-        final data = jsonDecode(response.body);
-        return {
-          'success': true,
-          'message': data['pesan'] ?? 'Koneksi ke Laravel berhasil!',
-          'status': response.statusCode,
-        };
-      } else {
-        return {
-          'success': false,
-          'message': 'Server merespons kode: ${response.statusCode}',
-          'status': response.statusCode,
-        };
-      }
-    } on SocketException catch (_) {
-      return {
-        'success': false,
-        'message':
-            'Gagal terhubung ke server Laravel. Pastikan "php artisan serve" sudah aktif.',
-      };
-    } catch (e) {
-      return {'success': false, 'message': 'Terjadi kesalahan koneksi: $e'};
-    }
-  }
-
   /// Login akun warga ke backend Laravel.
   Future<Map<String, dynamic>> login({
     required String noWhatsapp,
@@ -182,6 +179,7 @@ class AuthService {
 
         await _setString(_keyToken, token);
         await _setString(_keyUser, jsonEncode(user));
+        _sessionExpiredHandled = false;
 
         return {
           'success': true,
@@ -282,6 +280,7 @@ class AuthService {
             user = Map<String, dynamic>.from(u);
             await _setString(_keyUser, jsonEncode(user));
           }
+          _sessionExpiredHandled = false;
         }
         return {
           'success': true,
@@ -384,6 +383,7 @@ class AuthService {
             },
           )
           .timeout(const Duration(seconds: 10));
+      _checkAuth(response);
 
       if (response.statusCode == 200) {
         final data = jsonDecode(response.body);
@@ -455,6 +455,7 @@ class AuthService {
       final response = await http
           .get(Uri.parse('$baseUrl/pengurus/dashboard'), headers: headers)
           .timeout(const Duration(seconds: 10));
+      _checkAuth(response);
       if (response.statusCode == 200) {
         final data = jsonDecode(response.body);
         return data['data'] as Map<String, dynamic>?;
@@ -484,6 +485,7 @@ class AuthService {
       final response = await http
           .get(uri, headers: headers)
           .timeout(const Duration(seconds: 10));
+      _checkAuth(response);
       final data = jsonDecode(response.body) as Map<String, dynamic>;
       if (response.statusCode == 200 && data['success'] == true) {
         return {
@@ -494,7 +496,10 @@ class AuthService {
               .toList(),
         };
       }
-      return {'success': false, 'message': data['message'] ?? 'Gagal memuat data.'};
+      return {
+        'success': false,
+        'message': data['message'] ?? 'Gagal memuat data.',
+      };
     } catch (e) {
       return {'success': false, 'message': 'Koneksi gagal: $e'};
     }
@@ -519,10 +524,13 @@ class AuthService {
             }),
           )
           .timeout(const Duration(seconds: 10));
+      _checkAuth(response);
       final data = jsonDecode(response.body) as Map<String, dynamic>;
       return {
         'success': data['success'] == true,
-        'message': data['message'] ?? (data['success'] == true ? 'Berhasil.' : 'Gagal.'),
+        'message':
+            data['message'] ??
+            (data['success'] == true ? 'Berhasil.' : 'Gagal.'),
       };
     } catch (e) {
       return {'success': false, 'message': 'Koneksi gagal: $e'};
@@ -544,10 +552,13 @@ class AuthService {
             body: jsonEncode({'alasan': alasan}),
           )
           .timeout(const Duration(seconds: 10));
+      _checkAuth(response);
       final data = jsonDecode(response.body) as Map<String, dynamic>;
       return {
         'success': data['success'] == true,
-        'message': data['message'] ?? (data['success'] == true ? 'Berhasil.' : 'Gagal.'),
+        'message':
+            data['message'] ??
+            (data['success'] == true ? 'Berhasil.' : 'Gagal.'),
       };
     } catch (e) {
       return {'success': false, 'message': 'Koneksi gagal: $e'};
@@ -564,6 +575,7 @@ class AuthService {
       final response = await http
           .get(Uri.parse('$baseUrl/warga/dashboard'), headers: headers)
           .timeout(const Duration(seconds: 10));
+      _checkAuth(response);
       if (response.statusCode == 200) {
         final data = jsonDecode(response.body);
         return (data['data'] ?? data) as Map<String, dynamic>?;
@@ -575,7 +587,9 @@ class AuthService {
   }
 
   /// POST /api/warga/pencairan — Ajukan pencairan tunai saldo warga
-  Future<Map<String, dynamic>> ajukanPencairan({required double nominal}) async {
+  Future<Map<String, dynamic>> ajukanPencairan({
+    required double nominal,
+  }) async {
     try {
       final baseUrl = await getBaseUrl();
       final headers = await _authHeaders();
@@ -586,12 +600,16 @@ class AuthService {
             body: jsonEncode({'nominal': nominal}),
           )
           .timeout(const Duration(seconds: 10));
+      _checkAuth(response);
       final data = jsonDecode(response.body) as Map<String, dynamic>;
       final ok = data['success'] == true || response.statusCode == 201;
       return {
         'success': ok,
-        'message': data['message'] ??
-            (ok ? 'Pengajuan pencairan berhasil dikirim.' : 'Gagal mengajukan pencairan.'),
+        'message':
+            data['message'] ??
+            (ok
+                ? 'Pengajuan pencairan berhasil dikirim.'
+                : 'Gagal mengajukan pencairan.'),
         if (data['data'] != null) 'data': data['data'],
       };
     } catch (e) {
@@ -600,8 +618,9 @@ class AuthService {
   }
 
   /// Alias ajukanPencairanWarga → ajukanPencairan
-  Future<Map<String, dynamic>> ajukanPencairanWarga({required double nominal}) =>
-      ajukanPencairan(nominal: nominal);
+  Future<Map<String, dynamic>> ajukanPencairanWarga({
+    required double nominal,
+  }) => ajukanPencairan(nominal: nominal);
 
   /// GET /api/dlh/dashboard?bulan=&tahun=&semua_periode=
   Future<Map<String, dynamic>?> getDlhDashboard({
@@ -619,12 +638,13 @@ class AuthService {
         if (bulan != null) query['bulan'] = bulan.toString();
         if (tahun != null) query['tahun'] = tahun.toString();
       }
-      final uri = Uri.parse('$baseUrl/dlh/dashboard').replace(
-        queryParameters: query.isEmpty ? null : query,
-      );
+      final uri = Uri.parse(
+        '$baseUrl/dlh/dashboard',
+      ).replace(queryParameters: query.isEmpty ? null : query);
       final response = await http
           .get(uri, headers: headers)
           .timeout(const Duration(seconds: 10));
+      _checkAuth(response);
       if (response.statusCode == 200) {
         final data = jsonDecode(response.body);
         return (data['data'] ?? data) as Map<String, dynamic>?;
@@ -643,6 +663,7 @@ class AuthService {
       final response = await http
           .get(Uri.parse('$baseUrl/dlh/verifikasi'), headers: headers)
           .timeout(const Duration(seconds: 10));
+      _checkAuth(response);
       if (response.statusCode == 200) {
         final data = jsonDecode(response.body);
         final list = data['data'] ?? data;
@@ -679,12 +700,16 @@ class AuthService {
             }),
           )
           .timeout(const Duration(seconds: 12));
+      _checkAuth(response);
       final data = jsonDecode(response.body) as Map<String, dynamic>;
       final ok = data['success'] == true || response.statusCode == 200;
       return {
         'success': ok,
-        'message': data['message'] ??
-            (ok ? 'Laporan berhasil diverifikasi.' : 'Gagal memverifikasi laporan.'),
+        'message':
+            data['message'] ??
+            (ok
+                ? 'Laporan berhasil diverifikasi.'
+                : 'Gagal memverifikasi laporan.'),
         'data': data['data'],
       };
     } catch (e) {
@@ -707,9 +732,9 @@ class AuthService {
       if (semuaPeriode) 'semua_periode': '1',
       'token': token,
     };
-    return Uri.parse('$baseUrl/$path')
-        .replace(queryParameters: query)
-        .toString();
+    return Uri.parse(
+      '$baseUrl/$path',
+    ).replace(queryParameters: query).toString();
   }
 
   /// Membuat URL unduhan ekspor DLH ('excel' atau 'berita-acara') dengan token aktif
@@ -718,13 +743,12 @@ class AuthService {
     required int bulan,
     required int tahun,
     bool semuaPeriode = false,
-  }) =>
-      _buildTokenExportUrl(
-        'dlh/download/$type',
-        bulan: bulan,
-        tahun: tahun,
-        semuaPeriode: semuaPeriode,
-      );
+  }) => _buildTokenExportUrl(
+    'dlh/download/$type',
+    bulan: bulan,
+    tahun: tahun,
+    semuaPeriode: semuaPeriode,
+  );
 
   /// GET /api/pengurus/laporan?bulan=&tahun= (US-09)
   Future<Map<String, dynamic>?> getPengurusLaporan({
@@ -735,14 +759,12 @@ class AuthService {
       final baseUrl = await getBaseUrl();
       final headers = await _authHeaders();
       final uri = Uri.parse('$baseUrl/pengurus/laporan').replace(
-        queryParameters: {
-          'bulan': bulan.toString(),
-          'tahun': tahun.toString(),
-        },
+        queryParameters: {'bulan': bulan.toString(), 'tahun': tahun.toString()},
       );
       final response = await http
           .get(uri, headers: headers)
           .timeout(const Duration(seconds: 10));
+      _checkAuth(response);
       if (response.statusCode == 200) {
         final data = jsonDecode(response.body);
         return (data['data'] ?? data) as Map<String, dynamic>?;
@@ -778,12 +800,16 @@ class AuthService {
             }),
           )
           .timeout(const Duration(seconds: 12));
+      _checkAuth(response);
       final data = jsonDecode(response.body) as Map<String, dynamic>;
       final ok = data['success'] == true || response.statusCode == 200;
       return {
         'success': ok,
-        'message': data['message'] ??
-            (ok ? 'Laporan berhasil dikirim ke DLH.' : 'Gagal mengirim laporan.'),
+        'message':
+            data['message'] ??
+            (ok
+                ? 'Laporan berhasil dikirim ke DLH.'
+                : 'Gagal mengirim laporan.'),
         'data': data['data'],
       };
     } catch (e) {
@@ -796,12 +822,11 @@ class AuthService {
     String type, {
     required int bulan,
     required int tahun,
-  }) =>
-      _buildTokenExportUrl(
-        'pengurus/download/$type',
-        bulan: bulan,
-        tahun: tahun,
-      );
+  }) => _buildTokenExportUrl(
+    'pengurus/download/$type',
+    bulan: bulan,
+    tahun: tahun,
+  );
 
   // ── Profil ─────────────────────────────────────────────────────────────────
 
@@ -823,6 +848,7 @@ class AuthService {
             }),
           )
           .timeout(const Duration(seconds: 10));
+      _checkAuth(response);
       final data = jsonDecode(response.body) as Map<String, dynamic>;
       final ok = data['success'] == true || response.statusCode == 200;
       Map<String, dynamic>? user;
@@ -838,7 +864,9 @@ class AuthService {
       }
       return {
         'success': ok,
-        'message': data['message'] ?? (ok ? 'Profil diperbarui.' : 'Gagal memperbarui profil.'),
+        'message':
+            data['message'] ??
+            (ok ? 'Profil diperbarui.' : 'Gagal memperbarui profil.'),
         'user': user,
       };
     } catch (e) {
@@ -865,11 +893,14 @@ class AuthService {
             }),
           )
           .timeout(const Duration(seconds: 10));
+      _checkAuth(response);
       final data = jsonDecode(response.body) as Map<String, dynamic>;
       final ok = data['success'] == true || response.statusCode == 200;
       return {
         'success': ok,
-        'message': data['message'] ?? (ok ? 'Kata sandi berhasil diubah.' : 'Gagal mengubah kata sandi.'),
+        'message':
+            data['message'] ??
+            (ok ? 'Kata sandi berhasil diubah.' : 'Gagal mengubah kata sandi.'),
       };
     } catch (e) {
       return {'success': false, 'message': 'Koneksi gagal: $e'};
@@ -886,6 +917,7 @@ class AuthService {
       final response = await http
           .get(Uri.parse('$baseUrl/pengumuman'), headers: headers)
           .timeout(const Duration(seconds: 10));
+      _checkAuth(response);
       if (response.statusCode == 200) {
         final data = jsonDecode(response.body);
         final list = data['data'] ?? data;
@@ -919,11 +951,14 @@ class AuthService {
             }),
           )
           .timeout(const Duration(seconds: 10));
+      _checkAuth(response);
       final data = jsonDecode(response.body) as Map<String, dynamic>;
       final ok = data['success'] == true || response.statusCode == 201;
       return {
         'success': ok,
-        'message': data['message'] ?? (ok ? 'Pengumuman diterbitkan.' : 'Gagal menerbitkan pengumuman.'),
+        'message':
+            data['message'] ??
+            (ok ? 'Pengumuman diterbitkan.' : 'Gagal menerbitkan pengumuman.'),
       };
     } catch (e) {
       return {'success': false, 'message': 'Koneksi gagal: $e'};
@@ -938,11 +973,14 @@ class AuthService {
       final response = await http
           .delete(Uri.parse('$baseUrl/pengumuman/$id'), headers: headers)
           .timeout(const Duration(seconds: 10));
+      _checkAuth(response);
       final data = jsonDecode(response.body) as Map<String, dynamic>;
       final ok = data['success'] == true || response.statusCode == 200;
       return {
         'success': ok,
-        'message': data['message'] ?? (ok ? 'Pengumuman dihapus.' : 'Gagal menghapus pengumuman.'),
+        'message':
+            data['message'] ??
+            (ok ? 'Pengumuman dihapus.' : 'Gagal menghapus pengumuman.'),
       };
     } catch (e) {
       return {'success': false, 'message': 'Koneksi gagal: $e'};
@@ -976,11 +1014,14 @@ class AuthService {
             }),
           )
           .timeout(const Duration(seconds: 10));
+      _checkAuth(response);
       final data = jsonDecode(response.body) as Map<String, dynamic>;
       final ok = data['success'] == true || response.statusCode == 201;
       return {
         'success': ok,
-        'message': data['message'] ?? (ok ? 'Kategori ditambahkan.' : 'Gagal menambahkan kategori.'),
+        'message':
+            data['message'] ??
+            (ok ? 'Kategori ditambahkan.' : 'Gagal menambahkan kategori.'),
       };
     } catch (e) {
       return {'success': false, 'message': 'Koneksi gagal: $e'};
@@ -1013,11 +1054,14 @@ class AuthService {
             }),
           )
           .timeout(const Duration(seconds: 10));
+      _checkAuth(response);
       final data = jsonDecode(response.body) as Map<String, dynamic>;
       final ok = data['success'] == true || response.statusCode == 200;
       return {
         'success': ok,
-        'message': data['message'] ?? (ok ? 'Kategori diperbarui.' : 'Gagal memperbarui kategori.'),
+        'message':
+            data['message'] ??
+            (ok ? 'Kategori diperbarui.' : 'Gagal memperbarui kategori.'),
       };
     } catch (e) {
       return {'success': false, 'message': 'Koneksi gagal: $e'};
@@ -1029,13 +1073,19 @@ class AuthService {
       final baseUrl = await getBaseUrl();
       final headers = await _authHeaders();
       final response = await http
-          .post(Uri.parse('$baseUrl/katalog/$id/toggle-status'), headers: headers)
+          .post(
+            Uri.parse('$baseUrl/katalog/$id/toggle-status'),
+            headers: headers,
+          )
           .timeout(const Duration(seconds: 10));
+      _checkAuth(response);
       final data = jsonDecode(response.body) as Map<String, dynamic>;
       final ok = data['success'] == true || response.statusCode == 200;
       return {
         'success': ok,
-        'message': data['message'] ?? (ok ? 'Status diperbarui.' : 'Gagal mengubah status.'),
+        'message':
+            data['message'] ??
+            (ok ? 'Status diperbarui.' : 'Gagal mengubah status.'),
       };
     } catch (e) {
       return {'success': false, 'message': 'Koneksi gagal: $e'};
@@ -1049,11 +1099,14 @@ class AuthService {
       final response = await http
           .delete(Uri.parse('$baseUrl/katalog/$id'), headers: headers)
           .timeout(const Duration(seconds: 10));
+      _checkAuth(response);
       final data = jsonDecode(response.body) as Map<String, dynamic>;
       final ok = data['success'] == true || response.statusCode == 200;
       return {
         'success': ok,
-        'message': data['message'] ?? (ok ? 'Kategori dihapus.' : 'Gagal menghapus kategori.'),
+        'message':
+            data['message'] ??
+            (ok ? 'Kategori dihapus.' : 'Gagal menghapus kategori.'),
       };
     } catch (e) {
       return {'success': false, 'message': 'Koneksi gagal: $e'};
@@ -1067,11 +1120,13 @@ class AuthService {
     try {
       final baseUrl = await getBaseUrl();
       final headers = await _authHeaders();
-      final uri = Uri.parse('$baseUrl/warga/search')
-          .replace(queryParameters: {'q': q});
+      final uri = Uri.parse(
+        '$baseUrl/warga/search',
+      ).replace(queryParameters: {'q': q});
       final response = await http
           .get(uri, headers: headers)
           .timeout(const Duration(seconds: 10));
+      _checkAuth(response);
       if (response.statusCode == 200) {
         final data = jsonDecode(response.body);
         final list = data['data'] ?? data;
@@ -1103,11 +1158,14 @@ class AuthService {
             body: jsonEncode({'id_warga': idWarga, 'items': items}),
           )
           .timeout(const Duration(seconds: 15));
+      _checkAuth(response);
       final data = jsonDecode(response.body) as Map<String, dynamic>;
       final ok = data['success'] == true || response.statusCode == 201;
       return {
         'success': ok,
-        'message': data['message'] ?? (ok ? 'Setoran berhasil dicatat.' : 'Gagal mencatat setoran.'),
+        'message':
+            data['message'] ??
+            (ok ? 'Setoran berhasil dicatat.' : 'Gagal mencatat setoran.'),
         if (data['data'] != null) 'data': data['data'],
       };
     } catch (e) {
@@ -1125,6 +1183,7 @@ class AuthService {
       final response = await http
           .get(Uri.parse('$baseUrl/katalog'), headers: headers)
           .timeout(const Duration(seconds: 10));
+      _checkAuth(response);
       if (response.statusCode == 200) {
         final data = jsonDecode(response.body);
         final list = data['data'] ?? data;
@@ -1160,13 +1219,16 @@ class AuthService {
             }),
           )
           .timeout(const Duration(seconds: 12));
+      _checkAuth(response);
       final data = jsonDecode(response.body) as Map<String, dynamic>;
-      final ok = data['success'] == true ||
+      final ok =
+          data['success'] == true ||
           response.statusCode == 200 ||
           response.statusCode == 201;
       return {
         'success': ok,
-        'message': data['message'] ??
+        'message':
+            data['message'] ??
             (ok ? 'Pengajuan setoran terkirim!' : 'Gagal mengajukan setoran.'),
         'data': data['data'],
       };
@@ -1183,6 +1245,7 @@ class AuthService {
       final response = await http
           .get(Uri.parse('$baseUrl/warga/setoran'), headers: headers)
           .timeout(const Duration(seconds: 10));
+      _checkAuth(response);
       if (response.statusCode == 200) {
         final data = jsonDecode(response.body);
         final list = data['data'] ?? data;
@@ -1206,12 +1269,13 @@ class AuthService {
       final headers = await _authHeaders();
       final query = <String, String>{'status': status};
       if (q != null && q.trim().isNotEmpty) query['q'] = q.trim();
-      final uri = Uri.parse('$baseUrl/pengurus/setoran').replace(
-        queryParameters: query,
-      );
+      final uri = Uri.parse(
+        '$baseUrl/pengurus/setoran',
+      ).replace(queryParameters: query);
       final response = await http
           .get(uri, headers: headers)
           .timeout(const Duration(seconds: 10));
+      _checkAuth(response);
       if (response.statusCode == 200) {
         final data = jsonDecode(response.body);
         final list = data['data'] ?? data;
@@ -1245,11 +1309,13 @@ class AuthService {
             }),
           )
           .timeout(const Duration(seconds: 12));
+      _checkAuth(response);
       final data = jsonDecode(response.body) as Map<String, dynamic>;
       final ok = data['success'] == true || response.statusCode == 200;
       return {
         'success': ok,
-        'message': data['message'] ??
+        'message':
+            data['message'] ??
             (ok ? 'Setoran berhasil diproses.' : 'Gagal memproses setoran.'),
       };
     } catch (e) {
@@ -1267,6 +1333,7 @@ class AuthService {
       final response = await http
           .get(Uri.parse('$baseUrl/pencairan'), headers: headers)
           .timeout(const Duration(seconds: 10));
+      _checkAuth(response);
       if (response.statusCode == 200) {
         final data = jsonDecode(response.body);
         final list = data['data'] ?? data;
@@ -1299,11 +1366,14 @@ class AuthService {
             }),
           )
           .timeout(const Duration(seconds: 10));
+      _checkAuth(response);
       final data = jsonDecode(response.body) as Map<String, dynamic>;
       final ok = data['success'] == true || response.statusCode == 200;
       return {
         'success': ok,
-        'message': data['message'] ?? (ok ? 'Pencairan diproses.' : 'Gagal memproses pencairan.'),
+        'message':
+            data['message'] ??
+            (ok ? 'Pencairan diproses.' : 'Gagal memproses pencairan.'),
       };
     } catch (e) {
       return {'success': false, 'message': 'Koneksi gagal: $e'};
@@ -1318,8 +1388,12 @@ class AuthService {
       final baseUrl = await getBaseUrl();
       final headers = await _authHeaders();
       final response = await http
-          .get(Uri.parse('$baseUrl/pengurus/pengaturan-pencairan'), headers: headers)
+          .get(
+            Uri.parse('$baseUrl/pengurus/pengaturan-pencairan'),
+            headers: headers,
+          )
           .timeout(const Duration(seconds: 10));
+      _checkAuth(response);
       if (response.statusCode == 200) {
         final data = jsonDecode(response.body);
         return Map<String, dynamic>.from(data['data'] ?? data);
@@ -1352,19 +1426,27 @@ class AuthService {
               'target_minimal': targetMinimal,
               'tanggal_mulai': tanggalMulai,
               'tanggal_selesai': tanggalSelesai,
-              if (maksimalPerWarga != null) 'maksimal_per_warga': maksimalPerWarga,
+              if (maksimalPerWarga != null)
+                'maksimal_per_warga': maksimalPerWarga,
               if (kuotaWarga != null) 'kuota_warga': kuotaWarga,
-              if (maksimalTotalJadwal != null) 'maksimal_total_jadwal': maksimalTotalJadwal,
-              if (catatanAturan != null && catatanAturan.isNotEmpty) 'catatan_aturan': catatanAturan,
+              if (maksimalTotalJadwal != null)
+                'maksimal_total_jadwal': maksimalTotalJadwal,
+              if (catatanAturan != null && catatanAturan.isNotEmpty)
+                'catatan_aturan': catatanAturan,
               'buat_pengumuman_otomatis': buatPengumumanOtomatis,
             }),
           )
           .timeout(const Duration(seconds: 10));
+      _checkAuth(response);
       final data = jsonDecode(response.body) as Map<String, dynamic>;
       final ok = data['success'] == true || response.statusCode == 200;
       return {
         'success': ok,
-        'message': data['message'] ?? (ok ? 'Pengaturan pencairan tersimpan.' : 'Gagal menyimpan pengaturan.'),
+        'message':
+            data['message'] ??
+            (ok
+                ? 'Pengaturan pencairan tersimpan.'
+                : 'Gagal menyimpan pengaturan.'),
         'data': data['data'],
       };
     } catch (e) {
@@ -1382,10 +1464,12 @@ class AuthService {
       final response = await http
           .get(Uri.parse('$baseUrl/warga/mutasi'), headers: headers)
           .timeout(const Duration(seconds: 10));
+      _checkAuth(response);
       if (response.statusCode == 200) {
         final data = jsonDecode(response.body);
         return {
-          'saldo_sekarang': (data['saldo_sekarang'] ?? data['data']?['saldo'] ?? 0),
+          'saldo_sekarang':
+              (data['saldo_sekarang'] ?? data['data']?['saldo'] ?? 0),
           'data': data['data'] is List ? data['data'] : (data['mutasi'] ?? []),
         };
       }

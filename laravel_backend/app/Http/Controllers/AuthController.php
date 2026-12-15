@@ -149,7 +149,11 @@ class AuthController extends Controller
             ->orWhere('no_whatsapp', $noWhatsapp)
             ->first();
 
-        if (!$user || !Hash::check($request->password, $user->password)) {
+        // Selalu jalankan Hash::check (termasuk saat user tidak ada) agar
+        // waktu respons tidak membocorkan apakah nomor WhatsApp terdaftar.
+        $hashToCheck = $user ? $user->password : '$2y$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi';
+
+        if (!$user || !Hash::check($request->password, $hashToCheck)) {
             return response()->json([
                 'success' => false,
                 'message' => 'Nomor WhatsApp atau kata sandi tidak sesuai.',
@@ -243,13 +247,18 @@ class AuthController extends Controller
             ], 422);
         }
 
-        $user->nama_lengkap = $request->nama_lengkap;
-        $user->save();
+        DB::transaction(function () use ($user, $request) {
+            $user->nama_lengkap = $request->nama_lengkap;
+            $user->save();
 
-        if ($request->has('alamat') && $user->warga) {
-            $user->warga->alamat = $request->alamat;
-            $user->warga->save();
-        }
+            if ($request->has('alamat') && $user->warga) {
+                $user->warga->alamat = $request->alamat;
+                $user->warga->save();
+            }
+        });
+
+        // Muat ulang relasi agar role_data (mis. alamat) tidak stale.
+        $user->load('warga', 'pengurus', 'dlh');
 
         return response()->json([
             'success' => true,
@@ -299,6 +308,9 @@ class AuthController extends Controller
 
         $user->password = $request->new_password;
         $user->save();
+
+        // Cabut semua token lain agar sesi di perangkat lain ikut keluar.
+        $user->tokens()->where('id', '!=', $user->currentAccessToken()->id)->delete();
 
         return response()->json([
             'success' => true,

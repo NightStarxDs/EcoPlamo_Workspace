@@ -32,6 +32,7 @@ class NotifikasiService {
       final res = await http
           .get(Uri.parse('$baseUrl/notifikasi/unread-count'), headers: headers)
           .timeout(const Duration(seconds: 8));
+      if (res.statusCode == 401) AuthService.handleUnauthorized();
       if (res.statusCode == 200) {
         final data = jsonDecode(res.body);
         final count = (data['unread_count'] as num?)?.toInt() ?? 0;
@@ -51,6 +52,7 @@ class NotifikasiService {
       final res = await http
           .get(Uri.parse('$baseUrl/notifikasi'), headers: headers)
           .timeout(const Duration(seconds: 10));
+      if (res.statusCode == 401) AuthService.handleUnauthorized();
       if (res.statusCode == 200) {
         final data = jsonDecode(res.body);
         final count = (data['unread_count'] as num?)?.toInt() ?? 0;
@@ -76,6 +78,7 @@ class NotifikasiService {
             headers: headers,
           )
           .timeout(const Duration(seconds: 8));
+      if (res.statusCode == 401) AuthService.handleUnauthorized();
       if (res.statusCode == 200) {
         final data = jsonDecode(res.body);
         unreadCount.value = (data['unread_count'] as num?)?.toInt() ?? 0;
@@ -90,11 +93,9 @@ class NotifikasiService {
       if (headers == null) return;
       final baseUrl = await _auth.getBaseUrl();
       final res = await http
-          .post(
-            Uri.parse('$baseUrl/notifikasi/baca-semua'),
-            headers: headers,
-          )
+          .post(Uri.parse('$baseUrl/notifikasi/baca-semua'), headers: headers)
           .timeout(const Duration(seconds: 8));
+      if (res.statusCode == 401) AuthService.handleUnauthorized();
       if (res.statusCode == 200) {
         unreadCount.value = 0;
       }

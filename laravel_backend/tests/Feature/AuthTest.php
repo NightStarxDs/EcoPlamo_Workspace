@@ -69,17 +69,19 @@ class AuthTest extends TestCase
         $response = $this->postJson('/api/register', [
             'nama_lengkap' => 'Budi Warga',
             'no_whatsapp' => '081111111111',
-            'tipe_hunian' => 'kos_kontrakan',
-            'alamat' => null,
-            'nomor_hunian' => 'Pintu 3',
+            'tipe_hunian' => 'kontrakan',
+            'alamat' => 'Kos Melati, Pintu 3',
+            'nomor_unit' => 'Pintu 3',
+            'nomor_hunian' => null,
             'password' => 'password123',
         ]);
 
         $response->assertCreated();
         $this->assertDatabaseHas('warga', [
             'id_pengguna' => $response->json('data.id_pengguna'),
-            'tipe_hunian' => 'kos_kontrakan',
-            'alamat' => null,
+            'tipe_hunian' => 'kontrakan',
+            'alamat' => 'Kos Melati, Pintu 3',
+            'nomor_unit' => 'Pintu 3',
             'nomor_hunian' => 'Pintu 3',
         ]);
     }
@@ -89,7 +91,7 @@ class AuthTest extends TestCase
         $response = $this->postJson('/api/register', [
             'nama_lengkap' => 'Siti Warga',
             'no_whatsapp' => '082222222222',
-            'tipe_hunian' => 'rumah_biasa',
+            'tipe_hunian' => 'rumah',
             'alamat' => 'Blok A No. 2',
             'nomor_hunian' => null,
             'password' => 'password123',
@@ -98,7 +100,7 @@ class AuthTest extends TestCase
         $response->assertCreated();
         $this->assertDatabaseHas('warga', [
             'id_pengguna' => $response->json('data.id_pengguna'),
-            'tipe_hunian' => 'rumah_biasa',
+            'tipe_hunian' => 'rumah',
             'alamat' => 'Blok A No. 2',
             'nomor_hunian' => null,
         ]);
