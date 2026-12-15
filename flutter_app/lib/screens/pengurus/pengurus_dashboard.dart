@@ -28,26 +28,6 @@ Color _onGreen([double alpha = 0.85]) => Colors.white.withValues(alpha: alpha);
 
 const double _kTarget = 48;
 
-const List<String> _bulan = [
-  'Januari',
-  'Februari',
-  'Maret',
-  'April',
-  'Mei',
-  'Juni',
-  'Juli',
-  'Agustus',
-  'September',
-  'Oktober',
-  'November',
-  'Desember',
-];
-
-String _fmtTanggal(DateTime d) => '${d.day} ${_bulan[d.month - 1]} ${d.year}';
-
-String _iso(DateTime d) =>
-    '${d.year.toString().padLeft(4, '0')}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
-
 BoxDecoration _cardDecoration() => BoxDecoration(
   color: AppColors.surface,
   borderRadius: BorderRadius.circular(20),

@@ -33,10 +33,6 @@ Color _onGreen([double alpha = 0.85]) => Colors.white.withValues(alpha: alpha);
 /// Fill progress di atas hijau: 4.2:1 terhadap #006D44 (min. 3:1 untuk komponen UI).
 const Color _progressFill = Color(0xFF6EE7B7);
 
-/// Tint amber 10% di atas putih. Teks AppColors.warningDark (#B45309) di atas
-/// tint ini ≈ 4.6:1. (Tint 15% hanya ≈ 4.47:1 -> GAGAL AA, jangan dipakai.)
-Color _warningTint() => AppColors.warning.withValues(alpha: 0.12);
-
 /// Ukuran target sentuh minimum (WCAG 2.5.8 / Material 48dp).
 const double _kTarget = 48;
 
@@ -65,7 +61,6 @@ class _WargaDashboardState extends State<WargaDashboard>
 
   final AuthService _authService = AuthService();
   Map<String, dynamic>? _currentUser;
-  Map<String, dynamic>? _dashboardData; // cache dari getWargaDashboard()
   bool _isLoadingUser = true;
   bool _isLoadingDashboard = false;
   bool _balanceVisible = true;
@@ -87,14 +82,10 @@ class _WargaDashboardState extends State<WargaDashboard>
   double get _progress =>
       _minPencairan > 0 ? (_saldo / _minPencairan).clamp(0.0, 1.0) : 0.0;
 
-  /// Cek apakah jadwal pencairan aktif (sudah dihitung backend berdasarkan tanggal)
-  /// Backend mengirim is_active = true jika hari ini dalam rentang tanggal_mulai - tanggal_selesai
-  bool get _jadwalAktifPerHari => _jadwalAktif;
-
-  static const Map<String, Color> _medal = {
-    '1': AppColors.prestigeGold, // Gold untuk peringkat #1
-    '2': AppColors.upliftSlate, // Slate untuk peringkat #2
-    '3': AppColors.accentDark, // Dark green untuk peringkat #3
+  static const Map<int, Color> _medal = {
+    1: AppColors.prestigeGold, // Gold untuk peringkat #1
+    2: AppColors.upliftSlate, // Slate untuk peringkat #2
+    3: AppColors.accentDark, // Dark green untuk peringkat #3
   };
 
   late final AnimationController _entranceController;
@@ -102,8 +93,7 @@ class _WargaDashboardState extends State<WargaDashboard>
   late final Animation<Offset> _bodySlide;
   late final AnimationController _progressController;
   late final Animation<double> _progressValue;
-  bool _animStarted = false;
-  bool _reduceMotion = false;
+  final bool _reduceMotion = false;
 
   String get _displayName => _isLoadingUser
       ? 'Memuat...'
@@ -292,20 +282,6 @@ class _WargaDashboardState extends State<WargaDashboard>
     }
   }
 
-  /// Snackbar seragam. Warna teks datang dari AppTheme.snackBarTheme (putih).
-  /// Durasi 5 dtk (WCAG 2.2.1: beri waktu cukup untuk membaca).
-  void _snack(String message, {Color? background}) {
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
-        SnackBar(
-          content: Text(message),
-          backgroundColor: background,
-          duration: const Duration(seconds: 5),
-        ),
-      );
-  }
-
   void _toggleBalance() {
     HapticFeedback.selectionClick();
     setState(() => _balanceVisible = !_balanceVisible);
@@ -317,7 +293,6 @@ class _WargaDashboardState extends State<WargaDashboard>
     final data = await _authService.getWargaDashboard();
     if (!mounted) return;
     setState(() {
-      _dashboardData = data;
       if (data != null) {
         _saldo = (data['saldo'] as num?)?.toInt() ?? _saldo;
         _minPencairan = (data['min_pencairan'] as num?)?.toInt() ?? _minPencairan;
@@ -325,6 +300,8 @@ class _WargaDashboardState extends State<WargaDashboard>
         if (pp != null) {
           _maksimalPerWarga = (pp['maksimal_per_warga'] as num?)?.toInt() ?? 0;
           _jadwalAktif = pp['is_active'] == true;
+          _tanggalMulai = pp['tanggal_mulai']?.toString() ?? '-';
+          _tanggalSelesai = pp['tanggal_selesai']?.toString() ?? '-';
         }
         _nextRedeem = data['next_redeem'] ?? _nextRedeem;
         _pencairanMenunggu = data['pencairan_menunggu'];
@@ -2051,6 +2028,7 @@ class _WargaDashboardState extends State<WargaDashboard>
                             setModalState(
                               () => _isSubmittingPencairan = true,
                             );
+                            final messenger = ScaffoldMessenger.of(context);
                             final result = await _authService.ajukanPencairan(
                               nominal: _saldo.toDouble(),
                             );
@@ -2060,7 +2038,7 @@ class _WargaDashboardState extends State<WargaDashboard>
                             if (!ctx2.mounted) return;
                             Navigator.pop(ctx2);
                             final success = result['success'] == true;
-                            ScaffoldMessenger.of(context).showSnackBar(
+                            messenger.showSnackBar(
                               SnackBar(
                                 content: Text(
                                   result['message'] ??
@@ -2103,7 +2081,6 @@ class _WargaDashboardState extends State<WargaDashboard>
 // =============================================================================
 class _NominalChip extends StatelessWidget {
   final String label;
-  final String? semanticLabel;
   final bool selected;
   final bool enabled;
   final VoidCallback onTap;
@@ -2113,7 +2090,6 @@ class _NominalChip extends StatelessWidget {
     required this.selected,
     required this.enabled,
     required this.onTap,
-    this.semanticLabel,
   });
 
   @override
@@ -2133,7 +2109,7 @@ class _NominalChip extends StatelessWidget {
       button: true,
       selected: selected,
       enabled: enabled,
-      label: semanticLabel ?? label,
+      label: label,
       excludeSemantics: true,
       onTap: enabled ? onTap : null,
       child: Material(

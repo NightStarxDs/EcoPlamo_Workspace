@@ -237,7 +237,7 @@ class _LaporanPengurusScreenState extends State<LaporanPengurusScreen> {
         children: [
           Expanded(
             child: DropdownButtonFormField<int>(
-              value: _selectedBulan,
+              initialValue: _selectedBulan,
               decoration: InputDecoration(
                 labelText: 'Bulan',
                 contentPadding: const EdgeInsets.symmetric(
@@ -265,7 +265,7 @@ class _LaporanPengurusScreenState extends State<LaporanPengurusScreen> {
           SizedBox(
             width: 112,
             child: DropdownButtonFormField<int>(
-              value: _selectedTahun,
+              initialValue: _selectedTahun,
               decoration: InputDecoration(
                 labelText: 'Tahun',
                 contentPadding: const EdgeInsets.symmetric(

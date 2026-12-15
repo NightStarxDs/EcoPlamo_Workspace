@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 import 'package:permission_handler/permission_handler.dart';
@@ -20,7 +21,7 @@ class _QrScanScreenState extends State<QrScanScreen> {
   @override
   void initState() {
     super.initState();
-    _requestPermission();
+    if (!kIsWeb) _requestPermission();
   }
 
   @override
@@ -66,11 +67,43 @@ class _QrScanScreenState extends State<QrScanScreen> {
           style: AppTypography.h2(color: Colors.white),
         ),
       ),
-      body: !_hasPermission
-          ? _buildPermissionDenied()
-          : _isScanning
-              ? _buildScanner()
-              : _buildLoading(),
+      body: kIsWeb
+          ? _buildWebUnsupported()
+          : !_hasPermission
+              ? _buildPermissionDenied()
+              : _isScanning
+                  ? _buildScanner()
+                  : _buildLoading(),
+    );
+  }
+
+  Widget _buildWebUnsupported() {
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(24),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            const Icon(
+              Icons.devices_other_rounded,
+              size: 64,
+              color: Colors.white,
+            ),
+            const SizedBox(height: 16),
+            Text(
+              'Scan QR Hanya di HP',
+              style: AppTypography.h3(color: Colors.white),
+              textAlign: TextAlign.center,
+            ),
+            const SizedBox(height: 8),
+            Text(
+              'Fitur pemindaian QR code hanya tersedia di aplikasi mobile (Android/iOS).',
+              style: AppTypography.bodySmall(color: Colors.white70),
+              textAlign: TextAlign.center,
+            ),
+          ],
+        ),
+      ),
     );
   }
 

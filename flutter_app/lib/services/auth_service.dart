@@ -266,18 +266,13 @@ class AuthService {
 
       if ((response.statusCode == 200 || response.statusCode == 201) &&
           (data['success'] == true || data['data'] != null)) {
-        final token = data['data']['token'] as String;
-        final user = data['data']['user'] as Map<String, dynamic>;
-
-        // Simpan token dan data user dengan safe storage
-        await _setString(_keyToken, token);
-        await _setString(_keyUser, jsonEncode(user));
-
+        // Backend register tidak mengeluarkan token — user diarahkan login
+        // setelah registrasi (akun menunggu verifikasi pengurus).
         return {
           'success': true,
           'message': data['message'] ?? 'Pendaftaran berhasil!',
-          'user': user,
-          'token': token,
+          'data': data['data'],
+          'nomor_tiket': data['nomor_tiket'],
         };
       } else {
         String message =
@@ -1008,7 +1003,7 @@ class AuthService {
       final baseUrl = await getBaseUrl();
       final headers = await _authHeaders();
       final response = await http
-          .patch(Uri.parse('$baseUrl/katalog/$id/toggle-status'), headers: headers)
+          .post(Uri.parse('$baseUrl/katalog/$id/toggle-status'), headers: headers)
           .timeout(const Duration(seconds: 10));
       final data = jsonDecode(response.body) as Map<String, dynamic>;
       final ok = data['success'] == true || response.statusCode == 200;
