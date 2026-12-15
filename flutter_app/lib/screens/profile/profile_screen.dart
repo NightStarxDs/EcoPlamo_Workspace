@@ -5,8 +5,10 @@ import '../../theme/app_colors.dart';
 import '../../theme/app_typography.dart';
 import '../../widgets/eco_bottom_nav.dart';
 import '../../widgets/eco_button.dart';
+import '../../widgets/eco_illustration.dart';
 import '../../widgets/eco_responsive_body.dart';
 import '../../widgets/eco_scan_modal.dart';
+import '../../widgets/eco_snackbar.dart';
 import '../../widgets/eco_text_field.dart';
 
 /// Halaman Profil Saya (Figma Halaman 13, 19, 20)
@@ -272,12 +274,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       if (!mounted) return;
                       if (res['success'] == true) {
                         navigator.pop();
-                        messenger.showSnackBar(
-                          SnackBar(
-                            content: Text(
-                              res['message'] ?? 'Profil diperbarui.',
-                            ),
-                          ),
+                        showEcoSnackOn(
+                          messenger,
+                          res['message'] ?? 'Profil diperbarui.',
+                          kind: EcoSnackKind.success,
                         );
                         _loadProfileData();
                       } else {
@@ -451,12 +451,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       if (!mounted) return;
                       if (res['success'] == true) {
                         navigator.pop();
-                        messenger.showSnackBar(
-                          SnackBar(
-                            content: Text(
-                              res['message'] ?? 'Kata sandi berhasil diubah.',
-                            ),
-                          ),
+                        showEcoSnackOn(
+                          messenger,
+                          res['message'] ?? 'Kata sandi berhasil diubah.',
+                          kind: EcoSnackKind.success,
                         );
                       } else {
                         setSheetState(() {
@@ -1032,6 +1030,27 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         ),
                       ),
                     ),
+                  ),
+                ),
+
+                // Footer: ilustrasi + versi aplikasi
+                Center(
+                  child: Column(
+                    children: [
+                      EcoIllustration(
+                        asset: 'welcome-aboard_y4e9',
+                        size: 96,
+                        fallbackIcon: Icons.eco_outlined,
+                        semanticsLabel: 'Ilustrasi Eco Plamo',
+                      ),
+                      const SizedBox(height: 8),
+                      Text(
+                        'Eco Plamo • Bank Sampah Digital',
+                        style: AppTypography.caption(
+                          color: AppColors.textMuted,
+                        ),
+                      ),
+                    ],
                   ),
                 ),
 

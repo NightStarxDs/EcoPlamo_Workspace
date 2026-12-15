@@ -8,6 +8,7 @@ import '../../widgets/eco_illustration.dart';
 import '../../widgets/eco_notif_bell.dart';
 import '../../widgets/eco_responsive_body.dart';
 import '../../widgets/eco_scan_modal.dart';
+import '../../widgets/eco_snackbar.dart';
 import '../pengurus/catat_setoran_screen.dart';
 import 'info_detail_screen.dart';
 
@@ -388,11 +389,10 @@ class _InfoScreenState extends State<InfoScreen> {
                               final j = judulCtrl.text.trim();
                               final i = isiCtrl.text.trim();
                               if (j.isEmpty || i.isEmpty) {
-                                ScaffoldMessenger.of(context).showSnackBar(
-                                  const SnackBar(
-                                    content: Text('Judul dan isi pengumuman wajib diisi.'),
-                                    backgroundColor: AppColors.error,
-                                  ),
+                                showEcoSnack(
+                                  context,
+                                  'Judul dan isi pengumuman wajib diisi.',
+                                  kind: EcoSnackKind.error,
                                 );
                                 return;
                               }
@@ -406,13 +406,12 @@ class _InfoScreenState extends State<InfoScreen> {
                               );
                               if (!mounted) return;
                               nav.pop();
-                              messenger.showSnackBar(
-                                SnackBar(
-                                  content: Text(res['message']?.toString() ?? 'Terkirim.'),
-                                  backgroundColor: res['success'] == true
-                                      ? AppColors.accentGreen
-                                      : AppColors.error,
-                                ),
+                              showEcoSnackOn(
+                                messenger,
+                                res['message']?.toString() ?? 'Terkirim.',
+                                kind: res['success'] == true
+                                    ? EcoSnackKind.success
+                                    : EcoSnackKind.error,
                               );
                               if (res['success'] == true) _fetchPengumuman();
                             },
@@ -497,13 +496,10 @@ class _InfoScreenState extends State<InfoScreen> {
     final idInt = (id is int) ? id : int.tryParse(id.toString()) ?? 0;
     final res = await _authService.hapusPengumuman(idInt);
     if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(res['message']?.toString() ?? ''),
-        backgroundColor: res['success'] == true
-            ? AppColors.primary
-            : AppColors.error,
-      ),
+    showEcoSnack(
+      context,
+      res['message']?.toString() ?? '',
+      kind: res['success'] == true ? EcoSnackKind.success : EcoSnackKind.error,
     );
     if (res['success'] == true) _fetchPengumuman();
   }

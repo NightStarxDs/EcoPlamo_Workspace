@@ -5,6 +5,7 @@ import '../../services/auth_service.dart';
 import '../../theme/app_colors.dart';
 import '../../theme/app_typography.dart';
 import '../../widgets/eco_illustration.dart';
+import '../../widgets/eco_snackbar.dart';
 import '../../utils/kategori_icon.dart';
 
 const Duration _kAnimBase = Duration(milliseconds: 240);
@@ -168,11 +169,10 @@ class _CatatSetoranScreenState extends State<CatatSetoranScreen> {
     );
     if (!mounted) return;
     final success = res['success'] == true;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(res['message']?.toString() ?? 'Diproses.'),
-        backgroundColor: success ? AppColors.accentGreen : AppColors.error,
-      ),
+    showEcoSnack(
+      context,
+      res['message']?.toString() ?? 'Diproses.',
+      kind: success ? EcoSnackKind.success : EcoSnackKind.error,
     );
     if (success) _loadData();
   }

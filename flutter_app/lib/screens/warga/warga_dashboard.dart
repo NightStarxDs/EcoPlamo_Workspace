@@ -9,6 +9,7 @@ import '../../widgets/eco_illustration.dart';
 import '../../widgets/eco_notif_bell.dart';
 import '../../widgets/eco_responsive_body.dart';
 import '../../widgets/eco_scan_modal.dart';
+import '../../widgets/eco_snackbar.dart';
 import '../../utils/kategori_icon.dart';
 import '../../utils/qr_payload.dart';
 import 'package:qr_flutter/qr_flutter.dart';
@@ -2199,18 +2200,15 @@ class _WargaDashboardState extends State<WargaDashboard>
                             if (!ctx2.mounted) return;
                             Navigator.pop(ctx2);
                             final success = result['success'] == true;
-                            messenger.showSnackBar(
-                              SnackBar(
-                                content: Text(
-                                  result['message'] ??
-                                      (success
-                                          ? 'Pengajuan pencairan berhasil dikirim!'
-                                          : 'Gagal mengajukan pencairan.'),
-                                ),
-                                backgroundColor: success
-                                    ? AppColors.accentGreen
-                                    : AppColors.error,
-                              ),
+                            showEcoSnackOn(
+                              messenger,
+                              result['message'] ??
+                                  (success
+                                      ? 'Pengajuan pencairan berhasil dikirim!'
+                                      : 'Gagal mengajukan pencairan.'),
+                              kind: success
+                                  ? EcoSnackKind.success
+                                  : EcoSnackKind.error,
                             );
                             if (success) _loadDashboardData();
                           },

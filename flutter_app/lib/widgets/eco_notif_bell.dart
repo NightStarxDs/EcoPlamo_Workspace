@@ -4,6 +4,7 @@ import '../screens/info/info_detail_screen.dart';
 import '../services/notifikasi_service.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_typography.dart';
+import 'eco_illustration.dart';
 
 /// Ikon lonceng notifikasi header yang terhubung ke [NotifikasiService.unreadCount].
 /// Titik merah hanya tampil ketika ada notifikasi yang belum dibaca (`count > 0`).
@@ -299,10 +300,14 @@ class _NotifikasiSheetState extends State<_NotifikasiSheet> {
                               child: Column(
                                 mainAxisSize: MainAxisSize.min,
                                 children: [
-                                  const Icon(
-                                    Icons.notifications_off_outlined,
-                                    size: 46,
-                                    color: AppColors.textMuted,
+                                  EcoIllustration(
+                                    asset: 'notifications_uvwd',
+                                    size: 88,
+                                    fallbackIcon:
+                                        Icons.notifications_off_outlined,
+                                    fallbackColor: AppColors.textMuted,
+                                    semanticsLabel:
+                                        'Belum ada notifikasi',
                                   ),
                                   const SizedBox(height: 12),
                                   Text(

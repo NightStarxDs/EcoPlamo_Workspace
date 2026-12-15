@@ -5,6 +5,7 @@ import '../../services/auth_service.dart';
 import '../../theme/app_colors.dart';
 import '../../theme/app_typography.dart';
 import '../../widgets/eco_illustration.dart';
+import '../../widgets/eco_snackbar.dart';
 
 // ─────────────────────────────────────────────────────────────────────────────
 //  Layar Verifikasi Warga – Pengurus RT/RW
@@ -146,13 +147,12 @@ class _VerifikasiWargaScreenState extends State<VerifikasiWargaScreen>
   }
 
   void _snack(String msg, {bool success = true}) {
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(
-        content: Text(msg),
-        backgroundColor: success ? AppColors.primary : AppColors.error,
-        duration: const Duration(seconds: 5),
-      ));
+    showEcoSnack(
+      context,
+      msg,
+      kind: success ? EcoSnackKind.success : EcoSnackKind.error,
+      duration: const Duration(seconds: 5),
+    );
   }
 
   // ── BUILD ──────────────────────────────────────────────────────────────────

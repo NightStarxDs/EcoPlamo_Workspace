@@ -5,6 +5,7 @@ import '../services/auth_service.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_typography.dart';
 import '../utils/qr_payload.dart';
+import 'eco_snackbar.dart';
 
 /// Modal Sheet Scan & QR Saya (Figma Halaman 14 - 15)
 /// - Tab 1: QR Code Saya untuk disetor ke petugas posko
@@ -295,8 +296,10 @@ class _EcoScanModalState extends State<EcoScanModal> with SingleTickerProviderSt
             onPressed: () {
               Clipboard.setData(ClipboardData(text: qrPayload));
               HapticFeedback.lightImpact();
-              ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(content: Text('ID Warga berhasil disalin.')),
+              showEcoSnack(
+                context,
+                'ID Warga berhasil disalin.',
+                kind: EcoSnackKind.success,
               );
             },
             icon: const Icon(Icons.copy_rounded, size: 18),

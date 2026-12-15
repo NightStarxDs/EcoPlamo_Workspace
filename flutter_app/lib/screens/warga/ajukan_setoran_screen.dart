@@ -4,6 +4,7 @@ import '../../services/auth_service.dart';
 import '../../theme/app_colors.dart';
 import '../../theme/app_typography.dart';
 import '../../widgets/eco_illustration.dart';
+import '../../widgets/eco_snackbar.dart';
 import '../../utils/kategori_icon.dart';
 
 const Duration _kAnimFast = Duration(milliseconds: 110);
@@ -190,11 +191,10 @@ class _AjukanSetoranScreenState extends State<AjukanSetoranScreen> {
     }
 
     if (validItems.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Pilih jenis sampah dan isi berat minimal 0.1 Kg.'),
-          backgroundColor: AppColors.error,
-        ),
+      showEcoSnack(
+        context,
+        'Pilih jenis sampah dan isi berat minimal 0.1 Kg.',
+        kind: EcoSnackKind.error,
       );
       return;
     }
@@ -209,11 +209,10 @@ class _AjukanSetoranScreenState extends State<AjukanSetoranScreen> {
     setState(() => _isSubmitting = false);
 
     final ok = res['success'] == true;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(res['message']?.toString() ?? 'Pengajuan diproses.'),
-        backgroundColor: ok ? AppColors.accentGreen : AppColors.error,
-      ),
+    showEcoSnack(
+      context,
+      res['message']?.toString() ?? 'Pengajuan diproses.',
+      kind: ok ? EcoSnackKind.success : EcoSnackKind.error,
     );
     if (ok) {
       _catatanCtrl.clear();

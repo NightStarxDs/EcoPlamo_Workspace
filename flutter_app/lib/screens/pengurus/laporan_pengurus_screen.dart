@@ -5,6 +5,7 @@ import '../../services/auth_service.dart';
 import '../../theme/app_colors.dart';
 import '../../theme/app_typography.dart';
 import '../../widgets/eco_illustration.dart';
+import '../../widgets/eco_snackbar.dart';
 
 String _rupiah(num v) =>
     'Rp ${v.round().toString().replaceAllMapped(RegExp(r'\B(?=(\d{3})+(?!\d))'), (_) => '.')}';
@@ -119,11 +120,10 @@ class _LaporanPengurusScreenState extends State<LaporanPengurusScreen> {
     );
     if (!mounted) return;
     if (url == null) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Sesi login tidak ditemukan. Silakan login ulang.'),
-          backgroundColor: AppColors.error,
-        ),
+      showEcoSnack(
+        context,
+        'Sesi login tidak ditemukan. Silakan login ulang.',
+        kind: EcoSnackKind.error,
       );
       return;
     }
@@ -132,11 +132,10 @@ class _LaporanPengurusScreenState extends State<LaporanPengurusScreen> {
       mode: LaunchMode.externalApplication,
     );
     if (!launched && mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Tidak dapat membuka tautan ekspor.'),
-          backgroundColor: AppColors.error,
-        ),
+      showEcoSnack(
+        context,
+        'Tidak dapat membuka tautan ekspor.',
+        kind: EcoSnackKind.error,
       );
     }
   }
@@ -151,11 +150,10 @@ class _LaporanPengurusScreenState extends State<LaporanPengurusScreen> {
     if (!mounted) return;
     setState(() => _isSending = false);
     final ok = res['success'] == true;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(res['message']?.toString() ?? 'Laporan diproses.'),
-        backgroundColor: ok ? AppColors.accentGreen : AppColors.error,
-      ),
+    showEcoSnack(
+      context,
+      res['message']?.toString() ?? 'Laporan diproses.',
+      kind: ok ? EcoSnackKind.success : EcoSnackKind.error,
     );
     if (ok) await _loadLaporan();
   }

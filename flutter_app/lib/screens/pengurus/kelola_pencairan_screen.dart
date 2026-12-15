@@ -4,6 +4,7 @@ import '../../services/auth_service.dart';
 import '../../theme/app_colors.dart';
 import '../../theme/app_typography.dart';
 import '../../widgets/eco_illustration.dart';
+import '../../widgets/eco_snackbar.dart';
 import 'pengaturan_pencairan_sheet.dart';
 
 /// ──────────────────────────────────────────────────────────────────────────
@@ -135,12 +136,12 @@ class _KelolaPencairanScreenState extends State<KelolaPencairanScreen>
     if (!mounted) return;
     setState(() => _processingIds.remove(id));
 
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(result['message']?.toString() ?? 'Selesai.'),
-        backgroundColor:
-            result['success'] == true ? AppColors.accentGreen : AppColors.error,
-      ),
+    showEcoSnack(
+      context,
+      result['message']?.toString() ?? 'Selesai.',
+      kind: result['success'] == true
+          ? EcoSnackKind.success
+          : EcoSnackKind.error,
     );
 
     if (result['success'] == true) {
@@ -184,13 +185,7 @@ class _KelolaPencairanScreenState extends State<KelolaPencairanScreen>
                 builder: (_) => PengaturanPencairanSheet(authService: _api),
               );
               if (msg != null && mounted) {
-                ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(
-                    content: Text(msg),
-                    backgroundColor: AppColors.accentGreen,
-                    behavior: SnackBarBehavior.floating,
-                  ),
-                );
+                showEcoSnack(context, msg, kind: EcoSnackKind.success);
                 _loadData();
               }
             },

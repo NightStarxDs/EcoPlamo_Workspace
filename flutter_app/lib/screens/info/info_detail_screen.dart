@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import '../../theme/app_colors.dart';
 import '../../theme/app_typography.dart';
 import '../../widgets/eco_button.dart';
+import '../../widgets/eco_snackbar.dart';
 
 /// Detail Informasi & Pengumuman Posko (Figma Halaman 12)
 class InfoDetailScreen extends StatelessWidget {
@@ -60,8 +61,10 @@ class InfoDetailScreen extends StatelessWidget {
             onPressed: () {
               Clipboard.setData(ClipboardData(text: '$judul\n\n$isi\n\n— Posko Eco Plamo'));
               HapticFeedback.lightImpact();
-              ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(content: Text('Teks pengumuman disalin ke papan klip.')),
+              showEcoSnack(
+                context,
+                'Teks pengumuman disalin ke papan klip.',
+                kind: EcoSnackKind.success,
               );
             },
           ),

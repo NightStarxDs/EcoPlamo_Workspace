@@ -4,6 +4,7 @@ import 'package:mobile_scanner/mobile_scanner.dart';
 import 'package:permission_handler/permission_handler.dart';
 import '../../theme/app_colors.dart';
 import '../../theme/app_typography.dart';
+import '../../widgets/eco_illustration.dart';
 
 /// Screen Scan QR Code untuk memindai QR sampah warga
 class QrScanScreen extends StatefulWidget {
@@ -84,10 +85,12 @@ class _QrScanScreenState extends State<QrScanScreen> {
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            const Icon(
-              Icons.devices_other_rounded,
-              size: 64,
-              color: Colors.white,
+            EcoIllustration(
+              asset: 'qr-code-scan_bewe',
+              size: 120,
+              fallbackIcon: Icons.qr_code_scanner_rounded,
+              fallbackColor: Colors.white,
+              semanticsLabel: 'Ilustrasi scan QR code',
             ),
             const SizedBox(height: 16),
             Text(
@@ -114,10 +117,12 @@ class _QrScanScreenState extends State<QrScanScreen> {
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            const Icon(
-              Icons.camera_alt_outlined,
-              size: 64,
-              color: Colors.white,
+            EcoIllustration(
+              asset: 'qr-code-scan_bewe',
+              size: 120,
+              fallbackIcon: Icons.qr_code_scanner_rounded,
+              fallbackColor: Colors.white,
+              semanticsLabel: 'Ilustrasi izin kamera',
             ),
             const SizedBox(height: 16),
             Text(

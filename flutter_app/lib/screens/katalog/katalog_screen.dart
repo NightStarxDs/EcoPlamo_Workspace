@@ -10,6 +10,7 @@ import '../../widgets/eco_illustration.dart';
 import '../../utils/kategori_icon.dart';
 import '../../widgets/eco_responsive_body.dart';
 import '../../widgets/eco_scan_modal.dart';
+import '../../widgets/eco_snackbar.dart';
 import '../pengurus/catat_setoran_screen.dart';
 
 /// Pilihan urutan di tombol filter.
@@ -371,12 +372,10 @@ class _KatalogScreenState extends State<KatalogScreen> {
                             final harga =
                                 double.tryParse(hargaCtrl.text.trim()) ?? 0;
                             if (nama.isEmpty || harga <= 0) {
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                const SnackBar(
-                                  content: Text(
-                                    'Nama dan harga valid wajib diisi.',
-                                  ),
-                                ),
+                              showEcoSnack(
+                                context,
+                                'Nama dan harga valid wajib diisi.',
+                                kind: EcoSnackKind.error,
                               );
                               return;
                             }
@@ -406,15 +405,12 @@ class _KatalogScreenState extends State<KatalogScreen> {
                             }
                             if (!mounted) return;
                             nav.pop();
-                            messenger.showSnackBar(
-                              SnackBar(
-                                content: Text(
-                                  res['message']?.toString() ?? 'Selesai.',
-                                ),
-                                backgroundColor: res['success'] == true
-                                    ? AppColors.primary
-                                    : AppColors.error,
-                              ),
+                            showEcoSnackOn(
+                              messenger,
+                              res['message']?.toString() ?? 'Selesai.',
+                              kind: res['success'] == true
+                                  ? EcoSnackKind.success
+                                  : EcoSnackKind.error,
                             );
                             if (res['success'] == true) _loadKatalog();
                           },
@@ -477,13 +473,10 @@ class _KatalogScreenState extends State<KatalogScreen> {
 
     final res = await _authService.toggleStatusKategoriSampah(item.id);
     if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(res['message']?.toString() ?? ''),
-        backgroundColor: res['success'] == true
-            ? AppColors.primary
-            : AppColors.error,
-      ),
+    showEcoSnack(
+      context,
+      res['message']?.toString() ?? '',
+      kind: res['success'] == true ? EcoSnackKind.success : EcoSnackKind.error,
     );
     if (res['success'] == true) _loadKatalog();
   }
@@ -518,13 +511,10 @@ class _KatalogScreenState extends State<KatalogScreen> {
 
     final res = await _authService.hapusKategoriSampah(item.id);
     if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(res['message']?.toString() ?? ''),
-        backgroundColor: res['success'] == true
-            ? AppColors.primary
-            : AppColors.error,
-      ),
+    showEcoSnack(
+      context,
+      res['message']?.toString() ?? '',
+      kind: res['success'] == true ? EcoSnackKind.success : EcoSnackKind.error,
     );
     if (res['success'] == true) _loadKatalog();
   }

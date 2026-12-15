@@ -6,6 +6,7 @@ import '../../theme/app_colors.dart';
 import '../../theme/app_typography.dart';
 import '../../widgets/eco_button.dart';
 import '../../widgets/eco_logo.dart';
+import '../../widgets/eco_snackbar.dart';
 import '../../widgets/eco_text_field.dart';
 
 /// ============================================================================
@@ -355,25 +356,24 @@ class _LoginState extends State<Login> with TickerProviderStateMixin {
                         await launchUrl(uri, mode: LaunchMode.externalApplication);
                       } else {
                         if (!ctx.mounted) return;
-                        ScaffoldMessenger.of(ctx).showSnackBar(
-                          SnackBar(
-                            content: Text('Tidak dapat membuka browser. URL: $dlhUrl'),
-                            action: SnackBarAction(
-                              label: 'Salin URL',
-                              onPressed: () {
-                                // Copy URL to clipboard
-                              },
-                            ),
+                        showEcoSnack(
+                          ctx,
+                          'Tidak dapat membuka browser. URL: $dlhUrl',
+                          kind: EcoSnackKind.warning,
+                          action: SnackBarAction(
+                            label: 'Salin URL',
+                            onPressed: () {
+                              // Copy URL to clipboard
+                            },
                           ),
                         );
                       }
                     } catch (e) {
                       if (!ctx.mounted) return;
-                      ScaffoldMessenger.of(ctx).showSnackBar(
-                        const SnackBar(
-                          content: Text('Error: Pastikan Laragon web server berjalan'),
-                          backgroundColor: AppColors.error,
-                        ),
+                      showEcoSnack(
+                        ctx,
+                        'Error: Pastikan Laragon web server berjalan',
+                        kind: EcoSnackKind.error,
                       );
                     }
                   },

@@ -6,6 +6,7 @@ import '../../theme/app_typography.dart';
 import '../../utils/qr_payload.dart';
 import '../../widgets/eco_button.dart';
 import '../../widgets/eco_logo.dart';
+import '../../widgets/eco_snackbar.dart';
 
 /// Screen: Tiket Registrasi Warga & Instruksi Posko (Revisi Alur Pendaftaran)
 /// Menampilkan bukti pendaftaran sementara, instruksi pembayaran kas posko,
@@ -35,20 +36,11 @@ class RegisterSuccessScreen extends StatelessWidget {
   void _copyToClipboard(BuildContext context) {
     Clipboard.setData(ClipboardData(text: nomorTiket));
     HapticFeedback.lightImpact();
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Row(
-          children: const [
-            Icon(Icons.check_circle_rounded, color: Colors.white, size: 20),
-            SizedBox(width: 10),
-            Text('Nomor tiket berhasil disalin!'),
-          ],
-        ),
-        backgroundColor: AppColors.primary,
-        behavior: SnackBarBehavior.floating,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-        duration: const Duration(seconds: 2),
-      ),
+    showEcoSnack(
+      context,
+      'Nomor tiket berhasil disalin!',
+      kind: EcoSnackKind.success,
+      duration: const Duration(seconds: 2),
     );
   }
 

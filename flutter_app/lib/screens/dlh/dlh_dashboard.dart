@@ -9,6 +9,7 @@ import '../../widgets/eco_bottom_nav.dart';
 import '../../widgets/eco_illustration.dart';
 import '../../widgets/eco_notif_bell.dart';
 import '../../widgets/eco_responsive_body.dart';
+import '../../widgets/eco_snackbar.dart';
 
 String _rupiah(num v) =>
     'Rp ${v.round().toString().replaceAllMapped(RegExp(r'\B(?=(\d{3})+(?!\d))'), (_) => '.')}';
@@ -222,12 +223,10 @@ class _DlhDashboardState extends State<DlhDashboard>
     if (!mounted) return;
     setState(() => _isSubmitting = false);
 
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(res['message']?.toString() ?? 'Verifikasi diproses.'),
-        backgroundColor:
-            res['success'] == true ? AppColors.primary : AppColors.error,
-      ),
+    showEcoSnack(
+      context,
+      res['message']?.toString() ?? 'Verifikasi diproses.',
+      kind: res['success'] == true ? EcoSnackKind.success : EcoSnackKind.error,
     );
     if (res['success'] == true) {
       await _loadData();
@@ -243,22 +242,20 @@ class _DlhDashboardState extends State<DlhDashboard>
     );
     if (!mounted) return;
     if (url == null) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Sesi login tidak ditemukan. Silakan login ulang.'),
-          backgroundColor: AppColors.error,
-        ),
+      showEcoSnack(
+        context,
+        'Sesi login tidak ditemukan. Silakan login ulang.',
+        kind: EcoSnackKind.error,
       );
       return;
     }
     final uri = Uri.parse(url);
     final launched = await launchUrl(uri, mode: LaunchMode.externalApplication);
     if (!launched && mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Tidak dapat membuka tautan ekspor.'),
-          backgroundColor: AppColors.error,
-        ),
+      showEcoSnack(
+        context,
+        'Tidak dapat membuka tautan ekspor.',
+        kind: EcoSnackKind.error,
       );
     }
   }

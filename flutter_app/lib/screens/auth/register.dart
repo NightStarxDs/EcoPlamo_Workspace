@@ -5,6 +5,7 @@ import '../../theme/app_colors.dart';
 import '../../theme/app_typography.dart';
 import '../../widgets/eco_button.dart';
 import '../../widgets/eco_logo.dart';
+import '../../widgets/eco_snackbar.dart';
 import '../../widgets/eco_text_field.dart';
 import 'register_success_screen.dart';
 
@@ -218,15 +219,11 @@ class _RegisterScreenState extends State<RegisterScreen> {
   }
 
   void _showMessage(String message, {bool isError = false}) {
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
-        SnackBar(
-          content: Text(message),
-          backgroundColor: isError ? AppColors.error : AppColors.accentGreen,
-          behavior: SnackBarBehavior.floating,
-        ),
-      );
+    showEcoSnack(
+      context,
+      message,
+      kind: isError ? EcoSnackKind.error : EcoSnackKind.success,
+    );
   }
 
   // ---------------- Tampilan ----------------

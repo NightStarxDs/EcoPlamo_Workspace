@@ -8,6 +8,7 @@ import '../../widgets/eco_bottom_nav.dart';
 import '../../widgets/eco_illustration.dart';
 import '../../widgets/eco_notif_bell.dart';
 import '../../widgets/eco_responsive_body.dart';
+import '../../widgets/eco_snackbar.dart';
 import 'catat_setoran_screen.dart';
 import 'kelola_pencairan_screen.dart';
 import 'laporan_pengurus_screen.dart';
@@ -149,21 +150,20 @@ class _PengurusDashboardState extends State<PengurusDashboard>
       // Sebelumnya: jika gagal, layar tertahan "Memuat..." selamanya.
       if (!mounted) return;
       setState(() => _isLoadingUser = false);
-      _snack('Gagal memuat data. Tarik layar ke bawah untuk mencoba lagi.');
+      _snack('Gagal memuat data. Tarik layar ke bawah untuk mencoba lagi.', background: AppColors.error);
     }
   }
 
-  /// Warna teks snackbar datang dari AppTheme.snackBarTheme (putih di atas gelap).
+  /// Durasi 5 detik untuk WCAG 2.2.1.
   void _snack(String message, {Color? background}) {
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
-        SnackBar(
-          content: Text(message),
-          backgroundColor: background,
-          duration: const Duration(seconds: 5), // WCAG 2.2.1
-        ),
-      );
+    showEcoSnack(
+      context,
+      message,
+      kind: background == AppColors.error
+          ? EcoSnackKind.error
+          : EcoSnackKind.info,
+      duration: const Duration(seconds: 5),
+    );
   }
 
   Future<void> _handleLogout() async {
