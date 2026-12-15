@@ -78,32 +78,41 @@ class _SplashScreenState extends State<SplashScreen>
   }
 
   void _initControllers() {
+    // Hormati preferensi "reduce motion" di level OS — tanpa context.
+    final reduceMotion = WidgetsBinding.instance.platformDispatcher
+        .accessibilityFeatures.disableAnimations;
+
     // 1. Ambient continuous controllers (CSS equivalent of infinite keyframes)
     _ambientController = AnimationController(
       duration: const Duration(seconds: 4),
       vsync: this,
-    )..repeat();
+    );
+    if (!reduceMotion) _ambientController.repeat();
 
     _spinController = AnimationController(
       duration: const Duration(seconds: 8),
       vsync: this,
-    )..repeat();
+    );
+    if (!reduceMotion) _spinController.repeat();
 
     _pulseController = AnimationController(
       duration: const Duration(milliseconds: 2200),
       vsync: this,
-    )..repeat(reverse: true);
+    );
+    if (!reduceMotion) _pulseController.repeat(reverse: true);
 
     _shimmerController = AnimationController(
       duration: const Duration(milliseconds: 1600),
       vsync: this,
-    )..repeat();
+    );
+    if (!reduceMotion) _shimmerController.repeat();
 
     // 2. Entrance sequence
     _entranceController = AnimationController(
       duration: const Duration(milliseconds: 1400),
       vsync: this,
     );
+    if (reduceMotion) _entranceController.value = 1.0;
 
     // Elastic bounce scale for central logo
     _logoScale = Tween<double>(begin: 0.0, end: 1.0).animate(

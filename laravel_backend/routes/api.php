@@ -54,7 +54,6 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::post('/verifikasi-warga/{id}/setujui', [PengurusController::class, 'setujuiWarga']);
         Route::post('/verifikasi-warga/{id}/tolak', [PengurusController::class, 'tolakWarga']);
         Route::get('/warga-list', [PengurusController::class, 'wargaList']);
-        Route::get('/warga-search', [PengurusController::class, 'wargaSearch']);
         Route::get('/setoran', [PengurusController::class, 'setoranList']);
         Route::post('/setoran', [PengurusController::class, 'catatSetoran']);
         Route::post('/setoran/{id}/validasi', [PengurusController::class, 'validasiSetoran']);

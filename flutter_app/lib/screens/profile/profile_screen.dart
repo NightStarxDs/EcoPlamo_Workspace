@@ -4,6 +4,7 @@ import '../../services/auth_service.dart';
 import '../../services/warga_service.dart';
 import '../../theme/app_colors.dart';
 import '../../theme/app_typography.dart';
+import '../../utils/format_rupiah.dart';
 import '../../widgets/eco_bottom_nav.dart';
 import '../../widgets/eco_button.dart';
 import '../../widgets/eco_illustration.dart';
@@ -41,7 +42,11 @@ class _ProfileScreenState extends State<ProfileScreen> {
     // refreshCurrentUser memanggil /me lalu fallback ke cache — sekaligus
     // memperbaiki cache lama yang mungkin tersimpan dalam shape salah.
     final user = await _authService.refreshCurrentUser();
-    final dash = await _wargaService.getWargaDashboard();
+    // Dashboard saldo hanya ada untuk warga — role lain mendapat 403.
+    final role = (user?['role'] ?? user?['peran'])?.toString().toLowerCase();
+    final dash = role == 'warga'
+        ? await _wargaService.getWargaDashboard()
+        : null;
     if (!mounted) return;
     setState(() {
       _user = user;
@@ -50,12 +55,17 @@ class _ProfileScreenState extends State<ProfileScreen> {
     });
   }
 
-  bool get _isPengurus {
-    final role = (_user?['role'] ?? _user?['peran'])?.toString().toLowerCase();
-    return role == 'pengurus' ||
-        _user?['pengurus'] != null ||
-        (_user?['role_data'] != null && _user?['role_data']['jabatan'] != null);
-  }
+  String get _role =>
+      (_user?['role'] ?? _user?['peran'] ?? 'warga').toString().toLowerCase();
+
+  bool get _isPengurus =>
+      _role == 'pengurus' ||
+      _user?['pengurus'] != null ||
+      (_user?['role_data'] != null && _user?['role_data']['jabatan'] != null);
+
+  bool get _isDlh => _role == 'dlh';
+
+  bool get _isWarga => _role == 'warga';
 
   String _mask(String s) => '*' * s.length.clamp(4, 16);
 
@@ -74,17 +84,17 @@ class _ProfileScreenState extends State<ProfileScreen> {
     if (index == 4) return;
 
     final isPengurus = _isPengurus;
+    final homeRoute = _isDlh
+        ? '/dlh-dashboard'
+        : (isPengurus ? '/pengurus-dashboard' : '/warga-dashboard');
 
     if (index == 0) {
-      Navigator.pushReplacementNamed(
-        context,
-        isPengurus ? '/pengurus-dashboard' : '/warga-dashboard',
-      );
+      Navigator.pushReplacementNamed(context, homeRoute);
     } else if (index == 1) {
       Navigator.pushReplacementNamed(context, '/katalog');
     } else if (index == 2) {
-      if (isPengurus) {
-        Navigator.pushNamed(context, '/pengurus-dashboard');
+      if (isPengurus || _isDlh) {
+        Navigator.pushNamed(context, homeRoute);
       } else {
         EcoScanModal.show(context);
       }
@@ -238,18 +248,20 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     isRequired: true,
                     maxLength: 100,
                   ),
-                  const SizedBox(height: 16),
-                  EcoTextField(
-                    label: 'Alamat (Blok & No. Rumah)',
-                    hintText: 'Contoh: Blok A2 / No. 14',
-                    controller: alamatController,
-                    prefixIcon: const Icon(
-                      Icons.home_outlined,
-                      color: AppColors.textHint,
+                  if (_isWarga) ...[
+                    const SizedBox(height: 16),
+                    EcoTextField(
+                      label: 'Alamat (Blok & No. Rumah)',
+                      hintText: 'Contoh: Blok A2 / No. 14',
+                      controller: alamatController,
+                      prefixIcon: const Icon(
+                        Icons.home_outlined,
+                        color: AppColors.textHint,
+                      ),
+                      isRequired: false,
+                      maxLength: 200,
                     ),
-                    isRequired: false,
-                    maxLength: 200,
-                  ),
+                  ],
                   const SizedBox(height: 24),
                   EcoPrimaryButton(
                     text: 'Simpan Perubahan',
@@ -587,23 +599,22 @@ class _ProfileScreenState extends State<ProfileScreen> {
       );
     }
 
-    final nama = _user?['nama_lengkap'] as String? ?? 'Warga Eco Plamo';
+    final nama = _user?['nama_lengkap'] as String? ?? 'Pengguna Eco Plamo';
     final wa = _user?['no_whatsapp'] as String? ?? '-';
-    final alamat =
-        _user?['role_data']?['alamat'] as String? ?? 'Blok A2 / No. 14';
-    final initial = nama.isNotEmpty ? nama[0].toUpperCase() : 'W';
+    final roleData = _user?['role_data'] as Map<String, dynamic>?;
+    // Baris info sekunder: alamat hanya untuk warga; DLH pakai NIP,
+    // pengurus pakai jabatan. Tidak ada lagi fallback alamat karangan.
+    final alamat = _isWarga
+        ? (roleData?['alamat'] as String? ?? '-')
+        : _isDlh
+            ? (roleData?['nip_pegawai']?.toString() ?? '-')
+            : (roleData?['jabatan']?.toString() ?? '-');
+    final initial = nama.isNotEmpty ? nama[0].toUpperCase() : 'E';
 
-    final saldo = (_dashboardData?['saldo'] as num?)?.toDouble() ?? 25000.0;
+    final saldo = (_dashboardData?['saldo'] as num?)?.toDouble();
     final totalSampah =
         (_dashboardData?['kontribusi']?['total_sampah_kg'] as num?)
-            ?.toDouble() ??
-        0.0;
-    final saldoFmt = saldo
-        .toStringAsFixed(0)
-        .replaceAllMapped(
-          RegExp(r'(\d{1,3})(?=(\d{3})+(?!\d))'),
-          (m) => '${m[1]}.',
-        );
+            ?.toDouble();
 
     return Scaffold(
       backgroundColor: AppColors.canvasWarm,
@@ -646,14 +657,15 @@ class _ProfileScreenState extends State<ProfileScreen> {
                               color: Colors.white,
                             ).copyWith(fontSize: 20),
                           ),
-                          IconButton(
-                            icon: const Icon(
-                              Icons.qr_code_rounded,
-                              color: Colors.white,
+                          if (_isWarga)
+                            IconButton(
+                              icon: const Icon(
+                                Icons.qr_code_rounded,
+                                color: Colors.white,
+                              ),
+                              tooltip: 'QR Code Saya',
+                              onPressed: () => EcoScanModal.show(context),
                             ),
-                            tooltip: 'QR Code Saya',
-                            onPressed: () => EcoScanModal.show(context),
-                          ),
                         ],
                       ),
                       const SizedBox(height: 16),
@@ -766,7 +778,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
                               _isPengurus
                                   ? (_user?['role_data']?['jabatan'] ??
                                         'Pengurus Posko RT 05 / RW 03')
-                                  : 'Warga Posko RT 05 / RW 03',
+                                  : _isDlh
+                                      ? 'Petugas DLH'
+                                      : 'Warga Posko RT 05 / RW 03',
                               style: AppTypography.caption(
                                 color: Colors.white,
                               ).copyWith(fontWeight: FontWeight.w600),
@@ -803,7 +817,11 @@ class _ProfileScreenState extends State<ProfileScreen> {
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text(
-                                _isPengurus ? 'Hak Akses Sistem' : 'Saldo Tabungan',
+                                _isPengurus
+                                    ? 'Hak Akses Sistem'
+                                    : _isDlh
+                                        ? 'Identitas'
+                                        : 'Saldo Tabungan',
                                 style: AppTypography.caption(
                                   color: AppColors.textMuted,
                                 ),
@@ -815,20 +833,26 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                     child: Text(
                                       _isPengurus
                                           ? 'Pengurus Posko'
-                                          : (_balanceVisible
-                                                ? 'Rp $saldoFmt'
-                                                : 'Rp ******'),
+                                          : _isDlh
+                                              ? (roleData?['nip_pegawai']
+                                                        ?.toString() ??
+                                                    '—')
+                                              : saldo == null
+                                                  ? '—'
+                                                  : (_balanceVisible
+                                                        ? formatRupiah(saldo)
+                                                        : 'Rp ******'),
                                       style: AppTypography.h2(
                                         color: AppColors.accentGreen,
                                       ).copyWith(fontSize: 18),
                                     ),
                                   ),
-                                  if (!_isPengurus) ...[
+                                  if (_isWarga && saldo != null) ...[
                                     const SizedBox(width: 4),
                                     Semantics(
                                       button: true,
                                       label: _balanceVisible
-                                          ? 'Saldo Rp $saldoFmt. Ketuk untuk menyembunyikan saldo'
+                                          ? 'Saldo ${formatRupiah(saldo)}. Ketuk untuk menyembunyikan saldo'
                                           : 'Saldo disembunyikan. Ketuk untuk menampilkan saldo',
                                       onTap: _toggleBalance,
                                       child: GestureDetector(
@@ -864,7 +888,11 @@ class _ProfileScreenState extends State<ProfileScreen> {
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 Text(
-                                  _isPengurus ? 'Area Tugas' : 'Total Setoran',
+                                  _isPengurus
+                                      ? 'Area Tugas'
+                                      : _isDlh
+                                          ? 'Unit Kerja'
+                                          : 'Total Setoran',
                                   style: AppTypography.caption(
                                     color: AppColors.textMuted,
                                   ),
@@ -873,7 +901,11 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                 Text(
                                   _isPengurus
                                       ? 'RT 05 / RW 03'
-                                      : '${totalSampah.toStringAsFixed(1)} Kg',
+                                      : _isDlh
+                                          ? 'Dinas Lingkungan Hidup'
+                                          : _dashboardData == null
+                                              ? '—'
+                                              : '${(totalSampah ?? 0).toStringAsFixed(1)} Kg',
                                   style: AppTypography.h3().copyWith(
                                     fontSize: 16,
                                   ),
@@ -917,7 +949,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
                             _buildMenuItem(
                               icon: Icons.person_outline_rounded,
                               title: 'Edit Data Profil',
-                              subtitle: 'Perbarui nama lengkap dan blok rumah',
+                              subtitle: _isWarga
+                                  ? 'Perbarui nama lengkap dan blok rumah'
+                                  : 'Perbarui nama lengkap akun',
                               onTap: _showEditProfileSheet,
                             ),
                             _buildDivider(),
@@ -927,14 +961,16 @@ class _ProfileScreenState extends State<ProfileScreen> {
                               subtitle: 'Ubah kata sandi akun Eco Plamo',
                               onTap: _showChangePasswordSheet,
                             ),
-                            _buildDivider(),
-                            _buildMenuItem(
-                              icon: Icons.qr_code_2_rounded,
-                              title: 'Tampilkan QR Code Saya',
-                              subtitle:
-                                  'ID Warga digital untuk penimbangan posko',
-                              onTap: () => EcoScanModal.show(context),
-                            ),
+                            if (_isWarga) ...[
+                              _buildDivider(),
+                              _buildMenuItem(
+                                icon: Icons.qr_code_2_rounded,
+                                title: 'Tampilkan QR Code Saya',
+                                subtitle:
+                                    'ID Warga digital untuk penimbangan posko',
+                                onTap: () => EcoScanModal.show(context),
+                              ),
+                            ],
                           ],
                         ),
                       ),

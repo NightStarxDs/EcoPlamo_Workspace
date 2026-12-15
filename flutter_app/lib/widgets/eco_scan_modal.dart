@@ -26,8 +26,7 @@ class EcoScanModal extends StatefulWidget {
   State<EcoScanModal> createState() => _EcoScanModalState();
 }
 
-class _EcoScanModalState extends State<EcoScanModal> with SingleTickerProviderStateMixin {
-  late TabController _tabController;
+class _EcoScanModalState extends State<EcoScanModal> {
   Map<String, dynamic>? _user;
   bool _isLoading = true;
   bool _contactVisible = false;
@@ -35,7 +34,6 @@ class _EcoScanModalState extends State<EcoScanModal> with SingleTickerProviderSt
   @override
   void initState() {
     super.initState();
-    _tabController = TabController(length: 2, vsync: this);
     _loadUser();
   }
 
@@ -51,7 +49,6 @@ class _EcoScanModalState extends State<EcoScanModal> with SingleTickerProviderSt
 
   @override
   void dispose() {
-    _tabController.dispose();
     super.dispose();
   }
 
@@ -104,48 +101,9 @@ class _EcoScanModalState extends State<EcoScanModal> with SingleTickerProviderSt
             ),
           ),
 
-          // Segmented Tabs
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 20),
-            child: Container(
-              height: 42,
-              decoration: BoxDecoration(
-                color: AppColors.background,
-                borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: AppColors.borderLight),
-              ),
-              child: TabBar(
-                controller: _tabController,
-                indicatorSize: TabBarIndicatorSize.tab,
-                dividerColor: Colors.transparent,
-                indicator: BoxDecoration(
-                  color: AppColors.primary,
-                  borderRadius: BorderRadius.circular(10),
-                ),
-                labelColor: Colors.white,
-                unselectedLabelColor: AppColors.textSecondary,
-                labelStyle: AppTypography.button().copyWith(fontSize: 13),
-                unselectedLabelStyle: AppTypography.bodyMedium().copyWith(fontSize: 13),
-                tabs: const [
-                  Tab(text: 'QR Code Saya'),
-                  Tab(text: 'Pindai QR Posko'),
-                ],
-              ),
-            ),
-          ),
-
           const SizedBox(height: 12),
 
-          // Tab Views
-          Expanded(
-            child: TabBarView(
-              controller: _tabController,
-              children: [
-                _buildMyQrTab(),
-                _buildScannerTab(),
-              ],
-            ),
-          ),
+          Expanded(child: _buildMyQrTab()),
         ],
       ),
     );
@@ -316,55 +274,4 @@ class _EcoScanModalState extends State<EcoScanModal> with SingleTickerProviderSt
     );
   }
 
-  Widget _buildScannerTab() {
-    return Padding(
-      padding: const EdgeInsets.all(24),
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          // Icon besar
-          Container(
-            width: 120,
-            height: 120,
-            decoration: BoxDecoration(
-              color: AppColors.mintWash,
-              shape: BoxShape.circle,
-            ),
-            child: const Icon(
-              Icons.camera_alt_outlined,
-              size: 60,
-              color: AppColors.accentGreen,
-            ),
-          ),
-          const SizedBox(height: 24),
-          Text(
-            'Scan QR Sampah',
-            style: AppTypography.h3(),
-            textAlign: TextAlign.center,
-          ),
-          const SizedBox(height: 8),
-          Text(
-            'Buka kamera untuk memindai QR code posko saat menyetor sampah.',
-            style: AppTypography.bodySmall(color: AppColors.textSecondary),
-            textAlign: TextAlign.center,
-          ),
-          const SizedBox(height: 32),
-          ElevatedButton.icon(
-            onPressed: () {
-              Navigator.pop(context);
-              Navigator.pushNamed(context, '/qr-scan');
-            },
-            icon: const Icon(Icons.qr_code_scanner),
-            label: const Text('Buka Kamera'),
-            style: ElevatedButton.styleFrom(
-              backgroundColor: AppColors.accentGreen,
-              foregroundColor: Colors.white,
-              padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 14),
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
 }

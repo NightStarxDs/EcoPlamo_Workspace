@@ -106,17 +106,22 @@ class _PengaturanPencairanSheetState extends State<PengaturanPencairanSheet> {
       if (!mounted) return;
 
       final now = DateTime.now();
-      final min = (res['target_minimal'] as num?)?.toInt() ?? 50000;
-      final maxWarga = (res['maksimal_per_warga'] as num?)?.toInt() ?? 200000;
-      final kuota = (res['kuota_warga'] as num?)?.toInt() ?? 25;
-      final maxTotal = (res['maksimal_total_jadwal'] as num?)?.toInt() ?? 2500000;
+      // Tanpa baris aturan di backend, field dibiarkan kosong — bukan
+      // diisi angka contoh yang bisa disangka sudah tersimpan.
+      final min = (res['target_minimal'] as num?)?.toInt();
+      final maxWarga = (res['maksimal_per_warga'] as num?)?.toInt();
+      final kuota = (res['kuota_warga'] as num?)?.toInt();
+      final maxTotal = (res['maksimal_total_jadwal'] as num?)?.toInt();
       final catatan = res['catatan_aturan']?.toString() ?? '';
 
       setState(() {
-        _minSaldoCtrl.text = min.toString();
-        _maxPerWargaCtrl.text = maxWarga > 0 ? maxWarga.toString() : '';
-        _kuotaWargaCtrl.text = kuota > 0 ? kuota.toString() : '';
-        _maxTotalJadwalCtrl.text = maxTotal > 0 ? maxTotal.toString() : '';
+        _minSaldoCtrl.text = min?.toString() ?? '';
+        _maxPerWargaCtrl.text =
+            (maxWarga != null && maxWarga > 0) ? maxWarga.toString() : '';
+        _kuotaWargaCtrl.text =
+            (kuota != null && kuota > 0) ? kuota.toString() : '';
+        _maxTotalJadwalCtrl.text =
+            (maxTotal != null && maxTotal > 0) ? maxTotal.toString() : '';
         _catatanCtrl.text = catatan;
 
         _setMulai(

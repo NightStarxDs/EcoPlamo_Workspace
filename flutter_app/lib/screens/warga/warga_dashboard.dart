@@ -98,7 +98,8 @@ class _WargaDashboardState extends State<WargaDashboard>
   late final Animation<Offset> _bodySlide;
   late final AnimationController _progressController;
   late final Animation<double> _progressValue;
-  final bool _reduceMotion = false;
+  bool get _reduceMotion =>
+      MediaQuery.maybeOf(context)?.disableAnimations ?? false;
 
   String get _displayName => _isLoadingUser
       ? 'Memuat...'

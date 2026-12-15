@@ -309,41 +309,6 @@ class PengurusController extends Controller
     }
 
     /**
-     * Pencarian warga secara cepat berdasarkan nama / alamat / whatsapp.
-     * GET /api/pengurus/warga-search?q=
-     */
-    public function wargaSearch(Request $request)
-    {
-        $q = trim((string) $request->get('q', ''));
-        if (empty($q)) {
-            return response()->json(['success' => true, 'data' => []]);
-        }
-
-        $results = Warga::with('user')
-            ->whereHas('user', function ($query) use ($q) {
-                $query->where('nama_lengkap', 'like', "%{$q}%")
-                      ->orWhere('no_whatsapp', 'like', "%{$q}%");
-            })
-            ->orWhere('alamat', 'like', "%{$q}%")
-            ->limit(10)
-            ->get()
-            ->map(function ($w) {
-                return [
-                    'id_warga' => $w->id_pengguna,
-                    'nama_lengkap' => $w->user ? $w->user->nama_lengkap : 'Warga',
-                    'no_whatsapp' => $w->user ? $w->user->no_whatsapp : '-',
-                    'alamat' => $w->alamat ?? '-',
-                    'total_saldo' => (float) $w->total_saldo,
-                ];
-            });
-
-        return response()->json([
-            'success' => true,
-            'data' => $results,
-        ]);
-    }
-
-    /**
      * Daftar pengajuan setoran warga untuk divalidasi pengurus (US-04).
      * GET /api/pengurus/setoran?status=menunggu|disetujui|ditolak|semua&q=
      */
