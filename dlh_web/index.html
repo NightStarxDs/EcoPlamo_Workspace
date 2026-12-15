@@ -1094,8 +1094,6 @@
       <div class="nav-lbl">Menu Utama</div>
       <button class="ni active" id="n-dashboard" onclick="gp('dashboard')"><span
           class="material-icons-round mi">dashboard</span>Dashboard</button>
-      <button class="ni" id="n-warga" onclick="gp('warga')"><span class="material-icons-round mi">people</span>Data
-        Warga</button>
       <button class="ni" id="n-laporan" onclick="gp('laporan')"><span
           class="material-icons-round mi">insert_drive_file</span>Laporan</button>
       <button class="ni" id="n-monitoring" onclick="gp('monitoring')"><span
@@ -1189,45 +1187,12 @@
                 </div>
               </div>
               <div style="display:flex;flex-direction:column;gap:10px">
-                <button class="ab" onclick="gp('warga')"><span class="material-icons-round mi"
-                    style="font-size:18px">people</span>Lihat Semua Data Warga</button>
                 <button class="ab ab2" onclick="gp('laporan')"><span class="material-icons-round mi"
                     style="font-size:18px">insert_drive_file</span>Unduh Laporan Lingkungan</button>
                 <button class="ab ab3" onclick="gp('monitoring')"><span class="material-icons-round mi"
                     style="font-size:18px">monitor_heart</span>Monitoring Real-time</button>
               </div>
             </div>
-          </div>
-        </div>
-      </div>
-      <div id="p-warga" style="display:none">
-        <div class="sh" style="margin-bottom:20px">
-          <div class="si"><span class="material-icons-round mi">people</span></div>
-          <div>
-            <h2>Data Warga</h2>
-            <p>Seluruh warga terdaftar di sistem Eco Plamo</p>
-          </div>
-        </div>
-        <div class="cd" style="animation-delay:.05s;padding:0;overflow:hidden">
-          <div id="wld" style="padding:40px;text-align:center;color:var(--tm)">
-            <div class="sp" style="margin:0 auto 12px"></div>
-            <p style="font-size:14px">Memuat data warga...</p>
-          </div>
-          <div class="tw" id="wtbl" style="display:none">
-            <table class="tb">
-              <thead>
-                <tr>
-                  <th>#</th>
-                  <th>Nama</th>
-                  <th>No. WhatsApp</th>
-                  <th>Alamat</th>
-                  <th>Saldo</th>
-                  <th>Total Setoran</th>
-                  <th>Jml</th>
-                </tr>
-              </thead>
-              <tbody id="wbody"></tbody>
-            </table>
           </div>
         </div>
       </div>
@@ -1327,12 +1292,11 @@
       initUrls(); loadDash();
     }
     async function doLogout() { if (!confirm('Yakin ingin keluar?')) return; try { await req('/logout', { method: 'POST' }) } catch { } localStorage.removeItem(KT); localStorage.removeItem(KU); location.reload() }
-    const PAGES = ['dashboard', 'warga', 'laporan', 'monitoring', 'pengaturan'];
-    const PTITLES = { dashboard: 'Dashboard', warga: 'Data Warga', laporan: 'Laporan', monitoring: 'Monitoring', pengaturan: 'Pengaturan' };
+    const PAGES = ['dashboard', 'laporan', 'monitoring', 'pengaturan'];
+    const PTITLES = { dashboard: 'Dashboard', laporan: 'Laporan', monitoring: 'Monitoring', pengaturan: 'Pengaturan' };
     function gp(name) {
       PAGES.forEach(p => { G('p-' + p).style.display = p === name ? '' : 'none'; const n = G('n-' + p); if (n) n.classList[p === name ? 'add' : 'remove']('active') });
       G('pgt').textContent = PTITLES[name] || name;
-      if (name === 'warga' && !G('wbody').children.length) loadWarga();
       if (name === 'monitoring') renderMon(window._md || [], 'mg2');
     }
     const fmt = n => Number(n).toLocaleString('id-ID');
@@ -1354,16 +1318,6 @@
         G('ld').style.display = 'none'; G('dc').style.display = '';
       } catch (e) { G('ld').innerHTML = `<span class="material-icons-round mi" style="font-size:48px;color:var(--er)">cloud_off</span><p style="font-size:15px;font-weight:600;margin-top:8px">Gagal Memuat Data</p><p style="font-size:13px;color:var(--tm)">${e.message}</p><button class="btn" style="margin-top:16px;padding:10px 24px;width:auto;font-size:13px" onclick="loadDash()"><span class="material-icons-round mi" style="font-size:16px">refresh</span>Coba Lagi</button>` }
     }
-    async function loadWarga() {
-      G('wld').style.display = ''; G('wtbl').style.display = 'none';
-      try {
-        const { ok, data } = await req('/pengurus/warga-list'); if (!ok || !data.success) throw new Error(data.message || 'Gagal');
-        const tb = G('wbody'); tb.innerHTML = '';
-        (data.data || []).forEach((w, i) => { tb.innerHTML += `<tr><td style="color:var(--tm);font-weight:600">${i + 1}</td><td style="font-weight:600">${esc(w.nama_lengkap || '-')}</td><td>${esc(w.no_whatsapp || '-')}</td><td>${esc(w.alamat || '-')}</td><td>Rp ${fmt(w.total_saldo || 0)}</td><td>${fkg(w.total_setoran_kg || 0)}</td><td><span class="pl ${w.jumlah_setoran > 0 ? 'ps' : 'pw'}">${w.jumlah_setoran || 0}x</span></td></tr>` });
-        G('wld').style.display = 'none'; G('wtbl').style.display = '';
-      } catch (e) { G('wld').innerHTML = `<span class="material-icons-round mi" style="font-size:40px;color:var(--er);display:block;margin-bottom:12px">cloud_off</span><p style="font-size:14px;color:var(--tm)">${e.message}</p><button class="btn" style="margin-top:12px;padding:9px 20px;width:auto;font-size:13px" onclick="loadWarga()"><span class="material-icons-round mi" style="font-size:16px">refresh</span>Coba Lagi</button>` }
-    }
-    const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
     (function () { initUrls(); const u = getUsr(), t = getTok(); if (u && t) showApp(u) })();
   </script>
 </body>
