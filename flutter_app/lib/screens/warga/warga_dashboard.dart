@@ -5,6 +5,7 @@ import '../../services/notifikasi_service.dart';
 import '../../services/warga_service.dart';
 import '../../theme/app_colors.dart';
 import '../../theme/app_typography.dart';
+import '../../utils/format_rupiah.dart';
 import '../../widgets/eco_bottom_nav.dart';
 import '../../widgets/eco_illustration.dart';
 import '../../widgets/eco_notif_bell.dart';
@@ -29,8 +30,6 @@ import 'riwayat_mutasi_screen.dart';
 //  • WCAG 2.3.3  Honour "reduce motion" (MediaQuery.disableAnimations)
 // =============================================================================
 
-String _rupiah(int v) =>
-    'Rp ${v.toString().replaceAllMapped(RegExp(r'\B(?=(\d{3})+(?!\d))'), (_) => '.')}';
 
 /// Putih di atas hijau: alpha >= 0.85 -> kontras >= 5.1:1 terhadap #006D44.
 Color _onGreen([double alpha = 0.85]) => Colors.white.withValues(alpha: alpha);
@@ -105,7 +104,7 @@ class _WargaDashboardState extends State<WargaDashboard>
       ? 'Memuat...'
       : (_currentUser?['nama_lengkap'] ?? _fallbackName);
 
-  String get _balanceText => _isLoadingUser ? 'Memuat…' : _rupiah(_saldo);
+  String get _balanceText => _isLoadingUser ? 'Memuat…' : formatRupiah(_saldo);
 
   String get _nextRedeemLabel {
     if (_tanggalMulai == '-' || _tanggalSelesai == '-') {
@@ -844,7 +843,7 @@ class _WargaDashboardState extends State<WargaDashboard>
             excludeSemantics:
                 true, // bacakan label ini, bukan "titik titik titik"
             label: _balanceVisible
-                ? 'Saldo ${_rupiah(_saldo)}. Ketuk untuk menyembunyikan saldo'
+                ? 'Saldo ${formatRupiah(_saldo)}. Ketuk untuk menyembunyikan saldo'
                 : 'Saldo disembunyikan. Ketuk untuk menampilkan saldo',
             onTap: _toggleBalance,
             child: GestureDetector(
@@ -901,7 +900,7 @@ class _WargaDashboardState extends State<WargaDashboard>
               ),
               const SizedBox(width: 8),
               Text(
-                _rupiah(_minPencairan),
+                formatRupiah(_minPencairan),
                 style: AppTypography.caption(
                   color: Colors.white,
                 ).copyWith(fontWeight: FontWeight.w700),
@@ -1027,7 +1026,7 @@ class _WargaDashboardState extends State<WargaDashboard>
                   const SizedBox(width: 12),
                   Expanded(
                     child: Text(
-                      'Pengajuan pencairan ${_rupiah(pendingNominal)} sedang menunggu validasi pengurus.',
+                      'Pengajuan pencairan ${formatRupiah(pendingNominal)} sedang menunggu validasi pengurus.',
                       style: AppTypography.bodyMedium(
                         color: AppColors.textPrimary,
                       ).copyWith(height: 1.4),
@@ -1409,7 +1408,7 @@ class _WargaDashboardState extends State<WargaDashboard>
       _KontribusiItem(
         icon: Icons.payments_outlined,
         title: 'Total Dicairkan',
-        value: _rupiah(totalCair),
+        value: formatRupiah(totalCair),
         unit: 'Keseluruhan',
         accent: AppColors.infoDark,
       ),
@@ -1969,7 +1968,7 @@ class _WargaDashboardState extends State<WargaDashboard>
                             ),
                             if (kurang > 0)
                               Text(
-                                'Kurang ${_rupiah(kurang)}',
+                                'Kurang ${formatRupiah(kurang)}',
                                 style: AppTypography.caption(color: Colors.white),
                               ),
                           ],
@@ -1985,7 +1984,7 @@ class _WargaDashboardState extends State<WargaDashboard>
                                 ),
                               )
                             : Text(
-                                _rupiah(_saldo),
+                                formatRupiah(_saldo),
                                 style: AppTypography.h1(color: Colors.white),
                               ),
                         const SizedBox(height: 12),
@@ -1997,7 +1996,7 @@ class _WargaDashboardState extends State<WargaDashboard>
                               style: AppTypography.caption(color: _onGreen()),
                             ),
                             Text(
-                              'Min. ${_rupiah(_minPencairan)}',
+                              'Min. ${formatRupiah(_minPencairan)}',
                               style: AppTypography.caption(color: _onGreen()),
                             ),
                           ],
@@ -2039,7 +2038,7 @@ class _WargaDashboardState extends State<WargaDashboard>
                           ),
                           const SizedBox(width: 10),
                           Text(
-                            'Maks. pencairan: ${_rupiah(_maksimalPerWarga)} per warga',
+                            'Maks. pencairan: ${formatRupiah(_maksimalPerWarga)} per warga',
                             style: AppTypography.caption(
                               color: AppColors.accentGreen,
                             ).copyWith(fontWeight: FontWeight.w600, fontSize: 13),
@@ -2070,7 +2069,7 @@ class _WargaDashboardState extends State<WargaDashboard>
                           const SizedBox(width: 12),
                           Expanded(
                             child: Text(
-                              'Saldo belum cukup. Kumpulkan ${_rupiah(kurang)} lagi untuk mengajukan pencairan.',
+                              'Saldo belum cukup. Kumpulkan ${formatRupiah(kurang)} lagi untuk mengajukan pencairan.',
                               style: AppTypography.caption(
                                 color: AppColors.textSecondary,
                               ).copyWith(height: 1.4),
@@ -2089,7 +2088,7 @@ class _WargaDashboardState extends State<WargaDashboard>
                       for (final v in const [50000, 100000, 150000]) ...[
                         Expanded(
                           child: _NominalChip(
-                            label: _rupiah(v),
+                            label: formatRupiah(v),
                             selected: false,
                             enabled: !jadwalTutup && kurang == 0,
                             onTap: () {},
@@ -2221,7 +2220,7 @@ class _WargaDashboardState extends State<WargaDashboard>
                       child: Text(
                         !_jadwalAktif
                             ? 'Pencairan tidak tersedia - jadwal sedang ditutup'
-                            : 'Tombol aktif setelah saldo mencapai ${_rupiah(_minPencairan)}',
+                            : 'Tombol aktif setelah saldo mencapai ${formatRupiah(_minPencairan)}',
                         style: AppTypography.caption(),
                         textAlign: TextAlign.center,
                       ),

@@ -73,20 +73,6 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::delete('/katalog/{id}', [KatalogController::class, 'destroy']);
     });
 
-    // Top-level aliases for service compatibility (semuanya khusus pengurus)
-    Route::middleware('role:pengurus')->group(function () {
-        Route::get('/warga/search', [PengurusController::class, 'wargaSearch']);
-        Route::post('/setoran', [PengurusController::class, 'catatSetoran']);
-        Route::get('/pencairan', [PengurusController::class, 'pencairanList']);
-        Route::post('/pencairan/{id}/validasi', [PengurusController::class, 'validasiPencairan']);
-        Route::post('/pengumuman', [PengurusController::class, 'buatPengumuman']);
-        Route::delete('/pengumuman/{id}', [PengurusController::class, 'hapusPengumuman']);
-        Route::post('/katalog', [KatalogController::class, 'store']);
-        Route::put('/katalog/{id}', [KatalogController::class, 'update']);
-        Route::post('/katalog/{id}/toggle-status', [KatalogController::class, 'toggleStatus']);
-        Route::delete('/katalog/{id}', [KatalogController::class, 'destroy']);
-    });
-
     // ── Warga Routes ──────────────────────────────────────────────────────────
     Route::middleware('role:warga')->group(function () {
         Route::get('/warga/dashboard', [WargaController::class, 'dashboard']);

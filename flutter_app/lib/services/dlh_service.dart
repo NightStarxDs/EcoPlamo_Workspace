@@ -90,7 +90,7 @@ class DlhService {
           .timeout(const Duration(seconds: 12));
       _api.checkAuth(response);
       final data = jsonDecode(response.body) as Map<String, dynamic>;
-      final ok = data['success'] == true || response.statusCode == 200;
+      final ok = data['success'] == true;
       return {
         'success': ok,
         'message':

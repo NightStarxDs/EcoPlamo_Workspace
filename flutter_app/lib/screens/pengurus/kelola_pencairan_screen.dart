@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import '../../services/pengurus_service.dart';
 import '../../theme/app_colors.dart';
 import '../../theme/app_typography.dart';
+import '../../utils/format_rupiah.dart';
 import '../../widgets/eco_illustration.dart';
 import '../../widgets/eco_snackbar.dart';
 import 'pengaturan_pencairan_sheet.dart';
@@ -149,16 +150,7 @@ class _KelolaPencairanScreenState extends State<KelolaPencairanScreen>
     }
   }
 
-  String _fmtRp(double v) {
-    final s = v.toStringAsFixed(0);
-    final parts = s.split('');
-    final buf = StringBuffer();
-    for (int i = 0; i < parts.length; i++) {
-      if (i > 0 && (parts.length - i) % 3 == 0) buf.write('.');
-      buf.write(parts[i]);
-    }
-    return 'Rp ${buf.toString()}';
-  }
+  String _fmtRp(double v) => formatRupiah(v);
 
   @override
   Widget build(BuildContext context) {

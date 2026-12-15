@@ -4,6 +4,7 @@ import '../../services/masterdata_service.dart';
 import '../../services/warga_service.dart';
 import '../../theme/app_colors.dart';
 import '../../theme/app_typography.dart';
+import '../../utils/format_rupiah.dart';
 import '../../widgets/eco_illustration.dart';
 import '../../widgets/eco_snackbar.dart';
 import '../../utils/kategori_icon.dart';
@@ -12,8 +13,6 @@ const Duration _kAnimFast = Duration(milliseconds: 110);
 const Duration _kAnimBase = Duration(milliseconds: 240);
 const Curve _kAnimCurve = Curves.easeOutCubic;
 
-String _rupiah(num v) =>
-    'Rp ${v.round().toString().replaceAllMapped(RegExp(r'\B(?=(\d{3})+(?!\d))'), (_) => '.')}';
 
 String _kgText(num v) {
   final d = v.toDouble();
@@ -460,7 +459,7 @@ class _AjukanSetoranScreenState extends State<AjukanSetoranScreen> {
                     curve: _kAnimCurve,
                     onEnd: () => _prevEstimasiRp = _totalEstimasiRp,
                     builder: (_, val, _) => Text(
-                      '+${_rupiah(val)}',
+                      '+${formatRupiah(val)}',
                       style: AppTypography.displayBold(color: Colors.white),
                     ),
                   ),
@@ -642,7 +641,7 @@ class _AjukanSetoranScreenState extends State<AjukanSetoranScreen> {
               ValueListenableBuilder<int>(
                 valueListenable: _calcVersion,
                 builder: (_, _, _) => Text(
-                  _rupiah(item.subtotal),
+                  formatRupiah(item.subtotal),
                   style: AppTypography.h3(color: AppColors.accentGreen),
                 ),
               ),
@@ -680,7 +679,7 @@ class _AjukanSetoranScreenState extends State<AjukanSetoranScreen> {
               return DropdownMenuItem<int>(
                 value: (k['id_kategori'] as num).toInt(),
                 child: Text(
-                  '$nama · ${_rupiah(h)}/${k['satuan'] ?? 'Kg'}',
+                  '$nama · ${formatRupiah(h)}/${k['satuan'] ?? 'Kg'}',
                   overflow: TextOverflow.ellipsis,
                 ),
               );
@@ -741,7 +740,7 @@ class _AjukanSetoranScreenState extends State<AjukanSetoranScreen> {
                   decoration: InputDecoration(
                     labelText: 'Berat (Kg)',
                     hintText: '0.0',
-                    suffixText: '${_rupiah(harga)}/Kg',
+                    suffixText: '${formatRupiah(harga)}/Kg',
                     filled: true,
                     fillColor: AppColors.canvasWarm,
                     border: OutlineInputBorder(
@@ -975,7 +974,7 @@ class _AjukanSetoranScreenState extends State<AjukanSetoranScreen> {
                                     ),
                                     const SizedBox(height: 2),
                                     Text(
-                                      _rupiah(totalNilai),
+                                      formatRupiah(totalNilai),
                                       style: AppTypography.h3(color: Colors.white),
                                     ),
                                   ],
@@ -1081,7 +1080,7 @@ class _AjukanSetoranScreenState extends State<AjukanSetoranScreen> {
                                       ),
                                     ),
                                     Text(
-                                      _rupiah(items[i]['subtotal_rp'] ?? 0),
+                                      formatRupiah(items[i]['subtotal_rp'] ?? 0),
                                       style: AppTypography.bodyMedium(
                                         color: AppColors.textSecondary,
                                       ).copyWith(fontWeight: FontWeight.w600),
@@ -1108,7 +1107,7 @@ class _AjukanSetoranScreenState extends State<AjukanSetoranScreen> {
                                     ).copyWith(fontWeight: FontWeight.w600),
                                   ),
                                   Text(
-                                    _rupiah(r['total_nilai_rp'] ?? 0),
+                                    formatRupiah(r['total_nilai_rp'] ?? 0),
                                     style: AppTypography.h3(color: AppColors.accentGreen),
                                   ),
                                 ],

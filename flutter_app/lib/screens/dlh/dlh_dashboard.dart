@@ -7,14 +7,13 @@ import '../../services/dlh_service.dart';
 import '../../services/notifikasi_service.dart';
 import '../../theme/app_colors.dart';
 import '../../theme/app_typography.dart';
+import '../../utils/format_rupiah.dart';
 import '../../widgets/eco_bottom_nav.dart';
 import '../../widgets/eco_illustration.dart';
 import '../../widgets/eco_notif_bell.dart';
 import '../../widgets/eco_responsive_body.dart';
 import '../../widgets/eco_snackbar.dart';
 
-String _rupiah(num v) =>
-    'Rp ${v.round().toString().replaceAllMapped(RegExp(r'\B(?=(\d{3})+(?!\d))'), (_) => '.')}';
 
 String _kg(num v) {
   final d = v.toDouble();
@@ -654,7 +653,7 @@ class _DlhDashboardState extends State<DlhDashboard>
           ),
           const SizedBox(height: 4),
           Text(
-            'Nilai Konversi / Dana Tunai: ${_rupiah(totalRp)}',
+            'Nilai Konversi / Dana Tunai: ${formatRupiah(totalRp)}',
             style: AppTypography.bodyLarge(
               color: Colors.white.withValues(alpha: 0.92),
             ),
@@ -724,7 +723,7 @@ class _DlhDashboardState extends State<DlhDashboard>
             children: [
               _kpiCell(
                 'Dana Dicairkan Warga',
-                _rupiah(dicairkan),
+                formatRupiah(dicairkan),
                 'Disetujui periode ini',
               ),
               Container(width: 1, height: 84, color: AppColors.line),
@@ -941,7 +940,7 @@ class _DlhDashboardState extends State<DlhDashboard>
                     .copyWith(fontWeight: FontWeight.w700),
               ),
               Text(
-                _rupiah(nilai),
+                formatRupiah(nilai),
                 style: AppTypography.caption(color: AppColors.link)
                     .copyWith(fontWeight: FontWeight.w600),
               ),
@@ -1038,7 +1037,7 @@ class _DlhDashboardState extends State<DlhDashboard>
           ),
           const SizedBox(height: 6),
           Text(
-            '${_kg(vol)} · ${_rupiah(rp)}${waktu != null ? ' · $waktu' : ''}',
+            '${_kg(vol)} · ${formatRupiah(rp)}${waktu != null ? ' · $waktu' : ''}',
             style: AppTypography.caption(),
           ),
           const SizedBox(height: 10),

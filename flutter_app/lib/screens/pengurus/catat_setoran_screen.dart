@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import '../../services/pengurus_service.dart';
 import '../../theme/app_colors.dart';
 import '../../theme/app_typography.dart';
+import '../../utils/format_rupiah.dart';
 import '../../widgets/eco_illustration.dart';
 import '../../widgets/eco_snackbar.dart';
 import '../../utils/kategori_icon.dart';
@@ -11,8 +12,6 @@ import '../../utils/kategori_icon.dart';
 const Duration _kAnimBase = Duration(milliseconds: 240);
 const Curve _kAnimCurve = Curves.easeOutCubic;
 
-String _rupiah(num v) =>
-    'Rp ${v.round().toString().replaceAllMapped(RegExp(r'\B(?=(\d{3})+(?!\d))'), (_) => '.')}';
 
 String _kgText(num v) {
   final d = v.toDouble();
@@ -417,7 +416,7 @@ class _CatatSetoranScreenState extends State<CatatSetoranScreen> {
               ),
               const SizedBox(height: 2),
               Text(
-                _rupiah(_totalNilaiAntrean),
+                formatRupiah(_totalNilaiAntrean),
                 style: AppTypography.h3(color: Colors.white),
               ),
             ],
@@ -582,7 +581,7 @@ class _CatatSetoranScreenState extends State<CatatSetoranScreen> {
                   ),
                 ),
                 Text(
-                  _rupiah(details[i]['subtotal_rp'] ?? 0),
+                  formatRupiah(details[i]['subtotal_rp'] ?? 0),
                   style: AppTypography.bodyMedium(
                     color: AppColors.textSecondary,
                   ).copyWith(fontWeight: FontWeight.w600),
@@ -612,7 +611,7 @@ class _CatatSetoranScreenState extends State<CatatSetoranScreen> {
                       style: AppTypography.caption(),
                     ),
                     Text(
-                      _rupiah(item['total_nilai_rp'] ?? 0),
+                      formatRupiah(item['total_nilai_rp'] ?? 0),
                       style: AppTypography.h3(color: AppColors.accentGreen),
                     ),
                   ],

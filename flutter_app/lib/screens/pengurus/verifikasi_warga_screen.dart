@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import '../../services/pengurus_service.dart';
 import '../../theme/app_colors.dart';
 import '../../theme/app_typography.dart';
+import '../../utils/format_rupiah.dart';
 import '../../widgets/eco_illustration.dart';
 import '../../widgets/eco_snackbar.dart';
 
@@ -396,7 +397,7 @@ class _WargaCard extends StatelessWidget {
                 _InfoRow(
                   icon: Icons.payments_outlined,
                   label: 'Biaya Pendaftaran',
-                  value: 'Rp ${_fmtRp(biaya)}',
+                  value: formatRupiah(biaya),
                   valueColor: pembayaran == 'lunas'
                       ? AppColors.success
                       : AppColors.warning,
@@ -500,17 +501,7 @@ class _WargaCard extends StatelessWidget {
     }
   }
 
-  static String _fmtRp(double val) {
-    // Simple thousands separator
-    final intVal = val.toInt();
-    final s = intVal.toString();
-    final buf = StringBuffer();
-    for (var i = 0; i < s.length; i++) {
-      if (i != 0 && (s.length - i) % 3 == 0) buf.write('.');
-      buf.write(s[i]);
-    }
-    return buf.toString();
-  }
+
 }
 
 // ─────────────────────────────────────────────────────────────────────────────

@@ -183,7 +183,7 @@ class PengurusService {
           .timeout(const Duration(seconds: 12));
       _api.checkAuth(response);
       final data = jsonDecode(response.body) as Map<String, dynamic>;
-      final ok = data['success'] == true || response.statusCode == 200;
+      final ok = data['success'] == true;
       return {
         'success': ok,
         'message':
@@ -203,7 +203,7 @@ class PengurusService {
       final baseUrl = await _api.getBaseUrl();
       final headers = await _api.authHeaders();
       final response = await http
-          .get(Uri.parse('$baseUrl/pencairan'), headers: headers)
+          .get(Uri.parse('$baseUrl/pengurus/pencairan'), headers: headers)
           .timeout(const Duration(seconds: 10));
       _api.checkAuth(response);
       if (response.statusCode == 200) {
@@ -230,7 +230,7 @@ class PengurusService {
       final headers = await _api.authHeaders();
       final response = await http
           .post(
-            Uri.parse('$baseUrl/pencairan/$idPencairan/validasi'),
+            Uri.parse('$baseUrl/pengurus/pencairan/$idPencairan/validasi'),
             headers: headers,
             body: jsonEncode({
               'aksi': aksi,
@@ -240,7 +240,7 @@ class PengurusService {
           .timeout(const Duration(seconds: 10));
       _api.checkAuth(response);
       final data = jsonDecode(response.body) as Map<String, dynamic>;
-      final ok = data['success'] == true || response.statusCode == 200;
+      final ok = data['success'] == true;
       return {
         'success': ok,
         'message':
@@ -311,7 +311,7 @@ class PengurusService {
           .timeout(const Duration(seconds: 10));
       _api.checkAuth(response);
       final data = jsonDecode(response.body) as Map<String, dynamic>;
-      final ok = data['success'] == true || response.statusCode == 200;
+      final ok = data['success'] == true;
       return {
         'success': ok,
         'message':
@@ -380,7 +380,7 @@ class PengurusService {
           .timeout(const Duration(seconds: 12));
       _api.checkAuth(response);
       final data = jsonDecode(response.body) as Map<String, dynamic>;
-      final ok = data['success'] == true || response.statusCode == 200;
+      final ok = data['success'] == true;
       return {
         'success': ok,
         'message':

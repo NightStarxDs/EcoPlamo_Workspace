@@ -34,7 +34,7 @@ class MasterdataService {
     }
   }
 
-  /// POST /api/pengumuman
+  /// POST /api/pengurus/pengumuman
   Future<Map<String, dynamic>> buatPengumuman({
     required String judul,
     required String isi,
@@ -45,7 +45,7 @@ class MasterdataService {
       final headers = await _api.authHeaders();
       final response = await http
           .post(
-            Uri.parse('$baseUrl/pengumuman'),
+            Uri.parse('$baseUrl/pengurus/pengumuman'),
             headers: headers,
             body: jsonEncode({
               'judul': judul,
@@ -56,7 +56,7 @@ class MasterdataService {
           .timeout(const Duration(seconds: 10));
       _api.checkAuth(response);
       final data = jsonDecode(response.body) as Map<String, dynamic>;
-      final ok = data['success'] == true || response.statusCode == 201;
+      final ok = data['success'] == true;
       return {
         'success': ok,
         'message':
@@ -74,11 +74,14 @@ class MasterdataService {
       final baseUrl = await _api.getBaseUrl();
       final headers = await _api.authHeaders();
       final response = await http
-          .delete(Uri.parse('$baseUrl/pengumuman/$id'), headers: headers)
+          .delete(
+            Uri.parse('$baseUrl/pengurus/pengumuman/$id'),
+            headers: headers,
+          )
           .timeout(const Duration(seconds: 10));
       _api.checkAuth(response);
       final data = jsonDecode(response.body) as Map<String, dynamic>;
-      final ok = data['success'] == true || response.statusCode == 200;
+      final ok = data['success'] == true;
       return {
         'success': ok,
         'message':
@@ -105,7 +108,7 @@ class MasterdataService {
       final headers = await _api.authHeaders();
       final response = await http
           .post(
-            Uri.parse('$baseUrl/katalog'),
+            Uri.parse('$baseUrl/pengurus/katalog'),
             headers: headers,
             body: jsonEncode({
               'nama': nama,
@@ -119,7 +122,7 @@ class MasterdataService {
           .timeout(const Duration(seconds: 10));
       _api.checkAuth(response);
       final data = jsonDecode(response.body) as Map<String, dynamic>;
-      final ok = data['success'] == true || response.statusCode == 201;
+      final ok = data['success'] == true;
       return {
         'success': ok,
         'message':
@@ -145,7 +148,7 @@ class MasterdataService {
       final headers = await _api.authHeaders();
       final response = await http
           .put(
-            Uri.parse('$baseUrl/katalog/$id'),
+            Uri.parse('$baseUrl/pengurus/katalog/$id'),
             headers: headers,
             body: jsonEncode({
               'nama': nama,
@@ -159,7 +162,7 @@ class MasterdataService {
           .timeout(const Duration(seconds: 10));
       _api.checkAuth(response);
       final data = jsonDecode(response.body) as Map<String, dynamic>;
-      final ok = data['success'] == true || response.statusCode == 200;
+      final ok = data['success'] == true;
       return {
         'success': ok,
         'message':
@@ -177,13 +180,13 @@ class MasterdataService {
       final headers = await _api.authHeaders();
       final response = await http
           .post(
-            Uri.parse('$baseUrl/katalog/$id/toggle-status'),
+            Uri.parse('$baseUrl/pengurus/katalog/$id/toggle-status'),
             headers: headers,
           )
           .timeout(const Duration(seconds: 10));
       _api.checkAuth(response);
       final data = jsonDecode(response.body) as Map<String, dynamic>;
-      final ok = data['success'] == true || response.statusCode == 200;
+      final ok = data['success'] == true;
       return {
         'success': ok,
         'message':
@@ -200,11 +203,14 @@ class MasterdataService {
       final baseUrl = await _api.getBaseUrl();
       final headers = await _api.authHeaders();
       final response = await http
-          .delete(Uri.parse('$baseUrl/katalog/$id'), headers: headers)
+          .delete(
+            Uri.parse('$baseUrl/pengurus/katalog/$id'),
+            headers: headers,
+          )
           .timeout(const Duration(seconds: 10));
       _api.checkAuth(response);
       final data = jsonDecode(response.body) as Map<String, dynamic>;
-      final ok = data['success'] == true || response.statusCode == 200;
+      final ok = data['success'] == true;
       return {
         'success': ok,
         'message':

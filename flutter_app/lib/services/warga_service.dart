@@ -45,7 +45,7 @@ class WargaService {
           .timeout(const Duration(seconds: 10));
       _api.checkAuth(response);
       final data = jsonDecode(response.body) as Map<String, dynamic>;
-      final ok = data['success'] == true || response.statusCode == 201;
+      final ok = data['success'] == true;
       return {
         'success': ok,
         'message':

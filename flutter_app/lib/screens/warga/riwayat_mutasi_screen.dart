@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import '../../services/warga_service.dart';
 import '../../theme/app_colors.dart';
 import '../../theme/app_typography.dart';
+import '../../utils/format_rupiah.dart';
 import '../../widgets/eco_illustration.dart';
 
 /// ──────────────────────────────────────────────────────────────────────────
@@ -57,16 +58,7 @@ class _RiwayatMutasiScreenState extends State<RiwayatMutasiScreen> {
       .where((m) => m['tipe'] == 'debit')
       .fold(0.0, (sum, m) => sum + ((m['nominal'] as num?)?.toDouble() ?? 0.0));
 
-  String _fmtRp(double v) {
-    final s = v.abs().toStringAsFixed(0);
-    final parts = s.split('');
-    final buf = StringBuffer();
-    for (int i = 0; i < parts.length; i++) {
-      if (i > 0 && (parts.length - i) % 3 == 0) buf.write('.');
-      buf.write(parts[i]);
-    }
-    return 'Rp ${buf.toString()}';
-  }
+  String _fmtRp(double v) => formatRupiah(v.abs());
 
   @override
   Widget build(BuildContext context) {

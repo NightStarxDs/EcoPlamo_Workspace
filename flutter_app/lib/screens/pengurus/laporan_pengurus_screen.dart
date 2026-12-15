@@ -4,11 +4,10 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../services/pengurus_service.dart';
 import '../../theme/app_colors.dart';
 import '../../theme/app_typography.dart';
+import '../../utils/format_rupiah.dart';
 import '../../widgets/eco_illustration.dart';
 import '../../widgets/eco_snackbar.dart';
 
-String _rupiah(num v) =>
-    'Rp ${v.round().toString().replaceAllMapped(RegExp(r'\B(?=(\d{3})+(?!\d))'), (_) => '.')}';
 
 String _kg(num v) {
   final d = v.toDouble();
@@ -340,7 +339,7 @@ class _LaporanPengurusScreenState extends State<LaporanPengurusScreen> {
           ),
           const SizedBox(height: 4),
           Text(
-            'Total Nilai Konversi (1:1 DLH): ${_rupiah(totalNilai)}',
+            'Total Nilai Konversi (1:1 DLH): ${formatRupiah(totalNilai)}',
             style: AppTypography.bodyLarge(
               color: Colors.white.withValues(alpha: 0.92),
             ),
@@ -366,7 +365,7 @@ class _LaporanPengurusScreenState extends State<LaporanPengurusScreen> {
                 children: [
                   Text('Total Klaim Cair', style: AppTypography.caption()),
                   const SizedBox(height: 4),
-                  Text(_rupiah(totalCair), style: AppTypography.h3()),
+                  Text(formatRupiah(totalCair), style: AppTypography.h3()),
                   const SizedBox(height: 2),
                   Text('Disetujui bulan ini', style: AppTypography.caption()),
                 ],
@@ -659,7 +658,7 @@ class _LaporanPengurusScreenState extends State<LaporanPengurusScreen> {
                     .copyWith(fontWeight: FontWeight.w700),
               ),
               Text(
-                _rupiah(nilai),
+                formatRupiah(nilai),
                 style: AppTypography.caption(color: AppColors.link)
                     .copyWith(fontWeight: FontWeight.w600),
               ),
