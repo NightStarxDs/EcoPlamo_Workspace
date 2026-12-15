@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import '../../services/auth_service.dart';
 import '../../theme/app_colors.dart';
 import '../../theme/app_typography.dart';
+import '../../widgets/eco_illustration.dart';
 
 // ─────────────────────────────────────────────────────────────────────────────
 //  Layar Verifikasi Warga – Pengurus RT/RW
@@ -626,36 +627,24 @@ class _EmptyState extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     String msg;
-    IconData ic;
+    String illustration;
     switch (status) {
       case 'terverifikasi':
-        ic = Icons.verified_user_outlined;
+        illustration = 'for-review_coua';
         msg = 'Belum ada warga yang diverifikasi.';
         break;
       case 'ditolak':
-        ic = Icons.cancel_outlined;
+        illustration = 'no-data_ig65';
         msg = 'Belum ada pendaftaran yang ditolak.';
         break;
       default:
-        ic = Icons.inbox_outlined;
+        illustration = 'pending-approval_6cdu';
         msg = 'Tidak ada pendaftaran yang menunggu verifikasi.\nTarik layar ke bawah untuk refresh.';
     }
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(32),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(ic, size: 64, color: AppColors.textSecondary.withValues(alpha: 0.4)),
-            const SizedBox(height: 16),
-            Text(
-              msg,
-              textAlign: TextAlign.center,
-              style: AppTypography.bodyMedium(color: AppColors.textSecondary),
-            ),
-          ],
-        ),
-      ),
+    return EcoEmptyState(
+      illustration: illustration,
+      title: msg,
+      illustrationSize: 110,
     );
   }
 }

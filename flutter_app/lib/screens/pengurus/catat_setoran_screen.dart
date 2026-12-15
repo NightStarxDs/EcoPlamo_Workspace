@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import '../../services/auth_service.dart';
 import '../../theme/app_colors.dart';
 import '../../theme/app_typography.dart';
+import '../../widgets/eco_illustration.dart';
 
 const Duration _kAnimBase = Duration(milliseconds: 240);
 const Curve _kAnimCurve = Curves.easeOutCubic;
@@ -447,19 +448,7 @@ class _CatatSetoranScreenState extends State<CatatSetoranScreen> {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Container(
-              width: 72,
-              height: 72,
-              decoration: BoxDecoration(
-                color: AppColors.mintWash,
-                borderRadius: AppRadius.leaf,
-              ),
-              child: const Icon(
-                Icons.inbox_outlined,
-                color: AppColors.accentGreen,
-                size: 36,
-              ),
-            ),
+            EcoIllustration(asset: 'for-review_coua', size: 110),
             const SizedBox(height: 16),
             Text('Antrean Bersih', style: AppTypography.h3()),
             const SizedBox(height: 6),

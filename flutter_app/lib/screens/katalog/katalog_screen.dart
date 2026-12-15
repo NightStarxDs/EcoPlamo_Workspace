@@ -6,6 +6,7 @@ import '../../services/katalog_service.dart';
 import '../../theme/app_colors.dart';
 import '../../theme/app_typography.dart';
 import '../../widgets/eco_bottom_nav.dart';
+import '../../widgets/eco_illustration.dart';
 import '../../widgets/eco_responsive_body.dart';
 import '../../widgets/eco_scan_modal.dart';
 import '../pengurus/catat_setoran_screen.dart';
@@ -1083,6 +1084,7 @@ class _KatalogScreenState extends State<KatalogScreen> {
         SliverFillRemaining(
           hasScrollBody: false,
           child: _buildPesan(
+            illustration: _items.isEmpty ? 'no-data_ig65' : 'file-search_cbur',
             icon: Icons.search_off_rounded,
             judul: _items.isEmpty
                 ? 'Katalog masih kosong'
@@ -1383,7 +1385,8 @@ class _KatalogScreenState extends State<KatalogScreen> {
   }
 
   Widget _buildPesan({
-    required IconData icon,
+    IconData? icon,
+    String? illustration,
     required String judul,
     required String keterangan,
     bool tombolUlang = false,
@@ -1394,7 +1397,16 @@ class _KatalogScreenState extends State<KatalogScreen> {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(icon, size: 52, color: AppColors.textMuted),
+            if (illustration != null)
+              EcoIllustration(
+                asset: illustration,
+                size: 120,
+                fallbackIcon: icon ?? Icons.image_outlined,
+                fallbackColor: AppColors.textMuted,
+              )
+            else
+              Icon(icon ?? Icons.image_outlined,
+                  size: 52, color: AppColors.textMuted),
             const SizedBox(height: 12),
             Text(judul, style: AppTypography.h3(), textAlign: TextAlign.center),
             const SizedBox(height: 6),

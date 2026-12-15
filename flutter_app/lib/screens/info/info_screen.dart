@@ -4,6 +4,7 @@ import '../../services/auth_service.dart';
 import '../../theme/app_colors.dart';
 import '../../theme/app_typography.dart';
 import '../../widgets/eco_bottom_nav.dart';
+import '../../widgets/eco_illustration.dart';
 import '../../widgets/eco_notif_bell.dart';
 import '../../widgets/eco_responsive_body.dart';
 import '../../widgets/eco_scan_modal.dart';
@@ -539,7 +540,8 @@ class _InfoScreenState extends State<InfoScreen> {
             slivers: [
               // Search Field
               SliverToBoxAdapter(
-                child: Padding(
+                child: EcoReveal(
+                  child: Padding(
                   padding: const EdgeInsets.fromLTRB(20, 8, 20, 12),
                   child: TextField(
                         controller: _searchController,
@@ -584,12 +586,15 @@ class _InfoScreenState extends State<InfoScreen> {
                           ),
                         ),
                   ),
+                  ),
                 ),
               ),
 
               // Category Filter Chips
               SliverToBoxAdapter(
-                child: SizedBox(
+                child: EcoReveal(
+                  delayMs: 60,
+                  child: SizedBox(
                   height: 42,
                   child: ListView.separated(
                     scrollDirection: Axis.horizontal,
@@ -634,6 +639,7 @@ class _InfoScreenState extends State<InfoScreen> {
                         ),
                       );
                     },
+                  ),
                   ),
                 ),
               ),
@@ -701,10 +707,10 @@ class _InfoScreenState extends State<InfoScreen> {
                     padding: const EdgeInsets.all(40),
                     child: Column(
                       children: [
-                        const Icon(
-                          Icons.article_outlined,
-                          size: 52,
-                          color: AppColors.textHint,
+                        const EcoIllustration(
+                          asset: 'no-data_ig65',
+                          size: 110,
+                          fallbackIcon: Icons.article_outlined,
                         ),
                         const SizedBox(height: 12),
                         Text('Tidak Ada Informasi', style: AppTypography.h3()),

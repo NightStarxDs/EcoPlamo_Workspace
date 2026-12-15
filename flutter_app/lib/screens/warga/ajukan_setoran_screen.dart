@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import '../../services/auth_service.dart';
 import '../../theme/app_colors.dart';
 import '../../theme/app_typography.dart';
+import '../../widgets/eco_illustration.dart';
 
 const Duration _kAnimFast = Duration(milliseconds: 110);
 const Duration _kAnimBase = Duration(milliseconds: 240);
@@ -922,15 +923,10 @@ class _AjukanSetoranScreenState extends State<AjukanSetoranScreen> {
         ),
         Expanded(
           child: filtered.isEmpty
-              ? Center(
-                  child: Padding(
-                    padding: const EdgeInsets.all(24),
-                    child: Text(
-                      'Tidak ada pengajuan dengan status ini.',
-                      style: AppTypography.bodyMedium(),
-                      textAlign: TextAlign.center,
-                    ),
-                  ),
+              ? EcoEmptyState(
+                  illustration: 'empty_4zx0',
+                  title: 'Tidak Ada Data',
+                  message: 'Tidak ada pengajuan dengan status ini.',
                 )
               : RefreshIndicator(
                   color: AppColors.accentGreen,

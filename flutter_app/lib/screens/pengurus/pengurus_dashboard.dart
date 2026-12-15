@@ -5,6 +5,7 @@ import '../../services/notifikasi_service.dart';
 import '../../theme/app_colors.dart';
 import '../../theme/app_typography.dart';
 import '../../widgets/eco_bottom_nav.dart';
+import '../../widgets/eco_illustration.dart';
 import '../../widgets/eco_notif_bell.dart';
 import '../../widgets/eco_responsive_body.dart';
 import 'catat_setoran_screen.dart';
@@ -271,15 +272,15 @@ class _PengurusDashboardState extends State<PengurusDashboard>
                 ),
                 padding: const EdgeInsets.only(bottom: 32),
                 children: [
-                  _buildHeader(),
+                  EcoReveal(child: _buildHeader()),
                   const SizedBox(height: 16),
-                  _buildOverviewCard(),
+                  EcoReveal(delayMs: 60, child: _buildOverviewCard()),
                   const SizedBox(height: 24),
-                  _buildManagementSection(),
+                  EcoReveal(delayMs: 120, child: _buildManagementSection()),
                   const SizedBox(height: 32),
-                  _buildActivitySection(),
+                  EcoReveal(delayMs: 180, child: _buildActivitySection()),
                   const SizedBox(height: 32),
-                  _buildStatsSection(),
+                  EcoReveal(delayMs: 240, child: _buildStatsSection()),
                 ],
               ),
             ),
@@ -845,15 +846,23 @@ class _PengurusDashboardState extends State<PengurusDashboard>
             decoration: _cardDecoration(),
             child: _aktivitas.isEmpty
                 ? Padding(
-                    padding: const EdgeInsets.all(20),
-                    child: Center(
-                      child: Text(
-                        'Belum ada aktivitas baru.',
-                        style: AppTypography.bodySmall(
-                          color: AppColors.textSecondary,
-                        ).copyWith(height: 1.5),
-                        textAlign: TextAlign.center,
-                      ),
+                    padding: const EdgeInsets.symmetric(vertical: 12),
+                    child: Column(
+                      children: [
+                        const EcoIllustration(
+                          asset: 'no-data_ig65',
+                          size: 80,
+                          fallbackIcon: Icons.history_rounded,
+                        ),
+                        const SizedBox(height: 8),
+                        Text(
+                          'Belum ada aktivitas baru.',
+                          style: AppTypography.bodySmall(
+                            color: AppColors.textSecondary,
+                          ).copyWith(height: 1.5),
+                          textAlign: TextAlign.center,
+                        ),
+                      ],
                     ),
                   )
                 : Column(
@@ -961,11 +970,21 @@ class _PengurusDashboardState extends State<PengurusDashboard>
             decoration: _cardDecoration(),
             padding: const EdgeInsets.all(16),
             child: _kategoriStats.isEmpty
-                ? Text(
-                    'Belum ada data statistik.',
-                    style: AppTypography.bodySmall(
-                      color: AppColors.textSecondary,
-                    ).copyWith(height: 1.5),
+                ? Column(
+                    children: [
+                      const EcoIllustration(
+                        asset: 'no-data_ig65',
+                        size: 80,
+                        fallbackIcon: Icons.bar_chart_rounded,
+                      ),
+                      const SizedBox(height: 8),
+                      Text(
+                        'Belum ada data statistik.',
+                        style: AppTypography.bodySmall(
+                          color: AppColors.textSecondary,
+                        ).copyWith(height: 1.5),
+                      ),
+                    ],
                   )
                 : Column(
                     children: [

@@ -5,6 +5,7 @@ import '../../services/notifikasi_service.dart';
 import '../../theme/app_colors.dart';
 import '../../theme/app_typography.dart';
 import '../../widgets/eco_bottom_nav.dart';
+import '../../widgets/eco_illustration.dart';
 import '../../widgets/eco_notif_bell.dart';
 import '../../widgets/eco_responsive_body.dart';
 import '../../widgets/eco_scan_modal.dart';
@@ -429,16 +430,16 @@ class _WargaDashboardState extends State<WargaDashboard>
                 ),
                 padding: const EdgeInsets.only(bottom: 32),
                 children: [
-                  _buildGreeting(),
-                  _buildPocketCard(),
+                  EcoReveal(child: _buildGreeting()),
+                  EcoReveal(delayMs: 60, child: _buildPocketCard()),
                   const SizedBox(height: 16),
-                  _buildCta(),
+                  EcoReveal(delayMs: 120, child: _buildCta()),
                   const SizedBox(height: 32),
-                  _buildKontribusi(),
+                  EcoReveal(delayMs: 180, child: _buildKontribusi()),
                   const SizedBox(height: 32),
-                  _buildAktivitas(),
+                  EcoReveal(delayMs: 240, child: _buildAktivitas()),
                   const SizedBox(height: 32),
-                  _buildKlasemen(),
+                  EcoReveal(delayMs: 300, child: _buildKlasemen()),
                 ],
               ),
             ),
@@ -795,6 +796,12 @@ class _WargaDashboardState extends State<WargaDashboard>
                 ),
               ],
             ),
+          ),
+          const SizedBox(width: 8),
+          const EcoIllustration(
+            asset: 'eco-conscious_oqny',
+            size: 72,
+            fallbackIcon: Icons.eco_rounded,
           ),
         ],
       ),
@@ -1573,15 +1580,23 @@ class _WargaDashboardState extends State<WargaDashboard>
             decoration: _cardDecoration(),
             child: activities.isEmpty
                 ? Padding(
-                    padding: const EdgeInsets.all(20),
-                    child: Center(
-                      child: Text(
-                        'Belum ada setoran. Saldo dan riwayat akan muncul setelah pengurus mencatat timbangan.',
-                        style: AppTypography.bodySmall(
-                          color: AppColors.textSecondary,
-                        ).copyWith(height: 1.5),
-                        textAlign: TextAlign.center,
-                      ),
+                    padding: const EdgeInsets.symmetric(vertical: 12),
+                    child: Column(
+                      children: [
+                        const EcoIllustration(
+                          asset: 'plants_md5c',
+                          size: 90,
+                          fallbackIcon: Icons.eco_rounded,
+                        ),
+                        const SizedBox(height: 8),
+                        Text(
+                          'Belum ada setoran. Saldo dan riwayat akan muncul setelah pengurus mencatat timbangan.',
+                          style: AppTypography.bodySmall(
+                            color: AppColors.textSecondary,
+                          ).copyWith(height: 1.5),
+                          textAlign: TextAlign.center,
+                        ),
+                      ],
                     ),
                   )
                 : Column(

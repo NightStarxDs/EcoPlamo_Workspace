@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import '../../services/auth_service.dart';
 import '../../theme/app_colors.dart';
 import '../../theme/app_typography.dart';
+import '../../widgets/eco_illustration.dart';
 import 'pengaturan_pencairan_sheet.dart';
 
 /// ──────────────────────────────────────────────────────────────────────────
@@ -229,35 +230,13 @@ class _KelolaPencairanScreenState extends State<KelolaPencairanScreen>
 
   Widget _buildList(List<Map<String, dynamic>> list, {required bool showActions}) {
     if (list.isEmpty) {
-      return Center(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Container(
-              width: 80,
-              height: 80,
-              decoration: BoxDecoration(
-                color: AppColors.mintWash,
-                shape: BoxShape.circle,
-              ),
-              child: Icon(
-                showActions
-                    ? Icons.hourglass_empty_rounded
-                    : Icons.history_rounded,
-                size: 40,
-                color: AppColors.accentGreen,
-              ),
-            ),
-            const SizedBox(height: 20),
-            Text('Tidak Ada Data', style: AppTypography.h3()),
-            const SizedBox(height: 8),
-            Text(
-              showActions ? 'Semua pengajuan telah diproses.' : 'Belum ada riwayat.',
-              style: AppTypography.caption(color: AppColors.textSecondary).copyWith(height: 1.5),
-              textAlign: TextAlign.center,
-            ),
-          ],
-        ),
+      return EcoEmptyState(
+        illustration: showActions ? 'pending-approval_6cdu' : 'no-data_ig65',
+        title: 'Tidak Ada Data',
+        message: showActions
+            ? 'Semua pengajuan telah diproses.'
+            : 'Belum ada riwayat.',
+        illustrationSize: 110,
       );
     }
 

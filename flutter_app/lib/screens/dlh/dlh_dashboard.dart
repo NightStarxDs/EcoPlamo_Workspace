@@ -6,6 +6,7 @@ import '../../services/notifikasi_service.dart';
 import '../../theme/app_colors.dart';
 import '../../theme/app_typography.dart';
 import '../../widgets/eco_bottom_nav.dart';
+import '../../widgets/eco_illustration.dart';
 import '../../widgets/eco_notif_bell.dart';
 import '../../widgets/eco_responsive_body.dart';
 
@@ -339,21 +340,21 @@ class _DlhDashboardState extends State<DlhDashboard>
                 ),
                 padding: const EdgeInsets.fromLTRB(16, 20, 16, 32),
                 children: [
-                  _buildHeaderGreeting(),
+                  EcoReveal(child: _buildHeaderGreeting()),
                   const SizedBox(height: 16),
-                  _buildPeriodFilter(),
+                  EcoReveal(delayMs: 60, child: _buildPeriodFilter()),
                   const SizedBox(height: 16),
-                  _buildHeroAgregatCard(),
+                  EcoReveal(delayMs: 120, child: _buildHeroAgregatCard()),
                   const SizedBox(height: 24),
-                  _buildKpiGrid(),
+                  EcoReveal(delayMs: 180, child: _buildKpiGrid()),
                   const SizedBox(height: 24),
-                  _buildExportActions(),
+                  EcoReveal(delayMs: 240, child: _buildExportActions()),
                   const SizedBox(height: 24),
-                  _buildKategoriSection(),
+                  EcoReveal(delayMs: 300, child: _buildKategoriSection()),
                   const SizedBox(height: 24),
-                  _buildRiwayatVerifikasiSection(),
+                  EcoReveal(delayMs: 360, child: _buildRiwayatVerifikasiSection()),
                   const SizedBox(height: 24),
-                  _buildWebPortalBanner(),
+                  EcoReveal(delayMs: 420, child: _buildWebPortalBanner()),
                 ],
               ),
             ),
@@ -863,12 +864,21 @@ class _DlhDashboardState extends State<DlhDashboard>
                 )
               : _rincianKategori.isEmpty
                   ? Padding(
-                      padding: const EdgeInsets.all(24),
-                      child: Center(
-                        child: Text(
-                          'Belum ada transaksi setoran pada periode ini.',
-                          style: AppTypography.bodyMedium(),
-                        ),
+                      padding: const EdgeInsets.symmetric(vertical: 12),
+                      child: Column(
+                        children: [
+                          const EcoIllustration(
+                            asset: 'no-data_ig65',
+                            size: 90,
+                            fallbackIcon: Icons.bar_chart_rounded,
+                          ),
+                          const SizedBox(height: 8),
+                          Text(
+                            'Belum ada transaksi setoran pada periode ini.',
+                            style: AppTypography.bodyMedium(),
+                            textAlign: TextAlign.center,
+                          ),
+                        ],
                       ),
                     )
                   : Column(
@@ -955,12 +965,21 @@ class _DlhDashboardState extends State<DlhDashboard>
           decoration: _flatCardDecoration(),
           child: _riwayatVerifikasi.isEmpty
               ? Padding(
-                  padding: const EdgeInsets.all(24),
-                  child: Center(
-                    child: Text(
-                      'Belum ada catatan verifikasi laporan.',
-                      style: AppTypography.bodyMedium(),
-                    ),
+                  padding: const EdgeInsets.symmetric(vertical: 12),
+                  child: Column(
+                    children: [
+                      const EcoIllustration(
+                        asset: 'no-data_ig65',
+                        size: 90,
+                        fallbackIcon: Icons.verified_rounded,
+                      ),
+                      const SizedBox(height: 8),
+                      Text(
+                        'Belum ada catatan verifikasi laporan.',
+                        style: AppTypography.bodyMedium(),
+                        textAlign: TextAlign.center,
+                      ),
+                    ],
                   ),
                 )
               : Column(

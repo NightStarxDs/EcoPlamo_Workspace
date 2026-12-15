@@ -4,6 +4,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../services/auth_service.dart';
 import '../../theme/app_colors.dart';
 import '../../theme/app_typography.dart';
+import '../../widgets/eco_illustration.dart';
 
 String _rupiah(num v) =>
     'Rp ${v.round().toString().replaceAllMapped(RegExp(r'\B(?=(\d{3})+(?!\d))'), (_) => '.')}';
@@ -499,9 +500,20 @@ class _LaporanPengurusScreenState extends State<LaporanPengurusScreen> {
           child: _isLoading
               ? const Center(child: CircularProgressIndicator())
               : _rincianKategori.isEmpty
-                  ? Text(
-                      'Belum ada transaksi setoran pada periode $_namaPeriode.',
-                      style: AppTypography.bodyMedium(),
+                  ? Column(
+                      children: [
+                        const EcoIllustration(
+                          asset: 'no-data_ig65',
+                          size: 90,
+                          fallbackIcon: Icons.bar_chart_rounded,
+                        ),
+                        const SizedBox(height: 8),
+                        Text(
+                          'Belum ada transaksi setoran pada periode $_namaPeriode.',
+                          style: AppTypography.bodyMedium(),
+                          textAlign: TextAlign.center,
+                        ),
+                      ],
                     )
                   : Column(
                       children: [
@@ -572,12 +584,21 @@ class _LaporanPengurusScreenState extends State<LaporanPengurusScreen> {
                 )
               : _rincianKategori.isEmpty
                   ? Padding(
-                      padding: const EdgeInsets.all(24),
-                      child: Center(
-                        child: Text(
-                          'Belum ada data kategori pada periode ini.',
-                          style: AppTypography.bodyMedium(),
-                        ),
+                      padding: const EdgeInsets.symmetric(vertical: 12),
+                      child: Column(
+                        children: [
+                          const EcoIllustration(
+                            asset: 'no-data_ig65',
+                            size: 90,
+                            fallbackIcon: Icons.table_rows_rounded,
+                          ),
+                          const SizedBox(height: 8),
+                          Text(
+                            'Belum ada data kategori pada periode ini.',
+                            style: AppTypography.bodyMedium(),
+                            textAlign: TextAlign.center,
+                          ),
+                        ],
                       ),
                     )
                   : Column(

@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import '../../services/auth_service.dart';
 import '../../theme/app_colors.dart';
 import '../../theme/app_typography.dart';
+import '../../widgets/eco_illustration.dart';
 
 /// ──────────────────────────────────────────────────────────────────────────
 ///  Layar Riwayat Mutasi Saldo (Buku Kas / Ledger Transaksi Warga)
@@ -98,12 +99,12 @@ class _RiwayatMutasiScreenState extends State<RiwayatMutasiScreen> {
                 padding: const EdgeInsets.all(16),
                 children: [
                   // Card Saldo Terkini & Ringkasan Perputaran
-                  _buildSaldoCard(),
+                  EcoReveal(child: _buildSaldoCard()),
 
                   const SizedBox(height: 20),
 
                   // Section Header & Filter Chips
-                  _buildFilterSection(filteredCount: filteredList.length),
+                  EcoReveal(delayMs: 80, child: _buildFilterSection(filteredCount: filteredList.length)),
 
                   const SizedBox(height: 12),
 
@@ -406,18 +407,10 @@ class _RiwayatMutasiScreenState extends State<RiwayatMutasiScreen> {
       alignment: Alignment.center,
       child: Column(
         children: [
-          Container(
-            width: 80,
-            height: 80,
-            decoration: BoxDecoration(
-              color: AppColors.mintWash,
-              shape: BoxShape.circle,
-            ),
-            child: const Icon(
-              Icons.receipt_long_rounded,
-              size: 40,
-              color: AppColors.accentGreen,
-            ),
+          const EcoIllustration(
+            asset: 'wallet_diag',
+            size: 110,
+            fallbackIcon: Icons.receipt_long_rounded,
           ),
           const SizedBox(height: 20),
           Text('Belum Ada Mutasi', style: AppTypography.h3()),
