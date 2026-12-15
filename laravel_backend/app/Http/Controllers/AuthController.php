@@ -143,17 +143,10 @@ class AuthController extends Controller
             ], 401);
         }
 
-        // Jika warga, periksa status verifikasi domisili & pembayaran posko
+        // Warga dengan status 'menunggu' tetap boleh login agar bisa melihat
+        // status pendaftaran & QR registrasinya — fitur dibatasi di WargaController.
+        // Hanya 'ditolak' yang diblokir dari login.
         if ($user->role === 'warga' && $user->warga) {
-            if ($user->warga->status_verifikasi === 'menunggu') {
-                return response()->json([
-                    'success' => false,
-                    'is_pending_verification' => true,
-                    'nomor_tiket' => $user->warga->nomor_tiket,
-                    'message' => 'Akun Anda sedang menunggu verifikasi oleh Pengurus RT/RW dan pembayaran kas posko. Nomor Tiket: ' . ($user->warga->nomor_tiket ?? '-'),
-                ], 403);
-            }
-
             if ($user->warga->status_verifikasi === 'ditolak') {
                 return response()->json([
                     'success' => false,

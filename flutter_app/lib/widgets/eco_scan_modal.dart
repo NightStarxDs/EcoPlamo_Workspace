@@ -1,8 +1,10 @@
 ﻿import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:qr_flutter/qr_flutter.dart';
 import '../services/auth_service.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_typography.dart';
+import '../utils/qr_payload.dart';
 
 /// Modal Sheet Scan & QR Saya (Figma Halaman 14 - 15)
 /// - Tab 1: QR Code Saya untuk disetor ke petugas posko
@@ -159,6 +161,11 @@ class _EcoScanModalState extends State<EcoScanModal> with SingleTickerProviderSt
     final wa = _user?['no_whatsapp']?.toString() ?? '-';
     final alamat = _user?['role_data']?['alamat']?.toString() ?? 'Blok Posko';
     final userId = _user?['id_pengguna']?.toString() ?? '1';
+    final nomorTiket = _user?['role_data']?['nomor_tiket']?.toString();
+    final qrPayload = buildWargaQrPayload(
+      idPengguna: userId,
+      nomorTiket: nomorTiket,
+    );
 
     return SingleChildScrollView(
       padding: const EdgeInsets.all(24),
@@ -181,7 +188,7 @@ class _EcoScanModalState extends State<EcoScanModal> with SingleTickerProviderSt
             ),
             child: Column(
               children: [
-                // Simulated QR Pattern with Green Border
+                // QR Code asli — bisa dipindai pengurus
                 Container(
                   width: 190,
                   height: 190,
@@ -191,29 +198,19 @@ class _EcoScanModalState extends State<EcoScanModal> with SingleTickerProviderSt
                     borderRadius: BorderRadius.circular(16),
                     border: Border.all(color: AppColors.primary.withValues(alpha: 0.3)),
                   ),
-                  child: Stack(
-                    alignment: Alignment.center,
-                    children: [
-                      // Vector QR Look
-                      Icon(
-                        Icons.qr_code_2_rounded,
-                        size: 160,
-                        color: AppColors.primaryDark,
-                      ),
-                      Container(
-                        padding: const EdgeInsets.all(6),
-                        decoration: BoxDecoration(
-                          color: Colors.white,
-                          shape: BoxShape.circle,
-                          border: Border.all(color: AppColors.primary, width: 1.5),
-                        ),
-                        child: const Icon(
-                          Icons.eco_rounded,
-                          color: AppColors.primary,
-                          size: 20,
-                        ),
-                      ),
-                    ],
+                  child: QrImageView(
+                    data: qrPayload,
+                    version: QrVersions.auto,
+                    size: 166,
+                    backgroundColor: Colors.white,
+                    eyeStyle: const QrEyeStyle(
+                      eyeShape: QrEyeShape.square,
+                      color: AppColors.primary,
+                    ),
+                    dataModuleStyle: const QrDataModuleStyle(
+                      dataModuleShape: QrDataModuleShape.square,
+                      color: AppColors.primary,
+                    ),
                   ),
                 ),
                 const SizedBox(height: 16),
@@ -296,7 +293,7 @@ class _EcoScanModalState extends State<EcoScanModal> with SingleTickerProviderSt
           const SizedBox(height: 16),
           OutlinedButton.icon(
             onPressed: () {
-              Clipboard.setData(ClipboardData(text: 'ECP-$userId-$wa'));
+              Clipboard.setData(ClipboardData(text: qrPayload));
               HapticFeedback.lightImpact();
               ScaffoldMessenger.of(context).showSnackBar(
                 const SnackBar(content: Text('ID Warga berhasil disalin.')),

@@ -17,6 +17,24 @@ use Illuminate\Support\Facades\DB;
 class WargaController extends Controller
 {
     /**
+     * Gate verifikasi: warga harus berstatus 'terverifikasi' untuk mengakses
+     * fitur (dashboard, setoran, pencairan, mutasi). Status 'menunggu' dan
+     * 'ditolak' diblokir di sini — login tetap diizinkan agar warga bisa
+     * melihat status pendaftaran & QR registrasinya.
+     */
+    private function verificationGate(Warga $warga)
+    {
+        if (($warga->status_verifikasi ?? 'menunggu') === 'terverifikasi') {
+            return null;
+        }
+        return response()->json([
+            'success' => false,
+            'code'    => 'pending_verification',
+            'message' => 'Akun Anda masih menunggu verifikasi oleh pengurus. Tunjukkan QR registrasi Anda di posko.',
+        ], 403);
+    }
+
+    /**
      * Mengambil seluruh data real-time dashboard warga dari database.
      */
     public function dashboard(Request $request)
@@ -29,6 +47,10 @@ class WargaController extends Controller
                 'success' => false,
                 'message' => 'Profil warga tidak ditemukan.',
             ], 404);
+        }
+
+        if ($gate = $this->verificationGate($warga)) {
+            return $gate;
         }
 
         // 1. Saldo & Target Pencairan
@@ -190,6 +212,9 @@ class WargaController extends Controller
         if (!$warga) {
             return response()->json(['success' => false, 'message' => 'Profil warga tidak ditemukan.'], 404);
         }
+        if ($gate = $this->verificationGate($warga)) {
+            return $gate;
+        }
 
         $list = Setoran::with(['details.kategori'])
             ->where('id_warga', $warga->id_pengguna)
@@ -227,11 +252,8 @@ class WargaController extends Controller
             return response()->json(['success' => false, 'message' => 'Profil warga tidak ditemukan.'], 404);
         }
 
-        if ($warga->status_verifikasi && $warga->status_verifikasi !== 'terverifikasi') {
-            return response()->json([
-                'success' => false,
-                'message' => 'Akun Anda belum terverifikasi di posko. Selesaikan verifikasi akun terlebih dahulu.',
-            ], 403);
+        if ($gate = $this->verificationGate($warga)) {
+            return $gate;
         }
 
         $request->validate([
@@ -309,6 +331,9 @@ class WargaController extends Controller
 
         if (!$warga) {
             return response()->json(['success' => false, 'message' => 'Profil warga tidak ditemukan.'], 404);
+        }
+        if ($gate = $this->verificationGate($warga)) {
+            return $gate;
         }
 
         // Cek apakah ada pencairan yang masih menunggu persetujuan
@@ -434,6 +459,9 @@ class WargaController extends Controller
 
         if (!$warga) {
             return response()->json(['success' => false, 'message' => 'Profil warga tidak ditemukan.'], 404);
+        }
+        if ($gate = $this->verificationGate($warga)) {
+            return $gate;
         }
 
         $mutasi = \App\Models\MutasiSaldo::where('id_warga', $warga->id_pengguna)

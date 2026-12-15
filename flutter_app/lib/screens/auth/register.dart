@@ -172,6 +172,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
       final nomorTiket = res['nomor_tiket'] ??
           data?['nomor_tiket'] ??
           'REG-PLM-${DateTime.now().millisecondsSinceEpoch.toString().substring(5)}';
+      final idPengguna = data?['id_pengguna']?.toString();
 
       final ringkasanAlamat = [
         rawAlamat,
@@ -191,6 +192,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                 ? '$_selectedRt / RW 08'
                 : 'RW 08 Plamo Garden',
             nomorTiket: nomorTiket.toString(),
+            idPengguna: idPengguna,
             biayaPendaftaran: 'Rp 10.000',
           ),
         ),

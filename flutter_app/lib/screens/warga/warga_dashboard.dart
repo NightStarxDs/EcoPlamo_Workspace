@@ -8,6 +8,7 @@ import '../../widgets/eco_bottom_nav.dart';
 import '../../widgets/eco_notif_bell.dart';
 import '../../widgets/eco_responsive_body.dart';
 import '../../widgets/eco_scan_modal.dart';
+import '../../utils/qr_payload.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 import 'ajukan_setoran_screen.dart';
 import 'riwayat_mutasi_screen.dart';
@@ -400,6 +401,12 @@ class _WargaDashboardState extends State<WargaDashboard>
     // AnnotatedRegion dihapus: AppBar sudah mengatur systemOverlayStyle.light
     // (ikon status bar terang di atas hijau). Wrapper lama menyatakan "dark"
     // sehingga membingungkan dan berisiko ikon gelap di atas hijau.
+    final roleData = _currentUser?['role_data'];
+    final statusVerifikasi = roleData is Map
+        ? roleData['status_verifikasi']?.toString()
+        : null;
+    final isPendingVerification = statusVerifikasi == 'menunggu';
+
     return Scaffold(
       backgroundColor: AppColors.canvasWarm,
       appBar: _buildAppBar(),
@@ -407,7 +414,9 @@ class _WargaDashboardState extends State<WargaDashboard>
         currentIndex: 0,
         onTap: onNavTap,
         onScanTap: onScanTap,
-        child: RefreshIndicator(
+        child: isPendingVerification
+            ? _buildPendingVerification()
+            : RefreshIndicator(
           color: AppColors.accentGreen,
           onRefresh: _loadAllData,
           child: FadeTransition(
@@ -441,6 +450,160 @@ class _WargaDashboardState extends State<WargaDashboard>
         onTap: onNavTap,
         onScanTap: onScanTap,
       ),
+    );
+  }
+
+  // ---------------------------------------------------------------------------
+  // PENDING VERIFICATION — warga 'menunggu' hanya bisa melihat status & QR
+  // registrasi; semua fitur diblokir (juga ditegakkan di backend).
+  // ---------------------------------------------------------------------------
+  Widget _buildPendingVerification() {
+    final roleData = _currentUser?['role_data'];
+    final roleMap = roleData is Map ? roleData : const {};
+    final idPengguna = _currentUser?['id_pengguna']?.toString() ?? '';
+    final nomorTiket = roleMap['nomor_tiket']?.toString() ?? '-';
+    final nama = _currentUser?['nama_lengkap']?.toString() ?? _fallbackName;
+    final payload = buildWargaQrPayload(
+      idPengguna: idPengguna,
+      nomorTiket: nomorTiket == '-' ? null : nomorTiket,
+    );
+
+    return ListView(
+      physics: const AlwaysScrollableScrollPhysics(
+        parent: BouncingScrollPhysics(),
+      ),
+      padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
+      children: [
+        Container(
+          width: double.infinity,
+          padding: const EdgeInsets.all(24),
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(20),
+            border: Border.all(color: AppColors.borderLight, width: 1),
+            boxShadow: const [
+              BoxShadow(
+                color: Color(0x0D000000),
+                blurRadius: 16,
+                offset: Offset(0, 6),
+              ),
+            ],
+          ),
+          child: Column(
+            children: [
+              Container(
+                width: 64,
+                height: 64,
+                decoration: BoxDecoration(
+                  color: AppColors.goldLightTint.withValues(alpha: 0.25),
+                  shape: BoxShape.circle,
+                  border: Border.all(
+                    color: AppColors.prestigeGold.withValues(alpha: 0.6),
+                    width: 1.5,
+                  ),
+                ),
+                child: const Icon(
+                  Icons.hourglass_top_rounded,
+                  color: AppColors.prestigeGold,
+                  size: 30,
+                ),
+              ),
+              const SizedBox(height: 14),
+              Text(
+                'Menunggu Verifikasi',
+                style: AppTypography.h3().copyWith(fontSize: 18),
+                textAlign: TextAlign.center,
+              ),
+              const SizedBox(height: 6),
+              Text(
+                'Halo $nama, akun Anda sudah terdaftar tetapi belum '
+                'diaktifkan oleh pengurus. Tunjukkan QR di bawah ini '
+                'kepada pengurus di posko untuk verifikasi domisili.',
+                style: AppTypography.bodySmall(
+                  color: AppColors.textSecondary,
+                ),
+                textAlign: TextAlign.center,
+              ),
+              const SizedBox(height: 18),
+              Container(
+                padding: const EdgeInsets.all(14),
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(16),
+                  border: Border.all(
+                    color: AppColors.brandEmerald.withValues(alpha: 0.35),
+                    width: 1.5,
+                  ),
+                ),
+                child: QrImageView(
+                  data: payload,
+                  version: QrVersions.auto,
+                  size: 180,
+                  backgroundColor: Colors.white,
+                  eyeStyle: const QrEyeStyle(
+                    eyeShape: QrEyeShape.square,
+                    color: AppColors.brandEmerald,
+                  ),
+                  dataModuleStyle: const QrDataModuleStyle(
+                    dataModuleShape: QrDataModuleShape.square,
+                    color: AppColors.brandEmerald,
+                  ),
+                ),
+              ),
+              const SizedBox(height: 14),
+              Container(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                decoration: BoxDecoration(
+                  color: AppColors.mintWash,
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: Text(
+                  'No. Tiket: $nomorTiket',
+                  style: const TextStyle(
+                    fontFamily: 'Poppins',
+                    fontSize: 13,
+                    fontWeight: FontWeight.w700,
+                    color: AppColors.brandEmerald,
+                  ),
+                ),
+              ),
+              const SizedBox(height: 20),
+              SizedBox(
+                width: double.infinity,
+                child: OutlinedButton.icon(
+                  onPressed: () async {
+                    await AuthService().logout();
+                    if (!mounted) return;
+                    Navigator.pushNamedAndRemoveUntil(
+                      context,
+                      '/login',
+                      (route) => false,
+                    );
+                  },
+                  icon: const Icon(Icons.logout_rounded, size: 18),
+                  label: const Text('Keluar'),
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: AppColors.error,
+                    side: const BorderSide(color: AppColors.error),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    padding: const EdgeInsets.symmetric(vertical: 14),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 16),
+        Text(
+          'Setelah pengurus memverifikasi akun Anda, semua fitur '
+          'Eco Plamo akan terbuka otomatis.',
+          style: AppTypography.bodySmall(color: AppColors.textSecondary),
+          textAlign: TextAlign.center,
+        ),
+      ],
     );
   }
 
