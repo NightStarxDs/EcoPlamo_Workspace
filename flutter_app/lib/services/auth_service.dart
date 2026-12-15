@@ -266,13 +266,30 @@ class AuthService {
 
       if ((response.statusCode == 200 || response.statusCode == 201) &&
           (data['success'] == true || data['data'] != null)) {
-        // Backend register tidak mengeluarkan token — user diarahkan login
-        // setelah registrasi (akun menunggu verifikasi pengurus).
+        // Backend register mengeluarkan token untuk auto-login — warga
+        // langsung masuk dan melihat QR registrasi + status menunggu.
+        final payload = data['data'];
+        String? token;
+        Map<String, dynamic>? user;
+        if (payload is Map) {
+          final t = payload['token'];
+          if (t != null) {
+            token = t.toString();
+            await _setString(_keyToken, token);
+          }
+          final u = payload['user'];
+          if (u is Map) {
+            user = Map<String, dynamic>.from(u);
+            await _setString(_keyUser, jsonEncode(user));
+          }
+        }
         return {
           'success': true,
           'message': data['message'] ?? 'Pendaftaran berhasil!',
           'data': data['data'],
           'nomor_tiket': data['nomor_tiket'],
+          'token': token,
+          'user': user,
         };
       } else {
         String message =

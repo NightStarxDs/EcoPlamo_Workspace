@@ -168,6 +168,13 @@ class _RegisterScreenState extends State<RegisterScreen> {
     if (res['success'] == true) {
       HapticFeedback.mediumImpact();
 
+      // Auto-login: backend mengeluarkan token — langsung masuk dashboard
+      // (layar menunggu verifikasi menampilkan QR registrasi).
+      if (res['token'] != null) {
+        Navigator.pushReplacementNamed(context, '/warga-dashboard');
+        return;
+      }
+
       final data = res['data'] is Map ? res['data'] : null;
       final nomorTiket = res['nomor_tiket'] ??
           data?['nomor_tiket'] ??

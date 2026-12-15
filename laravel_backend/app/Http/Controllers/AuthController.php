@@ -93,11 +93,16 @@ class AuthController extends Controller
         $warga = $user->warga;
         $nomorTiket = $warga->nomor_tiket ?? ('REG-' . date('Ymd') . '-' . str_pad($user->id_pengguna, 4, '0', STR_PAD_LEFT));
 
+        // Auto-login: warga langsung mendapat token agar bisa masuk dan
+        // melihat QR registrasi + status menunggu tanpa bingung login manual.
+        $token = $user->createToken('eco_plamo_token')->plainTextToken;
+
         return response()->json([
             'success' => true,
-            'message' => 'Pendaftaran berhasil! Silakan bawa nomor tiket ke posko RT/RW untuk verifikasi domisili dan pembayaran kas posko.',
+            'message' => 'Pendaftaran berhasil! Akun Anda dibuat — silakan tunjukkan QR registrasi kepada pengurus di posko untuk verifikasi.',
             'nomor_tiket' => $nomorTiket,
             'data' => [
+                'token' => $token,
                 'id_pengguna' => $user->id_pengguna,
                 'nama_lengkap' => $user->nama_lengkap,
                 'no_whatsapp' => $user->no_whatsapp,
@@ -105,6 +110,14 @@ class AuthController extends Controller
                 'nomor_tiket' => $nomorTiket,
                 'status_verifikasi' => 'menunggu',
                 'biaya_pendaftaran' => 10000,
+                'user' => [
+                    'id_pengguna'  => $user->id_pengguna,
+                    'nama_lengkap' => $user->nama_lengkap,
+                    'no_whatsapp'  => $user->no_whatsapp,
+                    'role'         => $user->role,
+                    'peran'        => $user->role,
+                    'role_data'    => $user->getRoleData(),
+                ],
             ],
         ], 201);
     }

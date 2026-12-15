@@ -435,9 +435,9 @@ class RegisterSuccessScreen extends StatelessWidget {
           const SizedBox(height: 16),
           _buildStepItem(
             stepNumber: '1',
-            title: 'Kunjungi Posko RT/RW',
+            title: 'Login & Tunjukkan QR Registrasi',
             description:
-                'Datang ke Posko Bank Sampah Eco Plamo pada jadwal operasional posko lingkungan setempat.',
+                'Login ke akun Anda, lalu tunjukkan QR registrasi kepada pengurus di posko RT/RW.',
           ),
           const SizedBox(height: 14),
           _buildStepItem(
@@ -449,9 +449,9 @@ class RegisterSuccessScreen extends StatelessWidget {
           const SizedBox(height: 14),
           _buildStepItem(
             stepNumber: '3',
-            title: 'Validasi & Aktivasi Akun',
+            title: 'Verifikasi & Aktivasi Akun',
             description:
-                'Pengurus memverifikasi data domisili warga dan mengaktifkan akun Anda. Setelah aktif, Anda dapat langsung login.',
+                'Pengurus memverifikasi data domisili Anda. Setelah aktif, semua fitur Eco Plamo langsung terbuka.',
           ),
         ],
       ),
