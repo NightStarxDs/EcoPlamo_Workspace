@@ -2,7 +2,6 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\User;
 use App\Models\Warga;
 use App\Models\Setoran;
 use App\Models\DetailSetoran;
@@ -19,7 +18,6 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Support\Facades\Validator;
-use Laravel\Sanctum\PersonalAccessToken;
 
 class PengurusController extends Controller
 {
@@ -147,7 +145,7 @@ class PengurusController extends Controller
             });
         }
 
-        $list = $query->orderByDesc('id_pengguna')->get()->map(function ($w) {
+        $list = $query->orderByDesc('id_pengguna')->limit(200)->get()->map(function ($w) {
             return [
                 'id_pengguna'        => $w->id_pengguna,
                 'nomor_tiket'        => $w->nomor_tiket ?? ('REG-' . str_pad($w->id_pengguna, 4, '0', STR_PAD_LEFT)),
@@ -289,6 +287,7 @@ class PengurusController extends Controller
         $wargas = Warga::with('user')
             ->withSum('setoran', 'total_berat_kg')
             ->withCount('setoran')
+            ->limit(500)
             ->get()
             ->map(function ($w) {
             return [
@@ -371,7 +370,7 @@ class PengurusController extends Controller
             });
         }
 
-        $list = $query->get()->map(function ($s) {
+        $list = $query->limit(200)->get()->map(function ($s) {
             $warga = $s->warga;
             $user = $warga?->user;
             return [
@@ -449,7 +448,7 @@ class PengurusController extends Controller
             }
 
             $nominalFmt = 'Rp ' . number_format((float) $setoran->total_nilai_rp, 0, ',', '.');
-            app(NotifikasiService::class)->kirimPersonal(
+            DB::afterCommit(fn () => app(NotifikasiService::class)->kirimPersonal(
                 (int) $setoran->id_warga,
                 'setoran',
                 $setujui ? 'Setoran Disetujui' : 'Setoran Ditolak',
@@ -458,7 +457,7 @@ class PengurusController extends Controller
                     : ('Pengajuan setoran ditolak.' . ($setoran->catatan ? " Catatan: {$setoran->catatan}" : '')),
                 kirimWhatsapp: true,
                 pengirim: $user->nama_lengkap ?? 'Pengurus Posko'
-            );
+            ));
 
             return response()->json([
                 'success' => true,
@@ -489,6 +488,14 @@ class PengurusController extends Controller
         ]);
 
         return DB::transaction(function () use ($request, $user) {
+            $warga = Warga::lockForUpdate()->findOrFail($request->id_warga);
+            if (($warga->status_verifikasi ?? 'menunggu') !== 'terverifikasi') {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Hanya warga yang sudah terverifikasi yang dapat dicatat setorannya.',
+                ], 422);
+            }
+
             $totalBerat = 0.0;
             $totalNilai = 0.0;
             $detailData = [];
@@ -522,8 +529,7 @@ class PengurusController extends Controller
                 DetailSetoran::create($d);
             }
 
-            // Tambah saldo warga
-            $warga = Warga::lockForUpdate()->findOrFail($request->id_warga);
+            // Tambah saldo warga (baris sudah di-lock di awal transaksi)
             $saldoSesudahnya = (float) $warga->total_saldo + $totalNilai;
             $warga->total_saldo = $saldoSesudahnya;
             $warga->save();
@@ -565,7 +571,7 @@ class PengurusController extends Controller
             $query->where('status', $status);
         }
 
-        $pencairan = $query->orderByDesc('tanggal_pengajuan')->get()->map(function ($p) {
+        $pencairan = $query->orderByDesc('tanggal_pengajuan')->limit(200)->get()->map(function ($p) {
             return [
                 'id_pencairan' => $p->id_pencairan,
                 'id_warga' => $p->id_warga,
@@ -646,7 +652,7 @@ class PengurusController extends Controller
             $pencairan->save();
 
             $nominalCairFmt = 'Rp ' . number_format((float) $pencairan->nominal_pencairan, 0, ',', '.');
-            app(NotifikasiService::class)->kirimPersonal(
+            DB::afterCommit(fn () => app(NotifikasiService::class)->kirimPersonal(
                 (int) $pencairan->id_warga,
                 'pencairan',
                 $aksi === 'setujui' ? 'Klaim Pencairan Disetujui' : 'Klaim Pencairan Ditolak',
@@ -655,7 +661,7 @@ class PengurusController extends Controller
                     : "Pengajuan pencairan {$nominalCairFmt} belum dapat disetujui saat ini.",
                 kirimWhatsapp: true,
                 pengirim: $user->nama_lengkap ?? 'Pengurus Posko'
-            );
+            ));
 
             return response()->json([
                 'success' => true,
@@ -682,17 +688,7 @@ class PengurusController extends Controller
             'kategori' => 'nullable|string|max:50',
         ]);
 
-        $kategori = $request->kategori;
-        if (empty($kategori)) {
-            $lower = strtolower($request->judul);
-            if (str_contains($lower, 'jadwal') || str_contains($lower, 'agenda') || str_contains($lower, 'kegiatan') || str_contains($lower, 'pencairan')) {
-                $kategori = 'Agenda';
-            } elseif (str_contains($lower, 'tips') || str_contains($lower, 'cara') || str_contains($lower, 'edukasi') || str_contains($lower, 'daur ulang')) {
-                $kategori = 'Edukasi';
-            } else {
-                $kategori = 'Pengumuman';
-            }
-        }
+        $kategori = Pengumuman::tebakKategori($request->kategori, $request->judul);
 
         $pengumuman = Pengumuman::create([
             'id_pengurus' => $user->id_pengguna,
@@ -751,14 +747,16 @@ class PengurusController extends Controller
     {
         $aturan = PengaturanPencairan::latest('id_pengaturan')->first();
 
-        $targetMinimal = $aturan ? (float) $aturan->target_minimal : 50000.0;
-        $maksimalPerWarga = $aturan && $aturan->maksimal_per_warga !== null ? (float) $aturan->maksimal_per_warga : 200000.0;
-        $kuotaWarga = $aturan && $aturan->kuota_warga !== null ? (int) $aturan->kuota_warga : 25;
-        $maksimalTotalJadwal = $aturan && $aturan->maksimal_total_jadwal !== null ? (float) $aturan->maksimal_total_jadwal : 2500000.0;
+        // Tanpa baris pengaturan, aturan memang belum ada — kembalikan null
+        // agar UI tidak menampilkan angka karangan seolah-olah sudah ditetapkan.
+        $targetMinimal = $aturan ? (float) $aturan->target_minimal : null;
+        $maksimalPerWarga = $aturan && $aturan->maksimal_per_warga !== null ? (float) $aturan->maksimal_per_warga : null;
+        $kuotaWarga = $aturan && $aturan->kuota_warga !== null ? (int) $aturan->kuota_warga : null;
+        $maksimalTotalJadwal = $aturan && $aturan->maksimal_total_jadwal !== null ? (float) $aturan->maksimal_total_jadwal : null;
         $catatanAturan = $aturan ? $aturan->catatan_aturan : null;
 
-        $tglMulai = $aturan && $aturan->tanggal_mulai ? Carbon::parse($aturan->tanggal_mulai)->format('Y-m-d') : Carbon::now()->startOfMonth()->format('Y-m-d');
-        $tglSelesai = $aturan && $aturan->tanggal_selesai ? Carbon::parse($aturan->tanggal_selesai)->format('Y-m-d') : Carbon::now()->endOfMonth()->format('Y-m-d');
+        $tglMulai = $aturan && $aturan->tanggal_mulai ? Carbon::parse($aturan->tanggal_mulai)->format('Y-m-d') : null;
+        $tglSelesai = $aturan && $aturan->tanggal_selesai ? Carbon::parse($aturan->tanggal_selesai)->format('Y-m-d') : null;
 
         // Hitung real-time pendaftar dan total dana pada periode jadwal ini
         $pencairanQuery = Pencairan::where('id_pengaturan', $aturan ? $aturan->id_pengaturan : 0)
@@ -940,8 +938,12 @@ class PengurusController extends Controller
             ], 422);
         }
 
-        $sistemBerat = round((float) Setoran::whereMonth('tanggal', $bulan)->whereYear('tanggal', $tahun)->sum('total_berat_kg'), 2);
-        $sistemNilai = round((float) Setoran::whereMonth('tanggal', $bulan)->whereYear('tanggal', $tahun)->sum('total_nilai_rp'), 2);
+        $sistemBerat = round((float) Setoran::where('status', 'disetujui')
+            ->whereMonth('tanggal', $bulan)->whereYear('tanggal', $tahun)
+            ->sum('total_berat_kg'), 2);
+        $sistemNilai = round((float) Setoran::where('status', 'disetujui')
+            ->whereMonth('tanggal', $bulan)->whereYear('tanggal', $tahun)
+            ->sum('total_nilai_rp'), 2);
 
         $volumeDilaporkan = $request->filled('total_volume_kg') ? round((float) $request->total_volume_kg, 2) : $sistemBerat;
         $nilaiDilaporkan = $request->filled('total_insentif_rp') ? round((float) $request->total_insentif_rp, 2) : $sistemNilai;
@@ -1278,27 +1280,5 @@ HTML;
                     : null,
             ],
         ];
-    }
-
-    /**
-     * Resolve user untuk endpoint export: Bearer token (sanctum),
-     * signed URL berumur pendek, atau fallback ?token= lama.
-     */
-    private function resolveExportUser(Request $request)
-    {
-        if ($request->user()) {
-            return $request->user();
-        }
-
-        if (URL::hasValidSignature($request)) {
-            $id = $request->query('u');
-            return $id ? User::find($id) : null;
-        }
-
-        $plainToken = $request->query('token');
-        if (!$plainToken) {
-            return null;
-        }
-        return PersonalAccessToken::findToken($plainToken)?->tokenable;
     }
 }

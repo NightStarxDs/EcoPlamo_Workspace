@@ -222,6 +222,7 @@ class WargaController extends Controller
         $list = Setoran::with(['details.kategori'])
             ->where('id_warga', $warga->id_pengguna)
             ->orderByDesc('id_setoran')
+            ->limit(200)
             ->get()
             ->map(fn ($s) => [
                 'id_setoran' => $s->id_setoran,
@@ -304,13 +305,13 @@ class WargaController extends Controller
                 DetailSetoran::create($d);
             }
 
-            app(NotifikasiService::class)->kirimBroadcast(
+            DB::afterCommit(fn () => app(NotifikasiService::class)->kirimBroadcast(
                 'setoran',
                 'Pengajuan Setoran Baru',
                 "{$user->nama_lengkap} mengajukan setoran sampah ({$setoran->total_berat_kg} Kg).",
                 'pengurus',
                 kirimWhatsappGrup: false
-            );
+            ));
 
             return response()->json([
                 'success' => true,
@@ -340,117 +341,127 @@ class WargaController extends Controller
             return $gate;
         }
 
-        // Cek apakah ada pencairan yang masih menunggu persetujuan
-        $pencairanMenunggu = Pencairan::where('id_warga', $warga->id_pengguna)
-            ->where('status', 'menunggu')
-            ->first();
+        return DB::transaction(function () use ($request, $warga, $user) {
+            // Kunci baris warga agar cek-then-write (pending, kuota, plafon,
+            // saldo) tidak bisa dilewati dua request bersamaan.
+            $warga = Warga::lockForUpdate()->findOrFail($warga->id_pengguna);
 
-        if ($pencairanMenunggu) {
-            return response()->json([
-                'success' => false,
-                'message' => 'Anda masih memiliki pengajuan pencairan yang sedang diproses (Rp ' . number_format($pencairanMenunggu->nominal_pencairan, 0, ',', '.') . '). Harap tunggu hingga pengajuan sebelumnya disetujui atau ditolak.',
-            ], 422);
-        }
+            // Cek apakah ada pencairan yang masih menunggu persetujuan
+            $pencairanMenunggu = Pencairan::where('id_warga', $warga->id_pengguna)
+                ->where('status', 'menunggu')
+                ->first();
 
-        $pengaturan = PengaturanPencairan::latest('id_pengaturan')->first();
-        if (!$pengaturan) {
-            return response()->json([
-                'success' => false,
-                'message' => 'Pengaturan jadwal pencairan belum ditetapkan oleh pengurus.',
-            ], 422);
-        }
-
-        // Cek periode jadwal pencairan
-        $today = Carbon::today();
-        $start = Carbon::parse($pengaturan->tanggal_mulai)->startOfDay();
-        $end = Carbon::parse($pengaturan->tanggal_selesai)->endOfDay();
-        if (!$today->betweenIncluded($start, $end)) {
-            $mulaiFmt = Carbon::parse($pengaturan->tanggal_mulai)->translatedFormat('d M Y');
-            $selesaiFmt = Carbon::parse($pengaturan->tanggal_selesai)->translatedFormat('d M Y');
-            return response()->json([
-                'success' => false,
-                'message' => "Pengajuan pencairan saat ini sedang ditutup. Jadwal aktif dibuka pada periode {$mulaiFmt} s/d {$selesaiFmt}.",
-            ], 422);
-        }
-
-        $minPencairan = (float) $pengaturan->target_minimal;
-        $maxPerWarga = $pengaturan->maksimal_per_warga ? (float) $pengaturan->maksimal_per_warga : null;
-
-        $request->validate([
-            'nominal' => 'required|numeric|min:' . $minPencairan,
-        ], [
-            'nominal.required' => 'Nominal pencairan wajib diisi.',
-            'nominal.min' => 'Nominal pencairan minimal Rp ' . number_format($minPencairan, 0, ',', '.'),
-        ]);
-
-        $nominal = (float) $request->nominal;
-
-        if ($warga->total_saldo < $nominal) {
-            return response()->json([
-                'success' => false,
-                'message' => 'Saldo Anda (Rp ' . number_format($warga->total_saldo, 0, ',', '.') . ') tidak mencukupi untuk mencairkan Rp ' . number_format($nominal, 0, ',', '.'),
-            ], 422);
-        }
-
-        // Cek batas maksimal per warga
-        if ($maxPerWarga !== null && $nominal > $maxPerWarga) {
-            return response()->json([
-                'success' => false,
-                'message' => 'Batas maksimal pencairan per warga untuk jadwal ini adalah Rp ' . number_format($maxPerWarga, 0, ',', '.') . '. Anda dapat mencairkan kembali pada jadwal berikutnya.',
-            ], 422);
-        }
-
-        // Cek kuota pendaftar warga dalam jadwal ini
-        if ($pengaturan->kuota_warga !== null && $pengaturan->kuota_warga > 0) {
-            $totalPendaftar = Pencairan::where('id_pengaturan', $pengaturan->id_pengaturan)
-                ->whereIn('status', ['menunggu', 'disetujui'])
-                ->count();
-
-            if ($totalPendaftar >= $pengaturan->kuota_warga) {
+            if ($pencairanMenunggu) {
                 return response()->json([
                     'success' => false,
-                    'message' => "Mohon maaf, kuota pencairan untuk jadwal ini telah penuh ({$pengaturan->kuota_warga} warga). Silakan ajukan pada periode jadwal berikutnya.",
+                    'message' => 'Anda masih memiliki pengajuan pencairan yang sedang diproses (Rp ' . number_format($pencairanMenunggu->nominal_pencairan, 0, ',', '.') . '). Harap tunggu hingga pengajuan sebelumnya disetujui atau ditolak.',
                 ], 422);
             }
-        }
 
-        // Cek batas maksimal total dana pencairan jadwal ini (plafon kas posko)
-        if ($pengaturan->maksimal_total_jadwal !== null && $pengaturan->maksimal_total_jadwal > 0) {
-            $totalDanaTerpakai = (float) Pencairan::where('id_pengaturan', $pengaturan->id_pengaturan)
-                ->whereIn('status', ['menunggu', 'disetujui'])
-                ->sum('nominal_pencairan');
-
-            $sisaPlafon = $pengaturan->maksimal_total_jadwal - $totalDanaTerpakai;
-            if ($sisaPlafon <= 0 || $nominal > $sisaPlafon) {
+            $pengaturan = PengaturanPencairan::latest('id_pengaturan')->first();
+            if (!$pengaturan) {
                 return response()->json([
                     'success' => false,
-                    'message' => 'Plafon total dana kas posko untuk jadwal ini telah tercapai (sisa kuota dana Rp ' . number_format(max(0, $sisaPlafon), 0, ',', '.') . '). Silakan ajukan nominal lebih kecil atau nantikan jadwal berikutnya.',
+                    'message' => 'Pengaturan jadwal pencairan belum ditetapkan oleh pengurus.',
                 ], 422);
             }
-        }
 
-        $pencairan = Pencairan::create([
-            'id_warga' => $warga->id_pengguna,
-            'id_pengaturan' => $pengaturan->id_pengaturan,
-            'nominal_pencairan' => $request->nominal,
-            'status' => 'menunggu',
-            'tanggal_pengajuan' => Carbon::now(),
-        ]);
+            // Cek periode jadwal pencairan
+            $today = Carbon::today();
+            $start = Carbon::parse($pengaturan->tanggal_mulai)->startOfDay();
+            $end = Carbon::parse($pengaturan->tanggal_selesai)->endOfDay();
+            if (!$today->betweenIncluded($start, $end)) {
+                $mulaiFmt = Carbon::parse($pengaturan->tanggal_mulai)->translatedFormat('d M Y');
+                $selesaiFmt = Carbon::parse($pengaturan->tanggal_selesai)->translatedFormat('d M Y');
+                return response()->json([
+                    'success' => false,
+                    'message' => "Pengajuan pencairan saat ini sedang ditutup. Jadwal aktif dibuka pada periode {$mulaiFmt} s/d {$selesaiFmt}.",
+                ], 422);
+            }
 
-        $nominalFmt = 'Rp ' . number_format((float) $request->nominal, 0, ',', '.');
-        app(NotifikasiService::class)->kirimBroadcast(
-            'pencairan',
-            'Pengajuan Pencairan Baru',
-            "{$user->nama_lengkap} mengajukan klaim tunai sebesar {$nominalFmt}.",
-            'pengurus',
-            kirimWhatsappGrup: false
-        );
+            $minPencairan = (float) $pengaturan->target_minimal;
+            $maxPerWarga = $pengaturan->maksimal_per_warga ? (float) $pengaturan->maksimal_per_warga : null;
 
-        return response()->json([
-            'success' => true,
-            'message' => 'Pengajuan pencairan tunai berhasil dikirim! Menunggu persetujuan pengurus.',
-            'data' => $pencairan,
-        ], 201);
+            $request->validate([
+                'nominal' => 'required|numeric|min:' . $minPencairan,
+            ], [
+                'nominal.required' => 'Nominal pencairan wajib diisi.',
+                'nominal.min' => 'Nominal pencairan minimal Rp ' . number_format($minPencairan, 0, ',', '.'),
+            ]);
+
+            $nominal = (float) $request->nominal;
+
+            if ($warga->total_saldo < $nominal) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Saldo Anda (Rp ' . number_format($warga->total_saldo, 0, ',', '.') . ') tidak mencukupi untuk mencairkan Rp ' . number_format($nominal, 0, ',', '.'),
+                ], 422);
+            }
+
+            // Cek batas maksimal per warga
+            if ($maxPerWarga !== null && $nominal > $maxPerWarga) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Batas maksimal pencairan per warga untuk jadwal ini adalah Rp ' . number_format($maxPerWarga, 0, ',', '.') . '. Anda dapat mencairkan kembali pada jadwal berikutnya.',
+                ], 422);
+            }
+
+            // Cek kuota pendaftar warga dalam jadwal ini
+            if ($pengaturan->kuota_warga !== null && $pengaturan->kuota_warga > 0) {
+                $totalPendaftar = Pencairan::where('id_pengaturan', $pengaturan->id_pengaturan)
+                    ->whereIn('status', ['menunggu', 'disetujui'])
+                    ->count();
+
+                if ($totalPendaftar >= $pengaturan->kuota_warga) {
+                    return response()->json([
+                        'success' => false,
+                        'message' => "Mohon maaf, kuota pencairan untuk jadwal ini telah penuh ({$pengaturan->kuota_warga} warga). Silakan ajukan pada periode jadwal berikutnya.",
+                    ], 422);
+                }
+            }
+
+            // Cek batas maksimal total dana pencairan jadwal ini (plafon kas posko)
+            if ($pengaturan->maksimal_total_jadwal !== null && $pengaturan->maksimal_total_jadwal > 0) {
+                $totalDanaTerpakai = (float) Pencairan::where('id_pengaturan', $pengaturan->id_pengaturan)
+                    ->whereIn('status', ['menunggu', 'disetujui'])
+                    ->sum('nominal_pencairan');
+
+                $sisaPlafon = $pengaturan->maksimal_total_jadwal - $totalDanaTerpakai;
+                if ($sisaPlafon <= 0 || $nominal > $sisaPlafon) {
+                    return response()->json([
+                        'success' => false,
+                        'message' => 'Plafon total dana kas posko untuk jadwal ini telah tercapai (sisa kuota dana Rp ' . number_format(max(0, $sisaPlafon), 0, ',', '.') . '). Silakan ajukan nominal lebih kecil atau nantikan jadwal berikutnya.',
+                    ], 422);
+                }
+            }
+
+            $pencairan = Pencairan::create([
+                'id_warga' => $warga->id_pengguna,
+                'id_pengaturan' => $pengaturan->id_pengaturan,
+                'nominal_pencairan' => $request->nominal,
+                'status' => 'menunggu',
+                'tanggal_pengajuan' => Carbon::now(),
+            ]);
+
+            // Notifikasi dikirim setelah commit agar HTTP gateway tidak
+            // menahan lock baris warga.
+            DB::afterCommit(function () use ($user, $request) {
+                $nominalFmt = 'Rp ' . number_format((float) $request->nominal, 0, ',', '.');
+                app(NotifikasiService::class)->kirimBroadcast(
+                    'pencairan',
+                    'Pengajuan Pencairan Baru',
+                    "{$user->nama_lengkap} mengajukan klaim tunai sebesar {$nominalFmt}.",
+                    'pengurus',
+                    kirimWhatsappGrup: false
+                );
+            });
+
+            return response()->json([
+                'success' => true,
+                'message' => 'Pengajuan pencairan tunai berhasil dikirim! Menunggu persetujuan pengurus.',
+                'data' => $pencairan,
+            ], 201);
+        });
     }
 
     /**
@@ -471,6 +482,7 @@ class WargaController extends Controller
         $mutasi = \App\Models\MutasiSaldo::where('id_warga', $warga->id_pengguna)
             ->with(['setoran.details.kategori', 'pencairan'])
             ->orderByDesc('id_mutasi')
+            ->limit(200)
             ->get()
             ->map(function ($m) {
                 $keterangan = 'Transaksi';

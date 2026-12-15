@@ -17,10 +17,6 @@ class AuthController extends Controller
      */
     public function register(Request $request)
     {
-        // Normalisasi nomor WhatsApp: hilangkan karakter non-angka
-        $cleanWhatsapp = preg_replace('/[^0-9]/', '', (string) $request->no_whatsapp);
-        $request->merge(['clean_whatsapp' => $cleanWhatsapp]);
-
         $validator = Validator::make($request->all(), [
             'nama_lengkap' => 'required|string|max:100',
             'no_whatsapp' => ['required', 'regex:/^08[0-9]{8,11}$/', 'unique:users,no_whatsapp'],

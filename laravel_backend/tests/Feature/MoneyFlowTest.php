@@ -183,4 +183,64 @@ class MoneyFlowTest extends TestCase
         $this->assertEquals(30000.0, (float) $warga->fresh()->total_saldo);
         $this->assertEquals(1, MutasiSaldo::where('id_pencairan', $pencairan->id_pencairan)->count());
     }
+
+    private function makeAturan(int $idPengguna, array $overrides = []): PengaturanPencairan
+    {
+        return PengaturanPencairan::create(array_merge([
+            'id_pengurus' => $idPengguna,
+            'target_minimal' => 50000,
+            'tanggal_mulai' => now()->subDay()->toDateString(),
+            'tanggal_selesai' => now()->addDay()->toDateString(),
+        ], $overrides));
+    }
+
+    public function test_ajukan_pencairan_creates_pending_request(): void
+    {
+        $warga = $this->makeWarga(saldo: 100000);
+        $pengurus = $this->makePengurus();
+        $this->makeAturan($pengurus->id_pengguna);
+
+        $response = $this->actingAs($warga->user, 'sanctum')
+            ->postJson('/api/warga/pencairan', ['nominal' => 60000]);
+
+        $response->assertStatus(201)->assertJson(['success' => true]);
+        $this->assertDatabaseHas('pencairan', [
+            'id_warga' => $warga->id_pengguna,
+            'nominal_pencairan' => 60000,
+            'status' => 'menunggu',
+        ]);
+    }
+
+    public function test_ajukan_pencairan_rejects_second_pending_request(): void
+    {
+        $warga = $this->makeWarga(saldo: 100000);
+        $pengurus = $this->makePengurus();
+        $this->makeAturan($pengurus->id_pengguna);
+
+        $this->actingAs($warga->user, 'sanctum')
+            ->postJson('/api/warga/pencairan', ['nominal' => 60000])
+            ->assertStatus(201);
+
+        $this->actingAs($warga->user, 'sanctum')
+            ->postJson('/api/warga/pencairan', ['nominal' => 30000])
+            ->assertStatus(422);
+
+        $this->assertEquals(1, Pencairan::where('id_warga', $warga->id_pengguna)->count());
+    }
+
+    public function test_ajukan_pencairan_rejects_outside_schedule_window(): void
+    {
+        $warga = $this->makeWarga(saldo: 100000);
+        $pengurus = $this->makePengurus();
+        $this->makeAturan($pengurus->id_pengguna, [
+            'tanggal_mulai' => now()->subDays(10)->toDateString(),
+            'tanggal_selesai' => now()->subDays(5)->toDateString(),
+        ]);
+
+        $this->actingAs($warga->user, 'sanctum')
+            ->postJson('/api/warga/pencairan', ['nominal' => 60000])
+            ->assertStatus(422);
+
+        $this->assertEquals(0, Pencairan::where('id_warga', $warga->id_pengguna)->count());
+    }
 }

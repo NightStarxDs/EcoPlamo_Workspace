@@ -17,21 +17,12 @@ Route::get('/katalog', [KatalogController::class, 'index']);
 
 // Informasi & Pengumuman posko (Public read)
 Route::get('/pengumuman', function () {
-    $pengumuman = \App\Models\Pengumuman::orderByDesc('created_at')->get()->map(function ($p) {
-        $kategori = $p->kategori ?? 'Pengumuman';
-        if ($kategori === 'Pengumuman') {
-            $lower = strtolower($p->judul);
-            if (str_contains($lower, 'jadwal') || str_contains($lower, 'agenda') || str_contains($lower, 'kegiatan') || str_contains($lower, 'pencairan')) {
-                $kategori = 'Agenda';
-            } elseif (str_contains($lower, 'tips') || str_contains($lower, 'cara') || str_contains($lower, 'edukasi') || str_contains($lower, 'daur ulang')) {
-                $kategori = 'Edukasi';
-            }
-        }
+    $pengumuman = \App\Models\Pengumuman::orderByDesc('created_at')->limit(50)->get()->map(function ($p) {
         return [
             'id' => $p->id_pengumuman,
             'judul' => $p->judul,
             'isi' => $p->isi,
-            'kategori' => $kategori,
+            'kategori' => \App\Models\Pengumuman::tebakKategori($p->kategori, $p->judul),
             'tanggal' => \Carbon\Carbon::parse($p->created_at)->translatedFormat('d M Y'),
             'created_at' => $p->created_at,
         ];
@@ -97,11 +88,13 @@ Route::middleware('auth:sanctum')->group(function () {
     });
 
     // ── Warga Routes ──────────────────────────────────────────────────────────
-    Route::get('/warga/dashboard', [WargaController::class, 'dashboard']);
-    Route::get('/warga/setoran', [WargaController::class, 'riwayatSetoran']);
-    Route::post('/warga/setoran', [WargaController::class, 'ajukanSetoran']);
-    Route::post('/warga/pencairan', [WargaController::class, 'ajukanPencairan']);
-    Route::get('/warga/mutasi', [WargaController::class, 'mutasiSaldo']);
+    Route::middleware('role:warga')->group(function () {
+        Route::get('/warga/dashboard', [WargaController::class, 'dashboard']);
+        Route::get('/warga/setoran', [WargaController::class, 'riwayatSetoran']);
+        Route::post('/warga/setoran', [WargaController::class, 'ajukanSetoran']);
+        Route::post('/warga/pencairan', [WargaController::class, 'ajukanPencairan']);
+        Route::get('/warga/mutasi', [WargaController::class, 'mutasiSaldo']);
+    });
 
     // ── DLH Routes ────────────────────────────────────────────────────────────
     Route::prefix('dlh')->middleware('role:dlh')->group(function () {

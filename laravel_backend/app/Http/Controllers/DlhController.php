@@ -6,7 +6,6 @@ use App\Models\KategoriSampah;
 use App\Models\Pencairan;
 use App\Models\Pengurus;
 use App\Models\Setoran;
-use App\Models\User;
 use App\Models\VerifikasiLaporan;
 use App\Models\Warga;
 use App\Services\SimpleXlsxExport;
@@ -14,7 +13,6 @@ use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\URL;
-use Laravel\Sanctum\PersonalAccessToken;
 
 class DlhController extends Controller
 {
@@ -52,6 +50,7 @@ class DlhController extends Controller
     {
         $verifikasis = VerifikasiLaporan::orderByDesc('tahun')
             ->orderByDesc('bulan')
+            ->limit(200)
             ->get()
             ->map(function ($v) {
                 return [
@@ -245,7 +244,10 @@ class DlhController extends Controller
         $ver = $data['verifikasi_periode'];
         $periodeLabel = htmlspecialchars($data['periode']['label']);
 
-        $pengurus = Pengurus::with('user')->first();
+        $pengurus = Pengurus::with('user')
+            ->orderByRaw("CASE WHEN LOWER(jabatan) LIKE '%ketua%' THEN 0 ELSE 1 END")
+            ->orderBy('id_pengguna')
+            ->first();
         $namaPengurus = htmlspecialchars($pengurus?->user?->nama_lengkap ?? 'Ketua Posko BSU');
         $jabatanPengurus = htmlspecialchars($pengurus?->jabatan ?? 'Pengurus Bank Sampah Unit');
         $namaDlh = htmlspecialchars($user->nama_lengkap);
@@ -569,28 +571,5 @@ HTML;
                 'kategori' => $totalKategori,
             ],
         ];
-    }
-
-    /**
-     * Resolve user untuk endpoint export: Bearer token (sanctum),
-     * signed URL berumur pendek, atau fallback ?token= lama.
-     */
-    private function resolveExportUser(Request $request)
-    {
-        if ($request->user()) {
-            return $request->user();
-        }
-
-        if (URL::hasValidSignature($request)) {
-            $id = $request->query('u');
-            return $id ? User::find($id) : null;
-        }
-
-        $plainToken = $request->query('token');
-        if (!$plainToken) {
-            return null;
-        }
-        $accessToken = PersonalAccessToken::findToken($plainToken);
-        return $accessToken?->tokenable;
     }
 }
