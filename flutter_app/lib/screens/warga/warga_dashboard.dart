@@ -9,6 +9,7 @@ import '../../widgets/eco_illustration.dart';
 import '../../widgets/eco_notif_bell.dart';
 import '../../widgets/eco_responsive_body.dart';
 import '../../widgets/eco_scan_modal.dart';
+import '../../utils/kategori_icon.dart';
 import '../../utils/qr_payload.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 import 'ajukan_setoran_screen.dart';
@@ -193,29 +194,13 @@ class _WargaDashboardState extends State<WargaDashboard>
   }
 
   IconData _resolveIcon(String iconName) {
-    switch (iconName.toLowerCase()) {
-      case 'bottle':
-      case 'plastik':
-      case 'pet':
-        return Icons.local_drink_outlined;
-      case 'paper':
-      case 'kertas':
-      case 'kardus':
-        return Icons.newspaper_outlined;
-      case 'metal':
-      case 'logam':
-      case 'kaleng':
-        return Icons.hardware_outlined;
-      case 'glass':
-      case 'kaca':
-        return Icons.wine_bar_outlined;
-      case 'withdraw':
-      case 'tarik':
-      case 'pencairan':
-        return Icons.payments_outlined;
-      default:
-        return Icons.recycling_rounded;
+    // 'withdraw'/'tarik'/'pencairan' adalah ikon transaksional, bukan kategori
+    if (iconName.toLowerCase().contains('withdraw') ||
+        iconName.toLowerCase().contains('tarik') ||
+        iconName.toLowerCase().contains('pencairan')) {
+      return Icons.payments_outlined;
     }
+    return kategoriIconFor(iconName);
   }
 
   Future<void> _loadUserData() async {

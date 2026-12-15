@@ -5,6 +5,7 @@ import '../../services/auth_service.dart';
 import '../../theme/app_colors.dart';
 import '../../theme/app_typography.dart';
 import '../../widgets/eco_illustration.dart';
+import '../../utils/kategori_icon.dart';
 
 const Duration _kAnimBase = Duration(milliseconds: 240);
 const Curve _kAnimCurve = Curves.easeOutCubic;
@@ -176,22 +177,7 @@ class _CatatSetoranScreenState extends State<CatatSetoranScreen> {
     if (success) _loadData();
   }
 
-  IconData _kategoriIcon(String nama) {
-    final lower = nama.toLowerCase();
-    if (lower.contains('plastik') || lower.contains('cup') || lower.contains('botol')) {
-      return Icons.local_drink_rounded;
-    }
-    if (lower.contains('kertas') || lower.contains('kardus') || lower.contains('hvs')) {
-      return Icons.inventory_2_rounded;
-    }
-    if (lower.contains('logam') || lower.contains('kaleng') || lower.contains('besi')) {
-      return Icons.build_circle_rounded;
-    }
-    if (lower.contains('minyak') || lower.contains('jelantah')) {
-      return Icons.water_drop_rounded;
-    }
-    return Icons.recycling_rounded;
-  }
+  IconData _kategoriIcon(String nama) => kategoriIconFor(nama);
 
   @override
   Widget build(BuildContext context) {

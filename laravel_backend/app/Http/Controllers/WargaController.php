@@ -495,13 +495,36 @@ class WargaController extends Controller
         ]);
     }
 
+    /**
+     * Petakan nama kategori sampah ke nama icon Material yang spesifik.
+     * Nama icon dikonversi ke IconData di sisi Flutter
+     * (lihat lib/utils/kategori_icon.dart) — jaga agar keduanya sinkron.
+     */
     private function getCategoryIcon(string $name): string
     {
-        $nameLower = strtolower($name);
-        if (str_contains($nameLower, 'plastik')) return 'water_drop_outlined';
-        if (str_contains($nameLower, 'kardus') || str_contains($nameLower, 'kertas')) return 'inventory_2_outlined';
-        if (str_contains($nameLower, 'kaleng') || str_contains($nameLower, 'logam')) return 'recycling_rounded';
-        if (str_contains($nameLower, 'minyak')) return 'oil_barrel_rounded';
-        return 'delete_outline_rounded';
+        $n = strtolower($name);
+        return match (true) {
+            str_contains($n, 'gelas')                    => 'local_cafe_outlined',
+            str_contains($n, 'tutup')                    => 'local_drink_outlined',
+            str_contains($n, 'botol')                    => 'local_drink_outlined',
+            str_contains($n, 'ember')                    => 'delete_sweep_outlined',
+            str_contains($n, 'asoy') || str_contains($n, 'kantong') || str_contains($n, 'kresek') => 'shopping_bag_outlined',
+            str_contains($n, 'hdpe')                     => 'production_quantity_limits_outlined',
+            str_contains($n, 'kaset') || str_contains($n, ' cd') => 'album_outlined',
+            str_contains($n, 'kaleng') || str_contains($n, 'alka') => 'local_bar_outlined',
+            str_contains($n, 'alum') || str_contains($n, 'panci') || str_contains($n, 'dapur') => 'soup_kitchen',
+            str_contains($n, 'besi')                     => 'hardware_outlined',
+            str_contains($n, 'kardus') || str_contains($n, 'dus') => 'inventory_2_outlined',
+            str_contains($n, 'buku')                     => 'menu_book_outlined',
+            str_contains($n, 'koran')                    => 'newspaper_outlined',
+            str_contains($n, 'hvs') || str_contains($n, 'kertas') || str_contains($n, 'majalah') => 'article_outlined',
+            str_contains($n, 'telur')                    => 'grid_on_outlined',
+            str_contains($n, 'minyak') || str_contains($n, 'jelantah') => 'oil_barrel_outlined',
+            str_contains($n, 'aki')                      => 'battery_alert_outlined',
+            str_contains($n, 'berbahaya') || str_contains($n, 'b3') => 'warning_amber_rounded',
+            str_contains($n, 'plastik')                  => 'shopping_bag_outlined',
+            str_contains($n, 'logam')                    => 'hardware_outlined',
+            default                                      => 'compost',
+        };
     }
 }
