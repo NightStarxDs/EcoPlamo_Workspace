@@ -34,7 +34,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
   Future<void> _loadProfileData() async {
     setState(() => _isLoading = true);
-    final user = await _authService.getCurrentUser();
+    // refreshCurrentUser memanggil /me lalu fallback ke cache — sekaligus
+    // memperbaiki cache lama yang mungkin tersimpan dalam shape salah.
+    final user = await _authService.refreshCurrentUser();
     final dash = await _authService.getWargaDashboard();
     if (!mounted) return;
     setState(() {

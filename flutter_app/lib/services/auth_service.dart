@@ -825,12 +825,21 @@ class AuthService {
           .timeout(const Duration(seconds: 10));
       final data = jsonDecode(response.body) as Map<String, dynamic>;
       final ok = data['success'] == true || response.statusCode == 200;
+      Map<String, dynamic>? user;
       if (ok && data['data'] is Map) {
-        await _setString(_keyUser, jsonEncode(data['data']));
+        final payload = data['data'] as Map<String, dynamic>;
+        // Backend membungkus user di data.user — simpan objek user-nya,
+        // bukan wrapper {'user': ...} agar shape sama dengan login/me.
+        final u = payload['user'];
+        user = u is Map
+            ? Map<String, dynamic>.from(u)
+            : Map<String, dynamic>.from(payload);
+        await _setString(_keyUser, jsonEncode(user));
       }
       return {
         'success': ok,
         'message': data['message'] ?? (ok ? 'Profil diperbarui.' : 'Gagal memperbarui profil.'),
+        'user': user,
       };
     } catch (e) {
       return {'success': false, 'message': 'Koneksi gagal: $e'};
