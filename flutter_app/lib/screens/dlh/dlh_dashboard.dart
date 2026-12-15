@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:url_launcher/url_launcher.dart';
+import '../../services/api_client.dart';
 import '../../services/auth_service.dart';
+import '../../services/dlh_service.dart';
 import '../../services/notifikasi_service.dart';
 import '../../theme/app_colors.dart';
 import '../../theme/app_typography.dart';
@@ -52,6 +54,7 @@ class DlhDashboard extends StatefulWidget {
 class _DlhDashboardState extends State<DlhDashboard>
     with TickerProviderStateMixin {
   final AuthService _authService = AuthService();
+  final DlhService _dlhService = DlhService();
   Map<String, dynamic>? _currentUser;
   bool _isLoading = true;
   bool _isSubmitting = false;
@@ -118,12 +121,12 @@ class _DlhDashboardState extends State<DlhDashboard>
     NotifikasiService().refreshUnreadCount();
     final results = await Future.wait([
       _authService.getCurrentUser(),
-      _authService.getDlhDashboard(
+      _dlhService.getDlhDashboard(
         bulan: _selectedBulan,
         tahun: _selectedTahun,
         semuaPeriode: _semuaPeriode,
       ),
-      _authService.getDlhVerifikasiList(),
+      _dlhService.getDlhVerifikasiList(),
     ]);
 
     if (!mounted) return;
@@ -213,7 +216,7 @@ class _DlhDashboardState extends State<DlhDashboard>
 
     if (confirmed != true || !mounted) return;
     setState(() => _isSubmitting = true);
-    final res = await _authService.simpanDlhVerifikasi(
+    final res = await _dlhService.simpanDlhVerifikasi(
       bulan: targetBulan,
       tahun: targetTahun,
       status: 'diverifikasi',
@@ -234,7 +237,7 @@ class _DlhDashboardState extends State<DlhDashboard>
   }
 
   Future<void> _exportFile(String type, {int? bulan, int? tahun}) async {
-    final url = await _authService.getDlhExportUrl(
+    final url = await _dlhService.getDlhExportUrl(
       type,
       bulan: bulan ?? _selectedBulan,
       tahun: tahun ?? _selectedTahun,
@@ -1088,7 +1091,7 @@ class _DlhDashboardState extends State<DlhDashboard>
   Widget _buildWebPortalBanner() {
     return InkWell(
       onTap: () async {
-        final uri = Uri.parse(AuthService.getDlhWebUrl());
+        final uri = Uri.parse(ApiClient.getDlhWebUrl());
         await launchUrl(uri, mode: LaunchMode.externalApplication);
       },
       borderRadius: BorderRadius.circular(AppRadius.card),

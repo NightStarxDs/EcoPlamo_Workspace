@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import '../../services/auth_service.dart';
+import '../../services/pengurus_service.dart';
 import '../../theme/app_colors.dart';
 import '../../theme/app_typography.dart';
 
@@ -15,7 +15,7 @@ import '../../theme/app_typography.dart';
 /// 6. Opsi publikasi otomatis ke pengumuman posko
 /// =============================================================================
 class PengaturanPencairanSheet extends StatefulWidget {
-  final AuthService authService;
+  final PengurusService authService;
 
   const PengaturanPencairanSheet({
     super.key,

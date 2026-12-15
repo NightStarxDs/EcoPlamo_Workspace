@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../../services/auth_service.dart';
+import '../../services/warga_service.dart';
 import '../../theme/app_colors.dart';
 import '../../theme/app_typography.dart';
 import '../../widgets/eco_bottom_nav.dart';
@@ -21,6 +22,7 @@ class ProfileScreen extends StatefulWidget {
 
 class _ProfileScreenState extends State<ProfileScreen> {
   final AuthService _authService = AuthService();
+  final WargaService _wargaService = WargaService();
 
   Map<String, dynamic>? _user;
   Map<String, dynamic>? _dashboardData;
@@ -39,7 +41,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
     // refreshCurrentUser memanggil /me lalu fallback ke cache — sekaligus
     // memperbaiki cache lama yang mungkin tersimpan dalam shape salah.
     final user = await _authService.refreshCurrentUser();
-    final dash = await _authService.getWargaDashboard();
+    final dash = await _wargaService.getWargaDashboard();
     if (!mounted) return;
     setState(() {
       _user = user;

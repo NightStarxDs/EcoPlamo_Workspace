@@ -17,6 +17,7 @@ use App\Services\SimpleXlsxExport;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\URL;
 use Illuminate\Support\Facades\Validator;
 use Laravel\Sanctum\PersonalAccessToken;
 
@@ -973,6 +974,39 @@ class PengurusController extends Controller
      * Ekspor Laporan Bulanan Pengurus ke Excel (.xlsx) asli.
      * GET /api/pengurus/download/excel?bulan=&tahun=&token=
      */
+    /**
+     * Buat signed URL unduhan sementara (10 menit) untuk export laporan,
+     * sehingga token Sanctum tidak lagi dibawa di query string.
+     * GET /api/pengurus/export-url?type=excel|pdf&bulan=&tahun=
+     */
+    public function exportUrl(Request $request)
+    {
+        $routeName = match ($request->query('type')) {
+            'excel' => 'export.pengurus.excel',
+            'pdf' => 'export.pengurus.pdf',
+            default => null,
+        };
+        if (!$routeName) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Tipe export tidak dikenal.',
+            ], 422);
+        }
+
+        $params = array_filter([
+            'u' => $request->user()->id_pengguna,
+            'bulan' => $request->query('bulan'),
+            'tahun' => $request->query('tahun'),
+        ], fn ($v) => $v !== null && $v !== '');
+
+        return response()->json([
+            'success' => true,
+            'data' => [
+                'url' => URL::temporarySignedRoute($routeName, now()->addMinutes(10), $params),
+            ],
+        ]);
+    }
+
     public function exportLaporanExcel(Request $request)
     {
         $user = $this->resolveExportUser($request);
@@ -1246,11 +1280,21 @@ HTML;
         ];
     }
 
+    /**
+     * Resolve user untuk endpoint export: Bearer token (sanctum),
+     * signed URL berumur pendek, atau fallback ?token= lama.
+     */
     private function resolveExportUser(Request $request)
     {
         if ($request->user()) {
             return $request->user();
         }
+
+        if (URL::hasValidSignature($request)) {
+            $id = $request->query('u');
+            return $id ? User::find($id) : null;
+        }
+
         $plainToken = $request->query('token');
         if (!$plainToken) {
             return null;

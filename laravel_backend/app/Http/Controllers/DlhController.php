@@ -6,12 +6,14 @@ use App\Models\KategoriSampah;
 use App\Models\Pencairan;
 use App\Models\Pengurus;
 use App\Models\Setoran;
+use App\Models\User;
 use App\Models\VerifikasiLaporan;
 use App\Models\Warga;
 use App\Services\SimpleXlsxExport;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\URL;
 use Laravel\Sanctum\PersonalAccessToken;
 
 class DlhController extends Controller
@@ -188,6 +190,40 @@ class DlhController extends Controller
             'Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
             'Cache-Control' => 'no-store, no-cache',
         ])->deleteFileAfterSend(true);
+    }
+
+    /**
+     * Buat signed URL unduhan sementara (10 menit) untuk export DLH,
+     * sehingga token Sanctum tidak lagi dibawa di query string.
+     * GET /api/dlh/export-url?type=excel|berita-acara&bulan=&tahun=&semua_periode=
+     */
+    public function exportUrl(Request $request)
+    {
+        $routeName = match ($request->query('type')) {
+            'excel' => 'export.dlh.excel',
+            'berita-acara' => 'export.dlh.berita-acara',
+            default => null,
+        };
+        if (!$routeName) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Tipe export tidak dikenal.',
+            ], 422);
+        }
+
+        $params = array_filter([
+            'u' => $request->user()->id_pengguna,
+            'bulan' => $request->query('bulan'),
+            'tahun' => $request->query('tahun'),
+            'semua_periode' => $request->query('semua_periode'),
+        ], fn ($v) => $v !== null && $v !== '');
+
+        return response()->json([
+            'success' => true,
+            'data' => [
+                'url' => URL::temporarySignedRoute($routeName, now()->addMinutes(10), $params),
+            ],
+        ]);
     }
 
     /**
@@ -536,13 +572,20 @@ HTML;
     }
 
     /**
-     * Resolve user dari Bearer token atau query ?token=... untuk endpoint export.
+     * Resolve user untuk endpoint export: Bearer token (sanctum),
+     * signed URL berumur pendek, atau fallback ?token= lama.
      */
     private function resolveExportUser(Request $request)
     {
         if ($request->user()) {
             return $request->user();
         }
+
+        if (URL::hasValidSignature($request)) {
+            $id = $request->query('u');
+            return $id ? User::find($id) : null;
+        }
+
         $plainToken = $request->query('token');
         if (!$plainToken) {
             return null;

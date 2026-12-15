@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import '../../models/katalog_item.dart';
 import '../../services/auth_service.dart';
 import '../../services/katalog_service.dart';
+import '../../services/masterdata_service.dart';
 import '../../theme/app_colors.dart';
 import '../../theme/app_typography.dart';
 import '../../widgets/eco_bottom_nav.dart';
@@ -32,6 +33,7 @@ class KatalogScreen extends StatefulWidget {
 class _KatalogScreenState extends State<KatalogScreen> {
   final _katalogService = KatalogService();
   final _authService = AuthService();
+  final _masterdataService = MasterdataService();
   final _searchController = TextEditingController();
 
   List<KatalogItem> _items = [];
@@ -384,7 +386,7 @@ class _KatalogScreenState extends State<KatalogScreen> {
                             setMState(() => isSaving = true);
                             Map<String, dynamic> res;
                             if (isEdit) {
-                              res = await _authService.updateKategoriSampah(
+                              res = await _masterdataService.updateKategoriSampah(
                                 id: item.id,
                                 kode: kodeCtrl.text.trim(),
                                 nama: nama,
@@ -394,7 +396,7 @@ class _KatalogScreenState extends State<KatalogScreen> {
                                 deskripsi: deskripsiCtrl.text,
                               );
                             } else {
-                              res = await _authService.tambahKategoriSampah(
+                              res = await _masterdataService.tambahKategoriSampah(
                                 kode: kodeCtrl.text.trim(),
                                 nama: nama,
                                 harga: harga,
@@ -471,7 +473,7 @@ class _KatalogScreenState extends State<KatalogScreen> {
     );
     if (confirmed != true) return;
 
-    final res = await _authService.toggleStatusKategoriSampah(item.id);
+    final res = await _masterdataService.toggleStatusKategoriSampah(item.id);
     if (!mounted) return;
     showEcoSnack(
       context,
@@ -509,7 +511,7 @@ class _KatalogScreenState extends State<KatalogScreen> {
     );
     if (confirmed != true) return;
 
-    final res = await _authService.hapusKategoriSampah(item.id);
+    final res = await _masterdataService.hapusKategoriSampah(item.id);
     if (!mounted) return;
     showEcoSnack(
       context,

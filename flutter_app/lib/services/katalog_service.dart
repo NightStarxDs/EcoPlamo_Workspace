@@ -2,7 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 import 'package:http/http.dart' as http;
 import '../models/katalog_item.dart';
-import 'auth_service.dart';
+import 'api_client.dart';
 
 /// Mengambil data katalog harga sampah dari API Laravel.
 class KatalogService {
@@ -10,7 +10,7 @@ class KatalogService {
   /// Melempar Exception berisi pesan yang siap ditampilkan jika gagal.
   Future<List<KatalogItem>> fetchKatalog({bool all = false}) async {
     // Pakai base URL yang sama dengan AuthService (otomatis sesuai platform)
-    final baseUrl = await AuthService().getBaseUrl();
+    final baseUrl = await ApiClient().getBaseUrl();
     final url = all ? '$baseUrl/katalog?all=1' : '$baseUrl/katalog';
 
     try {

@@ -73,6 +73,7 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::post('/pengaturan-pencairan', [PengurusController::class, 'simpanPengaturanPencairan']);
         Route::get('/laporan', [PengurusController::class, 'laporanRekap']);
         Route::post('/laporan/kirim', [PengurusController::class, 'kirimLaporan']);
+        Route::get('/export-url', [PengurusController::class, 'exportUrl']);
         Route::post('/pengumuman', [PengurusController::class, 'buatPengumuman']);
         Route::delete('/pengumuman/{id}', [PengurusController::class, 'hapusPengumuman']);
         Route::post('/katalog', [KatalogController::class, 'store']);
@@ -109,11 +110,13 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::post('/verifikasi', [DlhController::class, 'simpanVerifikasi']);
         Route::get('/export/excel', [DlhController::class, 'exportExcel']);
         Route::get('/export/berita-acara', [DlhController::class, 'exportBeritaAcara']);
+        Route::get('/export-url', [DlhController::class, 'exportUrl']);
     });
 });
 
-// Export bertoken query untuk unduhan langsung dari browser/mobile
-Route::get('/dlh/download/excel', [DlhController::class, 'exportExcel']);
-Route::get('/dlh/download/berita-acara', [DlhController::class, 'exportBeritaAcara']);
-Route::get('/pengurus/download/excel', [PengurusController::class, 'exportLaporanExcel']);
-Route::get('/pengurus/download/pdf', [PengurusController::class, 'exportLaporanPdf']);
+// Export via signed URL berumur pendek (maks 10 menit) — token Sanctum
+// tidak lagi dibawa di query string.
+Route::get('/dlh/download/excel', [DlhController::class, 'exportExcel'])->name('export.dlh.excel');
+Route::get('/dlh/download/berita-acara', [DlhController::class, 'exportBeritaAcara'])->name('export.dlh.berita-acara');
+Route::get('/pengurus/download/excel', [PengurusController::class, 'exportLaporanExcel'])->name('export.pengurus.excel');
+Route::get('/pengurus/download/pdf', [PengurusController::class, 'exportLaporanPdf'])->name('export.pengurus.pdf');

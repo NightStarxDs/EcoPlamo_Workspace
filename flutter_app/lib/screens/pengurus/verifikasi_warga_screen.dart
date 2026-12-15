@@ -1,7 +1,7 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import '../../services/auth_service.dart';
+import '../../services/pengurus_service.dart';
 import '../../theme/app_colors.dart';
 import '../../theme/app_typography.dart';
 import '../../widgets/eco_illustration.dart';
@@ -24,7 +24,7 @@ class VerifikasiWargaScreen extends StatefulWidget {
 
 class _VerifikasiWargaScreenState extends State<VerifikasiWargaScreen>
     with SingleTickerProviderStateMixin {
-  final AuthService _api = AuthService();
+  final PengurusService _api = PengurusService();
 
   // ── Tab / Filter ───────────────────────────────────────────────────────────
   late final TabController _tabCtrl;

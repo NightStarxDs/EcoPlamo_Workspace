@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:url_launcher/url_launcher.dart';
-import '../../services/auth_service.dart';
+import '../../services/pengurus_service.dart';
 import '../../theme/app_colors.dart';
 import '../../theme/app_typography.dart';
 import '../../widgets/eco_illustration.dart';
@@ -52,7 +52,7 @@ class LaporanPengurusScreen extends StatefulWidget {
 }
 
 class _LaporanPengurusScreenState extends State<LaporanPengurusScreen> {
-  final AuthService _authService = AuthService();
+  final PengurusService _pengurusService = PengurusService();
 
   late int _selectedBulan;
   late int _selectedTahun;
@@ -84,7 +84,7 @@ class _LaporanPengurusScreenState extends State<LaporanPengurusScreen> {
 
   Future<void> _loadLaporan() async {
     setState(() => _isLoading = true);
-    final data = await _authService.getPengurusLaporan(
+    final data = await _pengurusService.getPengurusLaporan(
       bulan: _selectedBulan,
       tahun: _selectedTahun,
     );
@@ -113,7 +113,7 @@ class _LaporanPengurusScreenState extends State<LaporanPengurusScreen> {
 
   Future<void> _exportFile(String type) async {
     HapticFeedback.lightImpact();
-    final url = await _authService.getPengurusExportUrl(
+    final url = await _pengurusService.getPengurusExportUrl(
       type,
       bulan: _selectedBulan,
       tahun: _selectedTahun,
@@ -143,7 +143,7 @@ class _LaporanPengurusScreenState extends State<LaporanPengurusScreen> {
   Future<void> _kirimKeDlh() async {
     HapticFeedback.lightImpact();
     setState(() => _isSending = true);
-    final res = await _authService.kirimLaporanPengurus(
+    final res = await _pengurusService.kirimLaporanPengurus(
       bulan: _selectedBulan,
       tahun: _selectedTahun,
     );

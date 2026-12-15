@@ -1,7 +1,7 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import '../../services/auth_service.dart';
+import '../../services/pengurus_service.dart';
 import '../../theme/app_colors.dart';
 import '../../theme/app_typography.dart';
 import '../../widgets/eco_illustration.dart';
@@ -34,7 +34,7 @@ class CatatSetoranScreen extends StatefulWidget {
 }
 
 class _CatatSetoranScreenState extends State<CatatSetoranScreen> {
-  final AuthService _authService = AuthService();
+  final PengurusService _pengurusService = PengurusService();
   final TextEditingController _searchCtrl = TextEditingController();
   Timer? _debounce;
 
@@ -71,7 +71,7 @@ class _CatatSetoranScreenState extends State<CatatSetoranScreen> {
       _errorMessage = null;
     });
     try {
-      final list = await _authService.getPengurusSetoranList(
+      final list = await _pengurusService.getPengurusSetoranList(
         status: _activeStatus,
         q: _searchCtrl.text,
       );
@@ -162,7 +162,7 @@ class _CatatSetoranScreenState extends State<CatatSetoranScreen> {
     }
 
     HapticFeedback.mediumImpact();
-    final res = await _authService.validasiSetoran(
+    final res = await _pengurusService.validasiSetoran(
       idSetoran: idSetoran,
       aksi: aksi,
       catatan: catatan,

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import '../../services/auth_service.dart';
+import '../../services/masterdata_service.dart';
+import '../../services/warga_service.dart';
 import '../../theme/app_colors.dart';
 import '../../theme/app_typography.dart';
 import '../../widgets/eco_illustration.dart';
@@ -65,7 +66,8 @@ class AjukanSetoranScreen extends StatefulWidget {
 }
 
 class _AjukanSetoranScreenState extends State<AjukanSetoranScreen> {
-  final AuthService _authService = AuthService();
+  final MasterdataService _masterdataService = MasterdataService();
+  final WargaService _wargaService = WargaService();
 
   int _activeTab = 0; // 0 = Ajukan Baru, 1 = Status Pengajuan
   String _selectedJenis = 'Semua';
@@ -114,8 +116,8 @@ class _AjukanSetoranScreenState extends State<AjukanSetoranScreen> {
     });
     try {
       final res = await Future.wait([
-        _authService.getKatalogItems(),
-        _authService.getWargaSetoranList(),
+        _masterdataService.getKatalogItems(),
+        _wargaService.getWargaSetoranList(),
       ]);
       if (!mounted) return;
       setState(() {
@@ -201,7 +203,7 @@ class _AjukanSetoranScreenState extends State<AjukanSetoranScreen> {
 
     HapticFeedback.mediumImpact();
     setState(() => _isSubmitting = true);
-    final res = await _authService.ajukanSetoranWarga(
+    final res = await _wargaService.ajukanSetoranWarga(
       items: validItems,
       catatan: _catatanCtrl.text,
     );

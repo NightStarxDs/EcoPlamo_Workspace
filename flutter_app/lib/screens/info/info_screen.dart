@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../../services/auth_service.dart';
+import '../../services/masterdata_service.dart';
 import '../../theme/app_colors.dart';
 import '../../theme/app_typography.dart';
 import '../../widgets/eco_bottom_nav.dart';
@@ -22,6 +23,7 @@ class InfoScreen extends StatefulWidget {
 
 class _InfoScreenState extends State<InfoScreen> {
   final AuthService _authService = AuthService();
+  final MasterdataService _masterdataService = MasterdataService();
   final TextEditingController _searchController = TextEditingController();
 
   List<Map<String, dynamic>> _items = [];
@@ -54,7 +56,7 @@ class _InfoScreenState extends State<InfoScreen> {
 
   Future<void> _fetchPengumuman() async {
     setState(() => _isLoading = true);
-    final data = await _authService.getPengumumanList();
+    final data = await _masterdataService.getPengumumanList();
     if (!mounted) return;
     setState(() {
       _items = data;
@@ -399,7 +401,7 @@ class _InfoScreenState extends State<InfoScreen> {
                               final messenger = ScaffoldMessenger.of(context);
                               final nav = Navigator.of(ctx);
                               setMState(() => isSending = true);
-                              final res = await _authService.buatPengumuman(
+                              final res = await _masterdataService.buatPengumuman(
                                 judul: j,
                                 isi: i,
                                 kategori: selectedKategori,
@@ -494,7 +496,7 @@ class _InfoScreenState extends State<InfoScreen> {
     if (confirmed != true) return;
 
     final idInt = (id is int) ? id : int.tryParse(id.toString()) ?? 0;
-    final res = await _authService.hapusPengumuman(idInt);
+    final res = await _masterdataService.hapusPengumuman(idInt);
     if (!mounted) return;
     showEcoSnack(
       context,

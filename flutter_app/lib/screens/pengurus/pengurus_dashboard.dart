@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../../services/auth_service.dart';
 import '../../services/notifikasi_service.dart';
+import '../../services/pengurus_service.dart';
 import '../../theme/app_colors.dart';
 import '../../theme/app_typography.dart';
 import '../../widgets/eco_bottom_nav.dart';
@@ -52,6 +53,7 @@ class PengurusDashboard extends StatefulWidget {
 class _PengurusDashboardState extends State<PengurusDashboard>
     with TickerProviderStateMixin {
   final AuthService _authService = AuthService();
+  final PengurusService _pengurusService = PengurusService();
   Map<String, dynamic>? _currentUser;
   bool _isLoadingUser = true;
 
@@ -121,9 +123,9 @@ class _PengurusDashboardState extends State<PengurusDashboard>
   Future<void> _loadUserData() async {
     try {
       final user = await _authService.getCurrentUser();
-      final dash = await _authService.getPengurusDashboard();
+      final dash = await _pengurusService.getPengurusDashboard();
       NotifikasiService().refreshUnreadCount();
-      final verif = await _authService.getDaftarVerifikasi(status: 'menunggu');
+      final verif = await _pengurusService.getDaftarVerifikasi(status: 'menunggu');
       if (!mounted) return;
       setState(() {
         _currentUser = user;
@@ -1061,7 +1063,7 @@ class _PengurusDashboardState extends State<PengurusDashboard>
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
-      builder: (_) => PengaturanPencairanSheet(authService: _authService),
+      builder: (_) => PengaturanPencairanSheet(authService: _pengurusService),
     );
     if (message != null && mounted) {
       _snack(message);

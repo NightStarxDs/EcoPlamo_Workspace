@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import '../../services/auth_service.dart';
+import '../../services/pengurus_service.dart';
 import '../../theme/app_colors.dart';
 import '../../theme/app_typography.dart';
 import '../../widgets/eco_illustration.dart';
@@ -20,7 +20,7 @@ class KelolaPencairanScreen extends StatefulWidget {
 
 class _KelolaPencairanScreenState extends State<KelolaPencairanScreen>
     with SingleTickerProviderStateMixin {
-  final AuthService _api = AuthService();
+  final PengurusService _api = PengurusService();
   late final TabController _tabCtrl;
 
   List<Map<String, dynamic>> _menunggu = [];

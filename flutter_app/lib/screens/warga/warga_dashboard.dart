@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../../services/auth_service.dart';
 import '../../services/notifikasi_service.dart';
+import '../../services/warga_service.dart';
 import '../../theme/app_colors.dart';
 import '../../theme/app_typography.dart';
 import '../../widgets/eco_bottom_nav.dart';
@@ -64,6 +65,7 @@ class _WargaDashboardState extends State<WargaDashboard>
   static const String _fallbackName = 'Warga';
 
   final AuthService _authService = AuthService();
+  final WargaService _wargaService = WargaService();
   Map<String, dynamic>? _currentUser;
   bool _isLoadingUser = true;
   bool _isLoadingDashboard = false;
@@ -208,7 +210,7 @@ class _WargaDashboardState extends State<WargaDashboard>
     });
 
     try {
-      final dash = await _authService.getWargaDashboard();
+      final dash = await _wargaService.getWargaDashboard();
       if (!mounted) return;
       setState(() {
         if (dash != null) {
@@ -274,7 +276,7 @@ class _WargaDashboardState extends State<WargaDashboard>
   Future<void> _loadDashboardData() async {
     if (!mounted) return;
     setState(() => _isLoadingDashboard = true);
-    final data = await _authService.getWargaDashboard();
+    final data = await _wargaService.getWargaDashboard();
     if (!mounted) return;
     setState(() {
       if (data != null) {
@@ -2191,7 +2193,7 @@ class _WargaDashboardState extends State<WargaDashboard>
                               () => _isSubmittingPencairan = true,
                             );
                             final messenger = ScaffoldMessenger.of(context);
-                            final result = await _authService.ajukanPencairan(
+                            final result = await _wargaService.ajukanPencairan(
                               nominal: _saldo.toDouble(),
                             );
                             setModalState(

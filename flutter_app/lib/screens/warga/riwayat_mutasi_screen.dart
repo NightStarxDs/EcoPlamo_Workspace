@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import '../../services/auth_service.dart';
+import '../../services/warga_service.dart';
 import '../../theme/app_colors.dart';
 import '../../theme/app_typography.dart';
 import '../../widgets/eco_illustration.dart';
@@ -18,7 +18,7 @@ class RiwayatMutasiScreen extends StatefulWidget {
 }
 
 class _RiwayatMutasiScreenState extends State<RiwayatMutasiScreen> {
-  final AuthService _api = AuthService();
+  final WargaService _api = WargaService();
   bool _isLoading = true;
   double _saldoSekarang = 0.0;
   List<Map<String, dynamic>> _mutasiList = [];
