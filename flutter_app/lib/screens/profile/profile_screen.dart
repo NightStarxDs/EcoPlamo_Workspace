@@ -1,12 +1,16 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../../services/auth_service.dart';
+import '../../services/warga_service.dart';
 import '../../theme/app_colors.dart';
 import '../../theme/app_typography.dart';
+import '../../utils/format_rupiah.dart';
 import '../../widgets/eco_bottom_nav.dart';
 import '../../widgets/eco_button.dart';
+import '../../widgets/eco_illustration.dart';
 import '../../widgets/eco_responsive_body.dart';
 import '../../widgets/eco_scan_modal.dart';
+import '../../widgets/eco_snackbar.dart';
 import '../../widgets/eco_text_field.dart';
 
 /// Halaman Profil Saya (Figma Halaman 13, 19, 20)
@@ -19,10 +23,13 @@ class ProfileScreen extends StatefulWidget {
 
 class _ProfileScreenState extends State<ProfileScreen> {
   final AuthService _authService = AuthService();
+  final WargaService _wargaService = WargaService();
 
   Map<String, dynamic>? _user;
   Map<String, dynamic>? _dashboardData;
   bool _isLoading = true;
+  bool _contactVisible = false;
+  bool _balanceVisible = false;
 
   @override
   void initState() {
@@ -32,8 +39,14 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
   Future<void> _loadProfileData() async {
     setState(() => _isLoading = true);
-    final user = await _authService.getCurrentUser();
-    final dash = await _authService.getWargaDashboard();
+    // refreshCurrentUser memanggil /me lalu fallback ke cache — sekaligus
+    // memperbaiki cache lama yang mungkin tersimpan dalam shape salah.
+    final user = await _authService.refreshCurrentUser();
+    // Dashboard saldo hanya ada untuk warga — role lain mendapat 403.
+    final role = (user?['role'] ?? user?['peran'])?.toString().toLowerCase();
+    final dash = role == 'warga'
+        ? await _wargaService.getWargaDashboard()
+        : null;
     if (!mounted) return;
     setState(() {
       _user = user;
@@ -42,11 +55,28 @@ class _ProfileScreenState extends State<ProfileScreen> {
     });
   }
 
-  bool get _isPengurus {
-    final role = (_user?['role'] ?? _user?['peran'])?.toString().toLowerCase();
-    return role == 'pengurus' ||
-        _user?['pengurus'] != null ||
-        (_user?['role_data'] != null && _user?['role_data']['jabatan'] != null);
+  String get _role =>
+      (_user?['role'] ?? _user?['peran'] ?? 'warga').toString().toLowerCase();
+
+  bool get _isPengurus =>
+      _role == 'pengurus' ||
+      _user?['pengurus'] != null ||
+      (_user?['role_data'] != null && _user?['role_data']['jabatan'] != null);
+
+  bool get _isDlh => _role == 'dlh';
+
+  bool get _isWarga => _role == 'warga';
+
+  String _mask(String s) => '*' * s.length.clamp(4, 16);
+
+  void _toggleContact() {
+    HapticFeedback.selectionClick();
+    setState(() => _contactVisible = !_contactVisible);
+  }
+
+  void _toggleBalance() {
+    HapticFeedback.selectionClick();
+    setState(() => _balanceVisible = !_balanceVisible);
   }
 
   void _onNavTap(int index) {
@@ -54,17 +84,17 @@ class _ProfileScreenState extends State<ProfileScreen> {
     if (index == 4) return;
 
     final isPengurus = _isPengurus;
+    final homeRoute = _isDlh
+        ? '/dlh-dashboard'
+        : (isPengurus ? '/pengurus-dashboard' : '/warga-dashboard');
 
     if (index == 0) {
-      Navigator.pushReplacementNamed(
-        context,
-        isPengurus ? '/pengurus-dashboard' : '/warga-dashboard',
-      );
+      Navigator.pushReplacementNamed(context, homeRoute);
     } else if (index == 1) {
       Navigator.pushReplacementNamed(context, '/katalog');
     } else if (index == 2) {
-      if (isPengurus) {
-        Navigator.pushNamed(context, '/pengurus-dashboard');
+      if (isPengurus || _isDlh) {
+        Navigator.pushNamed(context, homeRoute);
       } else {
         EcoScanModal.show(context);
       }
@@ -152,7 +182,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
               bottom: MediaQuery.of(ctx).viewInsets.bottom,
             ),
             decoration: const BoxDecoration(
-              color: Colors.white,
+              color: AppColors.canvasWarm,
               borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
             ),
             child: SingleChildScrollView(
@@ -215,17 +245,23 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       Icons.person_outline_rounded,
                       color: AppColors.textHint,
                     ),
+                    isRequired: true,
+                    maxLength: 100,
                   ),
-                  const SizedBox(height: 16),
-                  EcoTextField(
-                    label: 'Alamat (Blok & No. Rumah)',
-                    hintText: 'Contoh: Blok A2 / No. 14',
-                    controller: alamatController,
-                    prefixIcon: const Icon(
-                      Icons.home_outlined,
-                      color: AppColors.textHint,
+                  if (_isWarga) ...[
+                    const SizedBox(height: 16),
+                    EcoTextField(
+                      label: 'Alamat (Blok & No. Rumah)',
+                      hintText: 'Contoh: Blok A2 / No. 14',
+                      controller: alamatController,
+                      prefixIcon: const Icon(
+                        Icons.home_outlined,
+                        color: AppColors.textHint,
+                      ),
+                      isRequired: false,
+                      maxLength: 200,
                     ),
-                  ),
+                  ],
                   const SizedBox(height: 24),
                   EcoPrimaryButton(
                     text: 'Simpan Perubahan',
@@ -252,12 +288,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       if (!mounted) return;
                       if (res['success'] == true) {
                         navigator.pop();
-                        messenger.showSnackBar(
-                          SnackBar(
-                            content: Text(
-                              res['message'] ?? 'Profil diperbarui.',
-                            ),
-                          ),
+                        showEcoSnackOn(
+                          messenger,
+                          res['message'] ?? 'Profil diperbarui.',
+                          kind: EcoSnackKind.success,
                         );
                         _loadProfileData();
                       } else {
@@ -296,7 +330,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
               bottom: MediaQuery.of(ctx).viewInsets.bottom,
             ),
             decoration: const BoxDecoration(
-              color: Colors.white,
+              color: AppColors.canvasWarm,
               borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
             ),
             child: SingleChildScrollView(
@@ -360,6 +394,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       Icons.lock_outline_rounded,
                       color: AppColors.textHint,
                     ),
+                    isRequired: true,
+                    maxLength: 128,
                   ),
                   const SizedBox(height: 14),
                   EcoTextField(
@@ -371,6 +407,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       Icons.vpn_key_outlined,
                       color: AppColors.textHint,
                     ),
+                    isRequired: true,
+                    maxLength: 128,
                   ),
                   const SizedBox(height: 14),
                   EcoTextField(
@@ -382,6 +420,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       Icons.check_circle_outline_rounded,
                       color: AppColors.textHint,
                     ),
+                    isRequired: true,
+                    maxLength: 128,
                   ),
                   const SizedBox(height: 24),
                   EcoPrimaryButton(
@@ -425,12 +465,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       if (!mounted) return;
                       if (res['success'] == true) {
                         navigator.pop();
-                        messenger.showSnackBar(
-                          SnackBar(
-                            content: Text(
-                              res['message'] ?? 'Kata sandi berhasil diubah.',
-                            ),
-                          ),
+                        showEcoSnackOn(
+                          messenger,
+                          res['message'] ?? 'Kata sandi berhasil diubah.',
+                          kind: EcoSnackKind.success,
                         );
                       } else {
                         setSheetState(() {
@@ -458,7 +496,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
       builder: (ctx) => Container(
         height: MediaQuery.of(ctx).size.height * 0.72,
         decoration: const BoxDecoration(
-          color: Colors.white,
+          color: AppColors.canvasWarm,
           borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
         ),
         child: Column(
@@ -520,9 +558,15 @@ class _ProfileScreenState extends State<ProfileScreen> {
     return Container(
       margin: const EdgeInsets.only(bottom: 12),
       decoration: BoxDecoration(
-        color: AppColors.background,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: AppColors.borderLight),
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(16),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.04),
+            blurRadius: 8,
+            offset: const Offset(0, 2),
+          ),
+        ],
       ),
       child: ExpansionTile(
         title: Text(
@@ -531,7 +575,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
             fontWeight: FontWeight.w600,
           ),
         ),
-        iconColor: AppColors.primary,
+        iconColor: AppColors.accentGreen,
         collapsedIconColor: AppColors.textSecondary,
         childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
         children: [
@@ -548,39 +592,38 @@ class _ProfileScreenState extends State<ProfileScreen> {
   Widget build(BuildContext context) {
     if (_isLoading) {
       return const Scaffold(
-        backgroundColor: AppColors.background,
+        backgroundColor: AppColors.canvasWarm,
         body: Center(
-          child: CircularProgressIndicator(color: AppColors.primary),
+          child: CircularProgressIndicator(color: AppColors.accentGreen),
         ),
       );
     }
 
-    final nama = _user?['nama_lengkap'] as String? ?? 'Warga Eco Plamo';
+    final nama = _user?['nama_lengkap'] as String? ?? 'Pengguna Eco Plamo';
     final wa = _user?['no_whatsapp'] as String? ?? '-';
-    final alamat =
-        _user?['role_data']?['alamat'] as String? ?? 'Blok A2 / No. 14';
-    final initial = nama.isNotEmpty ? nama[0].toUpperCase() : 'W';
+    final roleData = _user?['role_data'] as Map<String, dynamic>?;
+    // Baris info sekunder: alamat hanya untuk warga; DLH pakai NIP,
+    // pengurus pakai jabatan. Tidak ada lagi fallback alamat karangan.
+    final alamat = _isWarga
+        ? (roleData?['alamat'] as String? ?? '-')
+        : _isDlh
+            ? (roleData?['nip_pegawai']?.toString() ?? '-')
+            : (roleData?['jabatan']?.toString() ?? '-');
+    final initial = nama.isNotEmpty ? nama[0].toUpperCase() : 'E';
 
-    final saldo = (_dashboardData?['saldo'] as num?)?.toDouble() ?? 25000.0;
+    final saldo = (_dashboardData?['saldo'] as num?)?.toDouble();
     final totalSampah =
         (_dashboardData?['kontribusi']?['total_sampah_kg'] as num?)
-            ?.toDouble() ??
-        0.0;
-    final saldoFmt = saldo
-        .toStringAsFixed(0)
-        .replaceAllMapped(
-          RegExp(r'(\d{1,3})(?=(\d{3})+(?!\d))'),
-          (m) => '${m[1]}.',
-        );
+            ?.toDouble();
 
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: AppColors.canvasWarm,
       body: EcoResponsiveBody(
         currentIndex: 4,
         onTap: _onNavTap,
         onScanTap: () => EcoScanModal.show(context),
         child: RefreshIndicator(
-          color: AppColors.primary,
+          color: AppColors.accentGreen,
           onRefresh: _loadProfileData,
           child: SingleChildScrollView(
             physics: const AlwaysScrollableScrollPhysics(
@@ -598,11 +641,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     right: 20,
                   ),
                   decoration: const BoxDecoration(
-                    gradient: LinearGradient(
-                      colors: [Color(0xFF005232), Color(0xFF006D44)],
-                      begin: Alignment.topLeft,
-                      end: Alignment.bottomRight,
-                    ),
+                    gradient: AppColors.heroGradient,
                     borderRadius: BorderRadius.vertical(
                       bottom: Radius.circular(28),
                     ),
@@ -618,14 +657,15 @@ class _ProfileScreenState extends State<ProfileScreen> {
                               color: Colors.white,
                             ).copyWith(fontSize: 20),
                           ),
-                          IconButton(
-                            icon: const Icon(
-                              Icons.qr_code_rounded,
-                              color: Colors.white,
+                          if (_isWarga)
+                            IconButton(
+                              icon: const Icon(
+                                Icons.qr_code_rounded,
+                                color: Colors.white,
+                              ),
+                              tooltip: 'QR Code Saya',
+                              onPressed: () => EcoScanModal.show(context),
                             ),
-                            tooltip: 'QR Code Saya',
-                            onPressed: () => EcoScanModal.show(context),
-                          ),
                         ],
                       ),
                       const SizedBox(height: 16),
@@ -679,10 +719,40 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         ).copyWith(fontSize: 20),
                       ),
                       const SizedBox(height: 4),
-                      Text(
-                        '$wa • $alamat',
-                        style: AppTypography.bodySmall(
-                          color: Colors.white.withValues(alpha: 0.85),
+                      Semantics(
+                        button: true,
+                        label: _contactVisible
+                            ? 'Nomor WhatsApp $wa dan alamat $alamat. Ketuk untuk menyembunyikan'
+                            : 'Data kontak disembunyikan. Ketuk untuk menampilkan',
+                        onTap: _toggleContact,
+                        child: GestureDetector(
+                          behavior: HitTestBehavior.opaque,
+                          onTap: _toggleContact,
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Flexible(
+                                child: Text(
+                                  _contactVisible
+                                      ? '$wa • $alamat'
+                                      : '${_mask(wa)} • ${_mask(alamat)}',
+                                  style: AppTypography.bodySmall(
+                                    color: Colors.white.withValues(
+                                      alpha: 0.85,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(width: 6),
+                              Icon(
+                                _contactVisible
+                                    ? Icons.visibility_outlined
+                                    : Icons.visibility_off_outlined,
+                                color: Colors.white.withValues(alpha: 0.85),
+                                size: 16,
+                              ),
+                            ],
+                          ),
                         ),
                       ),
                       const SizedBox(height: 8),
@@ -708,7 +778,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
                               _isPengurus
                                   ? (_user?['role_data']?['jabatan'] ??
                                         'Pengurus Posko RT 05 / RW 03')
-                                  : 'Warga Posko RT 05 / RW 03',
+                                  : _isDlh
+                                      ? 'Petugas DLH'
+                                      : 'Warga Posko RT 05 / RW 03',
                               style: AppTypography.caption(
                                 color: Colors.white,
                               ).copyWith(fontWeight: FontWeight.w600),
@@ -728,14 +800,13 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   child: Container(
                     padding: const EdgeInsets.all(18),
                     decoration: BoxDecoration(
-                      color: Colors.white,
-                      borderRadius: BorderRadius.circular(18),
-                      border: Border.all(color: AppColors.borderLight),
+                      color: AppColors.surface,
+                      borderRadius: BorderRadius.circular(20),
                       boxShadow: [
                         BoxShadow(
                           color: Colors.black.withValues(alpha: 0.04),
-                          blurRadius: 10,
-                          offset: const Offset(0, 3),
+                          blurRadius: 12,
+                          offset: const Offset(0, 4),
                         ),
                       ],
                     ),
@@ -748,17 +819,59 @@ class _ProfileScreenState extends State<ProfileScreen> {
                               Text(
                                 _isPengurus
                                     ? 'Hak Akses Sistem'
-                                    : 'Saldo Tabungan',
+                                    : _isDlh
+                                        ? 'Identitas'
+                                        : 'Saldo Tabungan',
                                 style: AppTypography.caption(
                                   color: AppColors.textMuted,
                                 ),
                               ),
                               const SizedBox(height: 4),
-                              Text(
-                                _isPengurus ? 'Pengurus Posko' : 'Rp $saldoFmt',
-                                style: AppTypography.h2(
-                                  color: AppColors.primary,
-                                ).copyWith(fontSize: 18),
+                              Row(
+                                children: [
+                                  Flexible(
+                                    child: Text(
+                                      _isPengurus
+                                          ? 'Pengurus Posko'
+                                          : _isDlh
+                                              ? (roleData?['nip_pegawai']
+                                                        ?.toString() ??
+                                                    '—')
+                                              : saldo == null
+                                                  ? '—'
+                                                  : (_balanceVisible
+                                                        ? formatRupiah(saldo)
+                                                        : 'Rp ******'),
+                                      style: AppTypography.h2(
+                                        color: AppColors.accentGreen,
+                                      ).copyWith(fontSize: 18),
+                                    ),
+                                  ),
+                                  if (_isWarga && saldo != null) ...[
+                                    const SizedBox(width: 4),
+                                    Semantics(
+                                      button: true,
+                                      label: _balanceVisible
+                                          ? 'Saldo ${formatRupiah(saldo)}. Ketuk untuk menyembunyikan saldo'
+                                          : 'Saldo disembunyikan. Ketuk untuk menampilkan saldo',
+                                      onTap: _toggleBalance,
+                                      child: GestureDetector(
+                                        behavior: HitTestBehavior.opaque,
+                                        onTap: _toggleBalance,
+                                        child: Padding(
+                                          padding: const EdgeInsets.all(6),
+                                          child: Icon(
+                                            _balanceVisible
+                                                ? Icons.visibility_outlined
+                                                : Icons.visibility_off_outlined,
+                                            color: AppColors.textMuted,
+                                            size: 18,
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ],
                               ),
                             ],
                           ),
@@ -775,7 +888,11 @@ class _ProfileScreenState extends State<ProfileScreen> {
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 Text(
-                                  _isPengurus ? 'Area Tugas' : 'Total Setoran',
+                                  _isPengurus
+                                      ? 'Area Tugas'
+                                      : _isDlh
+                                          ? 'Unit Kerja'
+                                          : 'Total Setoran',
                                   style: AppTypography.caption(
                                     color: AppColors.textMuted,
                                   ),
@@ -784,7 +901,11 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                 Text(
                                   _isPengurus
                                       ? 'RT 05 / RW 03'
-                                      : '${totalSampah.toStringAsFixed(1)} Kg',
+                                      : _isDlh
+                                          ? 'Dinas Lingkungan Hidup'
+                                          : _dashboardData == null
+                                              ? '—'
+                                              : '${(totalSampah ?? 0).toStringAsFixed(1)} Kg',
                                   style: AppTypography.h3().copyWith(
                                     fontSize: 16,
                                   ),
@@ -813,16 +934,24 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       const SizedBox(height: 10),
                       Container(
                         decoration: BoxDecoration(
-                          color: Colors.white,
-                          borderRadius: BorderRadius.circular(16),
-                          border: Border.all(color: AppColors.borderLight),
+                          color: AppColors.surface,
+                          borderRadius: BorderRadius.circular(20),
+                          boxShadow: [
+                            BoxShadow(
+                              color: Colors.black.withValues(alpha: 0.04),
+                              blurRadius: 12,
+                              offset: const Offset(0, 4),
+                            ),
+                          ],
                         ),
                         child: Column(
                           children: [
                             _buildMenuItem(
                               icon: Icons.person_outline_rounded,
                               title: 'Edit Data Profil',
-                              subtitle: 'Perbarui nama lengkap dan blok rumah',
+                              subtitle: _isWarga
+                                  ? 'Perbarui nama lengkap dan blok rumah'
+                                  : 'Perbarui nama lengkap akun',
                               onTap: _showEditProfileSheet,
                             ),
                             _buildDivider(),
@@ -832,14 +961,16 @@ class _ProfileScreenState extends State<ProfileScreen> {
                               subtitle: 'Ubah kata sandi akun Eco Plamo',
                               onTap: _showChangePasswordSheet,
                             ),
-                            _buildDivider(),
-                            _buildMenuItem(
-                              icon: Icons.qr_code_2_rounded,
-                              title: 'Tampilkan QR Code Saya',
-                              subtitle:
-                                  'ID Warga digital untuk penimbangan posko',
-                              onTap: () => EcoScanModal.show(context),
-                            ),
+                            if (_isWarga) ...[
+                              _buildDivider(),
+                              _buildMenuItem(
+                                icon: Icons.qr_code_2_rounded,
+                                title: 'Tampilkan QR Code Saya',
+                                subtitle:
+                                    'ID Warga digital untuk penimbangan posko',
+                                onTap: () => EcoScanModal.show(context),
+                              ),
+                            ],
                           ],
                         ),
                       ),
@@ -862,9 +993,15 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       const SizedBox(height: 10),
                       Container(
                         decoration: BoxDecoration(
-                          color: Colors.white,
-                          borderRadius: BorderRadius.circular(16),
-                          border: Border.all(color: AppColors.borderLight),
+                          color: AppColors.surface,
+                          borderRadius: BorderRadius.circular(20),
+                          boxShadow: [
+                            BoxShadow(
+                              color: Colors.black.withValues(alpha: 0.04),
+                              blurRadius: 12,
+                              offset: const Offset(0, 4),
+                            ),
+                          ],
                         ),
                         child: Column(
                           children: [
@@ -909,7 +1046,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   padding: const EdgeInsets.symmetric(horizontal: 20),
                   child: SizedBox(
                     width: double.infinity,
-                    height: 48,
+                    height: 52,
                     child: OutlinedButton.icon(
                       onPressed: _handleLogout,
                       icon: const Icon(
@@ -924,13 +1061,34 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         ).copyWith(fontSize: 14),
                       ),
                       style: OutlinedButton.styleFrom(
-                        side: const BorderSide(color: Color(0xFFFCA5A5)),
-                        backgroundColor: const Color(0xFFFEF2F2),
+                        side: const BorderSide(color: AppColors.error),
+                        backgroundColor: AppColors.surface,
                         shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(12),
+                          borderRadius: BorderRadius.circular(28),
                         ),
                       ),
                     ),
+                  ),
+                ),
+
+                // Footer: ilustrasi + versi aplikasi
+                Center(
+                  child: Column(
+                    children: [
+                      EcoIllustration(
+                        asset: 'welcome-aboard_y4e9',
+                        size: 96,
+                        fallbackIcon: Icons.eco_outlined,
+                        semanticsLabel: 'Ilustrasi Eco Plamo',
+                      ),
+                      const SizedBox(height: 8),
+                      Text(
+                        'Eco Plamo • Bank Sampah Digital',
+                        style: AppTypography.caption(
+                          color: AppColors.textMuted,
+                        ),
+                      ),
+                    ],
                   ),
                 ),
 
@@ -964,13 +1122,13 @@ class _ProfileScreenState extends State<ProfileScreen> {
           child: Row(
             children: [
               Container(
-                width: 38,
-                height: 38,
+                width: 40,
+                height: 40,
                 decoration: BoxDecoration(
-                  color: AppColors.primaryLight,
-                  borderRadius: BorderRadius.circular(10),
+                  color: AppColors.mintWash,
+                  borderRadius: BorderRadius.circular(12),
                 ),
-                child: Icon(icon, color: AppColors.primary, size: 20),
+                child: Icon(icon, color: AppColors.accentGreen, size: 22),
               ),
               const SizedBox(width: 14),
               Expanded(

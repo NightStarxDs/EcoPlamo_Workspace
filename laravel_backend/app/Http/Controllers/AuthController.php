@@ -17,10 +17,6 @@ class AuthController extends Controller
      */
     public function register(Request $request)
     {
-        // Normalisasi nomor WhatsApp: hilangkan karakter non-angka
-        $cleanWhatsapp = preg_replace('/[^0-9]/', '', (string) $request->no_whatsapp);
-        $request->merge(['clean_whatsapp' => $cleanWhatsapp]);
-
         $validator = Validator::make($request->all(), [
             'nama_lengkap' => 'required|string|max:100',
             'no_whatsapp' => ['required', 'regex:/^08[0-9]{8,11}$/', 'unique:users,no_whatsapp'],
@@ -93,11 +89,16 @@ class AuthController extends Controller
         $warga = $user->warga;
         $nomorTiket = $warga->nomor_tiket ?? ('REG-' . date('Ymd') . '-' . str_pad($user->id_pengguna, 4, '0', STR_PAD_LEFT));
 
+        // Auto-login: warga langsung mendapat token agar bisa masuk dan
+        // melihat QR registrasi + status menunggu tanpa bingung login manual.
+        $token = $user->createToken('eco_plamo_token')->plainTextToken;
+
         return response()->json([
             'success' => true,
-            'message' => 'Pendaftaran berhasil! Silakan bawa nomor tiket ke posko RT/RW untuk verifikasi domisili dan pembayaran kas posko.',
+            'message' => 'Pendaftaran berhasil! Akun Anda dibuat — silakan tunjukkan QR registrasi kepada pengurus di posko untuk verifikasi.',
             'nomor_tiket' => $nomorTiket,
             'data' => [
+                'token' => $token,
                 'id_pengguna' => $user->id_pengguna,
                 'nama_lengkap' => $user->nama_lengkap,
                 'no_whatsapp' => $user->no_whatsapp,
@@ -105,6 +106,14 @@ class AuthController extends Controller
                 'nomor_tiket' => $nomorTiket,
                 'status_verifikasi' => 'menunggu',
                 'biaya_pendaftaran' => 10000,
+                'user' => [
+                    'id_pengguna'  => $user->id_pengguna,
+                    'nama_lengkap' => $user->nama_lengkap,
+                    'no_whatsapp'  => $user->no_whatsapp,
+                    'role'         => $user->role,
+                    'peran'        => $user->role,
+                    'role_data'    => $user->getRoleData(),
+                ],
             ],
         ], 201);
     }
@@ -136,24 +145,21 @@ class AuthController extends Controller
             ->orWhere('no_whatsapp', $noWhatsapp)
             ->first();
 
-        if (!$user || !Hash::check($request->password, $user->password)) {
+        // Selalu jalankan Hash::check (termasuk saat user tidak ada) agar
+        // waktu respons tidak membocorkan apakah nomor WhatsApp terdaftar.
+        $hashToCheck = $user ? $user->password : '$2y$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi';
+
+        if (!$user || !Hash::check($request->password, $hashToCheck)) {
             return response()->json([
                 'success' => false,
                 'message' => 'Nomor WhatsApp atau kata sandi tidak sesuai.',
             ], 401);
         }
 
-        // Jika warga, periksa status verifikasi domisili & pembayaran posko
+        // Warga dengan status 'menunggu' tetap boleh login agar bisa melihat
+        // status pendaftaran & QR registrasinya — fitur dibatasi di WargaController.
+        // Hanya 'ditolak' yang diblokir dari login.
         if ($user->role === 'warga' && $user->warga) {
-            if ($user->warga->status_verifikasi === 'menunggu') {
-                return response()->json([
-                    'success' => false,
-                    'is_pending_verification' => true,
-                    'nomor_tiket' => $user->warga->nomor_tiket,
-                    'message' => 'Akun Anda sedang menunggu verifikasi oleh Pengurus RT/RW dan pembayaran kas posko. Nomor Tiket: ' . ($user->warga->nomor_tiket ?? '-'),
-                ], 403);
-            }
-
             if ($user->warga->status_verifikasi === 'ditolak') {
                 return response()->json([
                     'success' => false,
@@ -237,13 +243,18 @@ class AuthController extends Controller
             ], 422);
         }
 
-        $user->nama_lengkap = $request->nama_lengkap;
-        $user->save();
+        DB::transaction(function () use ($user, $request) {
+            $user->nama_lengkap = $request->nama_lengkap;
+            $user->save();
 
-        if ($request->has('alamat') && $user->warga) {
-            $user->warga->alamat = $request->alamat;
-            $user->warga->save();
-        }
+            if ($request->has('alamat') && $user->warga) {
+                $user->warga->alamat = $request->alamat;
+                $user->warga->save();
+            }
+        });
+
+        // Muat ulang relasi agar role_data (mis. alamat) tidak stale.
+        $user->load('warga', 'pengurus', 'dlh');
 
         return response()->json([
             'success' => true,
@@ -293,6 +304,9 @@ class AuthController extends Controller
 
         $user->password = $request->new_password;
         $user->save();
+
+        // Cabut semua token lain agar sesi di perangkat lain ikut keluar.
+        $user->tokens()->where('id', '!=', $user->currentAccessToken()->id)->delete();
 
         return response()->json([
             'success' => true,

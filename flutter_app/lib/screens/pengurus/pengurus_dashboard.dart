@@ -2,11 +2,15 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../../services/auth_service.dart';
 import '../../services/notifikasi_service.dart';
+import '../../services/realtime_service.dart';
+import '../../services/pengurus_service.dart';
 import '../../theme/app_colors.dart';
 import '../../theme/app_typography.dart';
 import '../../widgets/eco_bottom_nav.dart';
+import '../../widgets/eco_illustration.dart';
 import '../../widgets/eco_notif_bell.dart';
 import '../../widgets/eco_responsive_body.dart';
+import '../../widgets/eco_snackbar.dart';
 import 'catat_setoran_screen.dart';
 import 'kelola_pencairan_screen.dart';
 import 'laporan_pengurus_screen.dart';
@@ -27,26 +31,6 @@ import '../info/info_screen.dart';
 Color _onGreen([double alpha = 0.85]) => Colors.white.withValues(alpha: alpha);
 
 const double _kTarget = 48;
-
-const List<String> _bulan = [
-  'Januari',
-  'Februari',
-  'Maret',
-  'April',
-  'Mei',
-  'Juni',
-  'Juli',
-  'Agustus',
-  'September',
-  'Oktober',
-  'November',
-  'Desember',
-];
-
-String _fmtTanggal(DateTime d) => '${d.day} ${_bulan[d.month - 1]} ${d.year}';
-
-String _iso(DateTime d) =>
-    '${d.year.toString().padLeft(4, '0')}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
 
 BoxDecoration _cardDecoration() => BoxDecoration(
   color: AppColors.surface,
@@ -70,6 +54,7 @@ class PengurusDashboard extends StatefulWidget {
 class _PengurusDashboardState extends State<PengurusDashboard>
     with TickerProviderStateMixin {
   final AuthService _authService = AuthService();
+  final PengurusService _pengurusService = PengurusService();
   Map<String, dynamic>? _currentUser;
   bool _isLoadingUser = true;
 
@@ -103,6 +88,7 @@ class _PengurusDashboardState extends State<PengurusDashboard>
     super.initState();
     _initAnimations();
     _loadUserData();
+    RealtimeService.instance.ensureConnected();
   }
 
   void _initAnimations() {
@@ -139,9 +125,9 @@ class _PengurusDashboardState extends State<PengurusDashboard>
   Future<void> _loadUserData() async {
     try {
       final user = await _authService.getCurrentUser();
-      final dash = await _authService.getPengurusDashboard();
+      final dash = await _pengurusService.getPengurusDashboard();
       NotifikasiService().refreshUnreadCount();
-      final verif = await _authService.getDaftarVerifikasi(status: 'menunggu');
+      final verif = await _pengurusService.getDaftarVerifikasi(status: 'menunggu');
       if (!mounted) return;
       setState(() {
         _currentUser = user;
@@ -168,21 +154,20 @@ class _PengurusDashboardState extends State<PengurusDashboard>
       // Sebelumnya: jika gagal, layar tertahan "Memuat..." selamanya.
       if (!mounted) return;
       setState(() => _isLoadingUser = false);
-      _snack('Gagal memuat data. Tarik layar ke bawah untuk mencoba lagi.');
+      _snack('Gagal memuat data. Tarik layar ke bawah untuk mencoba lagi.', background: AppColors.error);
     }
   }
 
-  /// Warna teks snackbar datang dari AppTheme.snackBarTheme (putih di atas gelap).
+  /// Durasi 5 detik untuk WCAG 2.2.1.
   void _snack(String message, {Color? background}) {
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
-        SnackBar(
-          content: Text(message),
-          backgroundColor: background,
-          duration: const Duration(seconds: 5), // WCAG 2.2.1
-        ),
-      );
+    showEcoSnack(
+      context,
+      message,
+      kind: background == AppColors.error
+          ? EcoSnackKind.error
+          : EcoSnackKind.info,
+      duration: const Duration(seconds: 5),
+    );
   }
 
   Future<void> _handleLogout() async {
@@ -291,15 +276,15 @@ class _PengurusDashboardState extends State<PengurusDashboard>
                 ),
                 padding: const EdgeInsets.only(bottom: 32),
                 children: [
-                  _buildHeader(),
+                  EcoReveal(child: _buildHeader()),
                   const SizedBox(height: 16),
-                  _buildOverviewCard(),
+                  EcoReveal(delayMs: 60, child: _buildOverviewCard()),
                   const SizedBox(height: 24),
-                  _buildManagementSection(),
+                  EcoReveal(delayMs: 120, child: _buildManagementSection()),
                   const SizedBox(height: 32),
-                  _buildActivitySection(),
+                  EcoReveal(delayMs: 180, child: _buildActivitySection()),
                   const SizedBox(height: 32),
-                  _buildStatsSection(),
+                  EcoReveal(delayMs: 240, child: _buildStatsSection()),
                 ],
               ),
             ),
@@ -326,7 +311,10 @@ class _PengurusDashboardState extends State<PengurusDashboard>
   // ---------------------------------------------------------------------------
   PreferredSizeWidget _buildAppBar() {
     return AppBar(
-      backgroundColor: AppColors.houseGreen,
+      backgroundColor: Colors.transparent,
+      flexibleSpace: Container(
+        decoration: BoxDecoration(gradient: AppColors.heroGradient),
+      ),
       foregroundColor: Colors.white, // 6.4:1
       scrolledUnderElevation: 0,
       systemOverlayStyle: SystemUiOverlayStyle.light,
@@ -482,7 +470,7 @@ class _PengurusDashboardState extends State<PengurusDashboard>
       margin: const EdgeInsets.symmetric(horizontal: 16),
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
-        color: AppColors.houseGreen,
+        gradient: AppColors.heroGradient,
         borderRadius: BorderRadius.circular(28),
         boxShadow: [
           BoxShadow(
@@ -862,15 +850,23 @@ class _PengurusDashboardState extends State<PengurusDashboard>
             decoration: _cardDecoration(),
             child: _aktivitas.isEmpty
                 ? Padding(
-                    padding: const EdgeInsets.all(20),
-                    child: Center(
-                      child: Text(
-                        'Belum ada aktivitas baru.',
-                        style: AppTypography.bodySmall(
-                          color: AppColors.textSecondary,
-                        ).copyWith(height: 1.5),
-                        textAlign: TextAlign.center,
-                      ),
+                    padding: const EdgeInsets.symmetric(vertical: 12),
+                    child: Column(
+                      children: [
+                        const EcoIllustration(
+                          asset: 'no-data_ig65',
+                          size: 80,
+                          fallbackIcon: Icons.history_rounded,
+                        ),
+                        const SizedBox(height: 8),
+                        Text(
+                          'Belum ada aktivitas baru.',
+                          style: AppTypography.bodySmall(
+                            color: AppColors.textSecondary,
+                          ).copyWith(height: 1.5),
+                          textAlign: TextAlign.center,
+                        ),
+                      ],
                     ),
                   )
                 : Column(
@@ -978,11 +974,21 @@ class _PengurusDashboardState extends State<PengurusDashboard>
             decoration: _cardDecoration(),
             padding: const EdgeInsets.all(16),
             child: _kategoriStats.isEmpty
-                ? Text(
-                    'Belum ada data statistik.',
-                    style: AppTypography.bodySmall(
-                      color: AppColors.textSecondary,
-                    ).copyWith(height: 1.5),
+                ? Column(
+                    children: [
+                      const EcoIllustration(
+                        asset: 'no-data_ig65',
+                        size: 80,
+                        fallbackIcon: Icons.bar_chart_rounded,
+                      ),
+                      const SizedBox(height: 8),
+                      Text(
+                        'Belum ada data statistik.',
+                        style: AppTypography.bodySmall(
+                          color: AppColors.textSecondary,
+                        ).copyWith(height: 1.5),
+                      ),
+                    ],
                   )
                 : Column(
                     children: [
@@ -1059,7 +1065,7 @@ class _PengurusDashboardState extends State<PengurusDashboard>
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
-      builder: (_) => PengaturanPencairanSheet(authService: _authService),
+      builder: (_) => PengaturanPencairanSheet(authService: _pengurusService),
     );
     if (message != null && mounted) {
       _snack(message);

@@ -1,11 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:url_launcher/url_launcher.dart';
+import '../../services/api_client.dart';
 import '../../services/auth_service.dart';
 import '../../theme/app_colors.dart';
 import '../../theme/app_typography.dart';
 import '../../widgets/eco_button.dart';
 import '../../widgets/eco_logo.dart';
+import '../../widgets/eco_snackbar.dart';
 import '../../widgets/eco_text_field.dart';
 
 /// ============================================================================
@@ -236,7 +238,7 @@ class _LoginState extends State<Login> with TickerProviderStateMixin {
   }
 
   void _showDlhWebRedirectDialog(Map<String, dynamic> user) {
-    final dlhUrl = AuthService.getDlhWebUrl();
+    final dlhUrl = ApiClient.getDlhWebUrl();
     showDialog(
       context: context,
       barrierDismissible: false,
@@ -355,25 +357,24 @@ class _LoginState extends State<Login> with TickerProviderStateMixin {
                         await launchUrl(uri, mode: LaunchMode.externalApplication);
                       } else {
                         if (!ctx.mounted) return;
-                        ScaffoldMessenger.of(ctx).showSnackBar(
-                          SnackBar(
-                            content: Text('Tidak dapat membuka browser. URL: $dlhUrl'),
-                            action: SnackBarAction(
-                              label: 'Salin URL',
-                              onPressed: () {
-                                // Copy URL to clipboard
-                              },
-                            ),
+                        showEcoSnack(
+                          ctx,
+                          'Tidak dapat membuka browser. URL: $dlhUrl',
+                          kind: EcoSnackKind.warning,
+                          action: SnackBarAction(
+                            label: 'Salin URL',
+                            onPressed: () {
+                              // Copy URL to clipboard
+                            },
                           ),
                         );
                       }
                     } catch (e) {
                       if (!ctx.mounted) return;
-                      ScaffoldMessenger.of(ctx).showSnackBar(
-                        const SnackBar(
-                          content: Text('Error: Pastikan Laragon web server berjalan'),
-                          backgroundColor: AppColors.error,
-                        ),
+                      showEcoSnack(
+                        ctx,
+                        'Error: Pastikan Laragon web server berjalan',
+                        kind: EcoSnackKind.error,
                       );
                     }
                   },
@@ -410,8 +411,10 @@ class _LoginState extends State<Login> with TickerProviderStateMixin {
         statusBarIconBrightness: Brightness.light,
       ),
       child: Scaffold(
-        backgroundColor: AppColors.houseGreen,
-        body: SafeArea(
+        backgroundColor: Colors.transparent,
+        body: Container(
+          decoration: const BoxDecoration(gradient: AppColors.heroGradient),
+          child: SafeArea(
           bottom: false,
           child: LayoutBuilder(
             builder: (context, constraints) {
@@ -433,6 +436,7 @@ class _LoginState extends State<Login> with TickerProviderStateMixin {
                 ),
               );
             },
+            ),
           ),
         ),
       ),
@@ -442,38 +446,42 @@ class _LoginState extends State<Login> with TickerProviderStateMixin {
   /// Header House Green (#1E3932) dengan Animasi In/Out yang menghormati reduce motion
   Widget _buildAnimatedHeader() {
     final reduceMotion = MediaQuery.of(context).disableAnimations;
-    final headerContent = Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 24.0, vertical: 28.0),
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          const EcoPlamoLogo(
-            size: 76,
-            withBackground: false,
-          ),
-          const SizedBox(height: 16),
-          Text(
-            'Eco Plamo',
-            style: AppTypography.displayBold(color: Colors.white).copyWith(
-              fontSize: 30,
-              letterSpacing: -0.3,
+    final headerContent = FittedBox(
+      fit: BoxFit.scaleDown,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 24.0, vertical: 28.0),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            const EcoPlamoLogo(
+              size: 76,
+              withBackground: false,
             ),
-          ),
-          const SizedBox(height: 6),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 20.0),
-            child: Text(
-              'Wujudkan Lingkungan Bersih Dan Ekonomi\nSirkular Bersama Eco Plamo',
-              textAlign: TextAlign.center,
-              style: AppTypography.slogan(
-                color: Colors.white.withValues(alpha: 0.88),
-              ).copyWith(
-                fontSize: 13,
-                height: 1.45,
+            const SizedBox(height: 16),
+            Text(
+              'Eco Plamo',
+              style: AppTypography.displayBold(color: Colors.white).copyWith(
+                fontSize: 30,
+                letterSpacing: -0.3,
               ),
             ),
-          ),
-        ],
+            const SizedBox(height: 6),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 20.0),
+              child: Text(
+                'Wujudkan Lingkungan Bersih Dan Ekonomi\nSirkular Bersama Eco Plamo',
+                textAlign: TextAlign.center,
+                style: AppTypography.slogan(
+                  color: Colors.white.withValues(alpha: 0.88),
+                ).copyWith(
+                  fontSize: 13,
+                  height: 1.45,
+                ),
+              ),
+            ),
+          ],
+        ),
       ),
     );
 
@@ -569,6 +577,7 @@ class _LoginState extends State<Login> with TickerProviderStateMixin {
                       color: AppColors.accentGreen,
                       size: 20,
                     ),
+                    maxLength: 13,
                     validator: (val) {
                       final raw = val?.trim() ?? '';
                       if (raw.isEmpty) {
@@ -580,6 +589,7 @@ class _LoginState extends State<Login> with TickerProviderStateMixin {
                       }
                       return null;
                     },
+                    isRequired: true,
                   ),
                 ),
                 const SizedBox(height: 16),
@@ -632,6 +642,7 @@ class _LoginState extends State<Login> with TickerProviderStateMixin {
                       }
                       return null;
                     },
+                    isRequired: true,
                   ),
                 ),
                 const SizedBox(height: 24),

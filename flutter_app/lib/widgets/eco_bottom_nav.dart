@@ -53,8 +53,8 @@ class EcoBottomNavBar extends StatelessWidget {
               _buildCenterScanButton(),
               _buildNavItem(
                 3,
-                Icons.notifications_none,
-                Icons.notifications,
+                Icons.article_outlined,
+                Icons.article,
                 'Info',
               ),
               _buildNavItem(4, Icons.person_outline, Icons.person, 'Profile'),

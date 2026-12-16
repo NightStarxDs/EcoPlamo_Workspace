@@ -88,6 +88,12 @@ class User extends Authenticatable
                 'alamat' => $this->warga?->alamat,
                 'blok_rumah' => $this->warga?->alamat,
                 'total_saldo' => (float) ($this->warga?->total_saldo ?? 0),
+                'status_verifikasi' => $this->warga?->status_verifikasi ?? 'menunggu',
+                'nomor_tiket' => $this->warga?->nomor_tiket,
+                'tipe_hunian' => $this->warga?->tipe_hunian,
+                'nama_bangunan' => $this->warga?->nama_bangunan,
+                'nomor_unit' => $this->warga?->nomor_unit,
+                'nomor_hunian' => $this->warga?->nomor_hunian,
             ],
             'pengurus' => [
                 'jabatan' => $this->pengurus?->jabatan ?? 'Pengurus RT/RW',

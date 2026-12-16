@@ -1,9 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:qr_flutter/qr_flutter.dart';
 import '../../theme/app_colors.dart';
 import '../../theme/app_typography.dart';
+import '../../utils/qr_payload.dart';
 import '../../widgets/eco_button.dart';
 import '../../widgets/eco_logo.dart';
+import '../../widgets/eco_snackbar.dart';
 
 /// Screen: Tiket Registrasi Warga & Instruksi Posko (Revisi Alur Pendaftaran)
 /// Menampilkan bukti pendaftaran sementara, instruksi pembayaran kas posko,
@@ -15,6 +18,7 @@ class RegisterSuccessScreen extends StatelessWidget {
   final String alamat;
   final String? rtRw;
   final String nomorTiket;
+  final String? idPengguna;
   final String biayaPendaftaran;
 
   const RegisterSuccessScreen({
@@ -25,26 +29,18 @@ class RegisterSuccessScreen extends StatelessWidget {
     required this.alamat,
     this.rtRw,
     required this.nomorTiket,
+    this.idPengguna,
     this.biayaPendaftaran = 'Rp 10.000',
   });
 
   void _copyToClipboard(BuildContext context) {
     Clipboard.setData(ClipboardData(text: nomorTiket));
     HapticFeedback.lightImpact();
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Row(
-          children: const [
-            Icon(Icons.check_circle_rounded, color: Colors.white, size: 20),
-            SizedBox(width: 10),
-            Text('Nomor tiket berhasil disalin!'),
-          ],
-        ),
-        backgroundColor: AppColors.primary,
-        behavior: SnackBarBehavior.floating,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-        duration: const Duration(seconds: 2),
-      ),
+    showEcoSnack(
+      context,
+      'Nomor tiket berhasil disalin!',
+      kind: EcoSnackKind.success,
+      duration: const Duration(seconds: 2),
     );
   }
 
@@ -68,11 +64,7 @@ class RegisterSuccessScreen extends StatelessWidget {
                 width: double.infinity,
                 padding: EdgeInsets.fromLTRB(24, statusBarHeight + 20, 24, 32),
                 decoration: const BoxDecoration(
-                  gradient: LinearGradient(
-                    begin: Alignment.topCenter,
-                    end: Alignment.bottomCenter,
-                    colors: [AppColors.houseGreen, AppColors.brandEmerald],
-                  ),
+                  gradient: AppColors.heroGradient,
                 ),
                 child: Column(
                   children: [
@@ -124,7 +116,14 @@ class RegisterSuccessScreen extends StatelessWidget {
                 ),
               ),
 
-              // 2. Kartu Tiket Digital (Receipt Style)
+              // 2. Kartu QR Registrasi (untuk discan pengurus di posko)
+              if (idPengguna != null && idPengguna!.isNotEmpty)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 20, 20, 0),
+                  child: _buildQrCard(),
+                ),
+
+              // 3. Kartu Tiket Digital (Receipt Style)
               Padding(
                 padding: const EdgeInsets.fromLTRB(20, 20, 20, 32),
                 child: Column(
@@ -169,6 +168,71 @@ class RegisterSuccessScreen extends StatelessWidget {
             ],
           ),
         ),
+      ),
+    );
+  }
+
+  Widget _buildQrCard() {
+    final payload = buildWargaQrPayload(
+      idPengguna: idPengguna!,
+      nomorTiket: nomorTiket,
+    );
+
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 20),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(18),
+        boxShadow: const [
+          BoxShadow(
+            color: Color(0x0D000000),
+            blurRadius: 16,
+            offset: Offset(0, 6),
+          ),
+        ],
+        border: Border.all(color: AppColors.borderLight, width: 1),
+      ),
+      child: Column(
+        children: [
+          Container(
+            padding: const EdgeInsets.all(14),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(
+                color: AppColors.brandEmerald.withValues(alpha: 0.35),
+                width: 1.5,
+              ),
+            ),
+            child: QrImageView(
+              data: payload,
+              version: QrVersions.auto,
+              size: 180,
+              backgroundColor: Colors.white,
+              eyeStyle: const QrEyeStyle(
+                eyeShape: QrEyeShape.square,
+                color: AppColors.brandEmerald,
+              ),
+              dataModuleStyle: const QrDataModuleStyle(
+                dataModuleShape: QrDataModuleShape.square,
+                color: AppColors.brandEmerald,
+              ),
+            ),
+          ),
+          const SizedBox(height: 14),
+          Text(
+            'Tunjukkan QR ini ke Pengurus',
+            style: AppTypography.h3().copyWith(fontSize: 16),
+            textAlign: TextAlign.center,
+          ),
+          const SizedBox(height: 4),
+          Text(
+            'Pengurus akan memindai QR untuk verifikasi domisili Anda.',
+            style: AppTypography.bodySmall(color: AppColors.textSecondary),
+            textAlign: TextAlign.center,
+          ),
+        ],
       ),
     );
   }
@@ -363,9 +427,9 @@ class RegisterSuccessScreen extends StatelessWidget {
           const SizedBox(height: 16),
           _buildStepItem(
             stepNumber: '1',
-            title: 'Kunjungi Posko RT/RW',
+            title: 'Login & Tunjukkan QR Registrasi',
             description:
-                'Datang ke Posko Bank Sampah Eco Plamo pada jadwal operasional posko lingkungan setempat.',
+                'Login ke akun Anda, lalu tunjukkan QR registrasi kepada pengurus di posko RT/RW.',
           ),
           const SizedBox(height: 14),
           _buildStepItem(
@@ -377,9 +441,9 @@ class RegisterSuccessScreen extends StatelessWidget {
           const SizedBox(height: 14),
           _buildStepItem(
             stepNumber: '3',
-            title: 'Validasi & Aktivasi Akun',
+            title: 'Verifikasi & Aktivasi Akun',
             description:
-                'Pengurus memverifikasi data domisili warga dan mengaktifkan akun Anda. Setelah aktif, Anda dapat langsung login.',
+                'Pengurus memverifikasi data domisili Anda. Setelah aktif, semua fitur Eco Plamo langsung terbuka.',
           ),
         ],
       ),

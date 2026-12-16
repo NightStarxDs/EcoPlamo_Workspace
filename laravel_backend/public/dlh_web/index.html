@@ -940,8 +940,6 @@
           class="material-icons-round">dashboard</span>Agregat &amp; Ringkasan</button>
       <button class="ni" id="n-laporan" onclick="gp('laporan')"><span
           class="material-icons-round">verified</span>Verifikasi &amp; Ekspor</button>
-      <button class="ni" id="n-warga" onclick="gp('warga')"><span class="material-icons-round">people</span>Data
-        Nasabah</button>
       <div class="nav-lbl" style="margin-top:12px">Sistem</div>
       <button class="ni" id="n-pengaturan" onclick="gp('pengaturan')"><span
           class="material-icons-round">settings</span>Pengaturan Server</button>
@@ -1182,35 +1180,6 @@
         </div>
       </section>
 
-      <!-- TAB 3: DATA NASABAH -->
-      <section id="p-warga" style="display:none">
-        <div class="card">
-          <div class="card-head">
-            <div>
-              <h2 class="card-title">Data Nasabah Terdaftar</h2>
-              <p class="card-sub">Daftar seluruh warga dan saldo tabungan sampah saat ini</p>
-            </div>
-          </div>
-          <div id="wld" style="padding:24px;text-align:center;color:var(--text-secondary)">Memuat data warga...</div>
-          <div class="tw" id="wtbl" style="display:none">
-            <table class="tb">
-              <thead>
-                <tr>
-                  <th>#</th>
-                  <th>Nama</th>
-                  <th>No. WhatsApp</th>
-                  <th>Alamat</th>
-                  <th class="tr">Saldo (Rp)</th>
-                  <th class="tr">Total Setor (Kg)</th>
-                  <th class="tc">Frekuensi</th>
-                </tr>
-              </thead>
-              <tbody id="wbody"></tbody>
-            </table>
-          </div>
-        </div>
-      </section>
-
       <!-- TAB 4: PENGATURAN -->
       <section id="p-pengaturan" style="display:none">
         <div class="card" style="max-width:520px">
@@ -1374,8 +1343,8 @@
       location.reload();
     }
 
-    const PAGES = ['dashboard', 'laporan', 'warga', 'pengaturan'];
-    const PTITLES = { dashboard: 'Agregat & Ringkasan', laporan: 'Verifikasi & Ekspor', warga: 'Data Nasabah', pengaturan: 'Pengaturan Server' };
+    const PAGES = ['dashboard', 'laporan', 'pengaturan'];
+    const PTITLES = { dashboard: 'Agregat & Ringkasan', laporan: 'Verifikasi & Ekspor', pengaturan: 'Pengaturan Server' };
     function gp(name) {
       PAGES.forEach(p => {
         G('p-' + p).style.display = p === name ? '' : 'none';
@@ -1385,7 +1354,6 @@
       G('pgt').textContent = PTITLES[name] || name;
       G('sb').classList.remove('open');
       if (name === 'laporan') loadVerifikasiList();
-      if (name === 'warga' && !G('wbody').children.length) loadWarga();
     }
 
     function toggleSemuaPeriode() {
@@ -1609,39 +1577,18 @@
       }
     }
 
-    function exportFile(type, customBulan = null, customTahun = null) {
+    async function exportFile(type, customBulan = null, customTahun = null) {
       const tok = getTok();
       if (!tok) { toast('Sesi habis, silakan login ulang', false); return; }
       const b = customBulan || currentState.bulan;
       const t = customTahun || currentState.tahun;
       const semua = (!customBulan && currentState.semua) ? '&semua_periode=1' : '';
-      const url = `${getApi()}/dlh/download/${type}?bulan=${b}&tahun=${t}${semua}&token=${encodeURIComponent(tok)}`;
-      window.open(url, '_blank');
-    }
-
-    async function loadWarga() {
-      G('wld').style.display = '';
-      G('wtbl').style.display = 'none';
       try {
-        const { ok, data } = await req('/pengurus/warga-list');
-        if (!ok || !data.success) throw new Error(data.message || 'Gagal memuat data warga');
-        const tb = G('wbody');
-        tb.innerHTML = '';
-        (data.data || []).forEach((w, i) => {
-          tb.innerHTML += `<tr>
-        <td class="tabular" style="color:var(--text-secondary)">${i + 1}</td>
-        <td style="font-weight:600">${esc(w.nama_lengkap || '-')}</td>
-        <td class="tabular">${esc(w.no_whatsapp || '-')}</td>
-        <td>${esc(w.alamat || '-')}</td>
-        <td class="tr tabular">Rp ${fmt(w.total_saldo || 0)}</td>
-        <td class="tr tabular">${fkg(w.total_setoran_kg || 0)}</td>
-        <td class="tc"><span class="badge ${w.jumlah_setoran > 0 ? 'badge-ok' : 'badge-wait'}">${w.jumlah_setoran || 0}x</span></td>
-      </tr>`;
-        });
-        G('wld').style.display = 'none';
-        G('wtbl').style.display = '';
+        const { ok, data } = await req(`/dlh/export-url?type=${type}&bulan=${b}&tahun=${t}${semua}`);
+        if (!ok || !data.success) throw new Error(data.message || 'Gagal menyiapkan unduhan');
+        window.open(data.data.url, '_blank');
       } catch (e) {
-        G('wld').innerHTML = `<p style="color:var(--error)">${esc(e.message)}</p>`;
+        toast(e.message || 'Export gagal', false);
       }
     }
 

@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import '../../services/auth_service.dart';
+import '../../services/warga_service.dart';
 import '../../theme/app_colors.dart';
 import '../../theme/app_typography.dart';
+import '../../utils/format_rupiah.dart';
+import '../../widgets/eco_illustration.dart';
 
 /// ──────────────────────────────────────────────────────────────────────────
 ///  Layar Riwayat Mutasi Saldo (Buku Kas / Ledger Transaksi Warga)
@@ -17,7 +19,7 @@ class RiwayatMutasiScreen extends StatefulWidget {
 }
 
 class _RiwayatMutasiScreenState extends State<RiwayatMutasiScreen> {
-  final AuthService _api = AuthService();
+  final WargaService _api = WargaService();
   bool _isLoading = true;
   double _saldoSekarang = 0.0;
   List<Map<String, dynamic>> _mutasiList = [];
@@ -56,37 +58,29 @@ class _RiwayatMutasiScreenState extends State<RiwayatMutasiScreen> {
       .where((m) => m['tipe'] == 'debit')
       .fold(0.0, (sum, m) => sum + ((m['nominal'] as num?)?.toDouble() ?? 0.0));
 
-  String _fmtRp(double v) {
-    final s = v.abs().toStringAsFixed(0);
-    final parts = s.split('');
-    final buf = StringBuffer();
-    for (int i = 0; i < parts.length; i++) {
-      if (i > 0 && (parts.length - i) % 3 == 0) buf.write('.');
-      buf.write(parts[i]);
-    }
-    return 'Rp ${buf.toString()}';
-  }
+  String _fmtRp(double v) => formatRupiah(v.abs());
 
   @override
   Widget build(BuildContext context) {
     final filteredList = _filteredMutasiList;
 
     return Scaffold(
-      backgroundColor: AppColors.canvasWarm,
-      appBar: AppBar(
-        backgroundColor: AppColors.houseGreen,
-        foregroundColor: Colors.white,
-        scrolledUnderElevation: 0,
-        title: Text('Riwayat Mutasi', style: AppTypography.h2(color: Colors.white)),
-        systemOverlayStyle: SystemUiOverlayStyle.light,
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.refresh_rounded),
-            tooltip: 'Segarkan',
-            onPressed: _loadMutasi,
-          ),
-        ],
+  backgroundColor: AppColors.canvasWarm,
+  appBar: AppBar(
+    backgroundColor: Colors.transparent, 
+    surfaceTintColor: Colors.white, 
+    foregroundColor: Colors.black,
+    scrolledUnderElevation: 0,
+    title: Text('Riwayat Mutasi', style: AppTypography.h2(color: Colors.black)),
+    systemOverlayStyle: SystemUiOverlayStyle.dark, // 4. Ubah ikon baterai/jam status bar jadi gelap
+    actions: [
+      IconButton(
+        icon: const Icon(Icons.refresh_rounded),
+        tooltip: 'Segarkan',
+        onPressed: _loadMutasi,
       ),
+    ],
+  ),
       body: _isLoading
           ? const Center(child: CircularProgressIndicator(color: AppColors.accentGreen))
           : RefreshIndicator(
@@ -97,12 +91,12 @@ class _RiwayatMutasiScreenState extends State<RiwayatMutasiScreen> {
                 padding: const EdgeInsets.all(16),
                 children: [
                   // Card Saldo Terkini & Ringkasan Perputaran
-                  _buildSaldoCard(),
+                  EcoReveal(child: _buildSaldoCard()),
 
                   const SizedBox(height: 20),
 
                   // Section Header & Filter Chips
-                  _buildFilterSection(filteredCount: filteredList.length),
+                  EcoReveal(delayMs: 80, child: _buildFilterSection(filteredCount: filteredList.length)),
 
                   const SizedBox(height: 12),
 
@@ -123,7 +117,7 @@ class _RiwayatMutasiScreenState extends State<RiwayatMutasiScreen> {
     return Container(
       padding: const EdgeInsets.all(24),
       decoration: BoxDecoration(
-        color: AppColors.houseGreen,
+        gradient: AppColors.heroGradient,
         borderRadius: BorderRadius.circular(24),
         boxShadow: [
           BoxShadow(
@@ -185,7 +179,7 @@ class _RiwayatMutasiScreenState extends State<RiwayatMutasiScreen> {
                       Container(
                         padding: const EdgeInsets.all(6),
                         decoration: BoxDecoration(
-                          color: AppColors.accentGreen.withValues(alpha: 0.2),
+                          color: Colors.white.withValues(alpha: 0.2),
                           shape: BoxShape.circle,
                         ),
                         child: const Icon(
@@ -226,13 +220,13 @@ class _RiwayatMutasiScreenState extends State<RiwayatMutasiScreen> {
                       Container(
                         padding: const EdgeInsets.all(6),
                         decoration: BoxDecoration(
-                          color: AppColors.error.withValues(alpha: 0.2),
+                          color: Colors.white.withValues(alpha: 0.2),
                           shape: BoxShape.circle,
                         ),
                         child: const Icon(
                           Icons.arrow_upward_rounded,
                           size: 16,
-                          color: Color(0xFFFCA5A5),
+                          color: AppColors.error,
                         ),
                       ),
                       const SizedBox(width: 10),
@@ -405,18 +399,10 @@ class _RiwayatMutasiScreenState extends State<RiwayatMutasiScreen> {
       alignment: Alignment.center,
       child: Column(
         children: [
-          Container(
-            width: 80,
-            height: 80,
-            decoration: BoxDecoration(
-              color: AppColors.mintWash,
-              shape: BoxShape.circle,
-            ),
-            child: const Icon(
-              Icons.receipt_long_rounded,
-              size: 40,
-              color: AppColors.accentGreen,
-            ),
+          const EcoIllustration(
+            asset: 'wallet_diag',
+            size: 110,
+            fallbackIcon: Icons.receipt_long_rounded,
           ),
           const SizedBox(height: 20),
           Text('Belum Ada Mutasi', style: AppTypography.h3()),

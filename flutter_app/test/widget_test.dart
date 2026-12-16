@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:pg_ecowaste/main.dart';
+import 'package:eco_plamo/main.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:pg_ecowaste/widgets/eco_bottom_nav.dart';
-import 'package:pg_ecowaste/widgets/eco_responsive_body.dart';
+import 'package:eco_plamo/widgets/eco_bottom_nav.dart';
+import 'package:eco_plamo/widgets/eco_responsive_body.dart';
 
 void main() {
   setUp(() {
@@ -24,7 +24,7 @@ void main() {
 
     expect(find.text('Eco Plamo'), findsWidgets);
     expect(find.text('Masuk'), findsWidgets);
-    expect(find.text('Nomor WhatsApp / Username'), findsOneWidget);
+    expect(find.text('Nomor WhatsApp'), findsOneWidget);
   });
 
   testWidgets('EcoPlamo App responsiveness test - Tablet / Desktop', (
@@ -41,7 +41,7 @@ void main() {
 
     expect(find.text('Eco Plamo'), findsWidgets);
     expect(find.text('Masuk'), findsWidgets);
-    expect(find.text('Nomor WhatsApp / Username'), findsOneWidget);
+    expect(find.text('Nomor WhatsApp'), findsOneWidget);
   });
 
   testWidgets('EcoPlamo App responsiveness test - Small Phone', (tester) async {

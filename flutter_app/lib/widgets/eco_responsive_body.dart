@@ -65,7 +65,7 @@ class _EcoSideNavigation extends StatelessWidget {
   static const _items = [
     (Icons.home_outlined, Icons.home, 'Home'),
     (Icons.menu_book_outlined, Icons.menu_book, 'Katalog'),
-    (Icons.notifications_none, Icons.notifications, 'Info'),
+    (Icons.article_outlined, Icons.article, 'Info'),
     (Icons.person_outline, Icons.person, 'Profile'),
   ];
 

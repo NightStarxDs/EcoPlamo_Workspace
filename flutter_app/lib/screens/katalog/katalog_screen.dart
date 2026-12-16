@@ -3,11 +3,15 @@ import 'package:flutter/services.dart';
 import '../../models/katalog_item.dart';
 import '../../services/auth_service.dart';
 import '../../services/katalog_service.dart';
+import '../../services/masterdata_service.dart';
 import '../../theme/app_colors.dart';
 import '../../theme/app_typography.dart';
 import '../../widgets/eco_bottom_nav.dart';
+import '../../widgets/eco_illustration.dart';
+import '../../utils/kategori_icon.dart';
 import '../../widgets/eco_responsive_body.dart';
 import '../../widgets/eco_scan_modal.dart';
+import '../../widgets/eco_snackbar.dart';
 import '../pengurus/catat_setoran_screen.dart';
 
 /// Pilihan urutan di tombol filter.
@@ -29,6 +33,7 @@ class KatalogScreen extends StatefulWidget {
 class _KatalogScreenState extends State<KatalogScreen> {
   final _katalogService = KatalogService();
   final _authService = AuthService();
+  final _masterdataService = MasterdataService();
   final _searchController = TextEditingController();
 
   List<KatalogItem> _items = [];
@@ -130,59 +135,20 @@ class _KatalogScreenState extends State<KatalogScreen> {
         n.contains('baterai');
   }
 
-  /// Warna aksen identitas material
+  /// Warna aksen identitas material — logika di util bersama
+  /// `kategoriColorFor` agar konsisten dengan layar lain.
   Color _kodeColor(KatalogItem item) {
-    if (_isBerbahaya(item)) return AppColors.error;
-    final jenis = (item.jenis ?? '').toLowerCase();
-    final prefix = item.kode.isEmpty ? '' : item.kode[0].toUpperCase();
-    if (jenis.contains('plastik') || prefix == 'P') {
-      return const Color(0xFF0284C7); // Plastik – Ocean Cyan
-    }
-    if (jenis.contains('logam') || prefix == 'C') {
-      return const Color(0xFFD97706); // Logam/Kaleng – Warm Amber
-    }
-    if (jenis.contains('kertas') || prefix == 'K') {
-      return AppColors.accentGreen; // Kertas – Forest Emerald
-    }
-    if (jenis.contains('minyak') || prefix == 'M') {
-      return const Color(0xFFCA8A04); // Minyak – Golden Ochre
-    }
-    return AppColors.textSecondary;
+    return kategoriColorFor(
+      name: item.nama,
+      jenis: item.jenis,
+      kode: item.kode,
+    );
   }
 
-  /// Ikon spesifik sesuai jenis/nama sampah agar tidak seragam logo daur ulang
+  /// Ikon spesifik per item — resolver bersama `kategoriIconFor`.
   IconData _kategoriIcon(KatalogItem item) {
     if (_isBerbahaya(item)) return Icons.battery_alert_rounded;
-    final n = item.nama.toLowerCase();
-    final j = (item.jenis ?? '').toLowerCase();
-
-    if (n.contains('minyak') || n.contains('jelantah') || j.contains('minyak')) {
-      return Icons.water_drop_rounded;
-    }
-    if (n.contains('buku')) return Icons.menu_book_rounded;
-    if (n.contains('koran')) return Icons.newspaper_rounded;
-    if (n.contains('kardus')) return Icons.inventory_2_rounded;
-    if (n.contains('hvs') || n.contains('kertas') || n.contains('telur') || j.contains('kertas')) {
-      return Icons.description_rounded;
-    }
-    if (n.contains('cd') || n.contains('kaset')) return Icons.album_rounded;
-    if (n.contains('asoy') || n.contains('kantong')) return Icons.shopping_bag_rounded;
-    if (n.contains('botol') || n.contains('cup') || n.contains('gelas') || n.contains('tutup')) {
-      return Icons.local_drink_rounded;
-    }
-    if (n.contains('ember') || n.contains('hdpe') || j.contains('plastik')) {
-      return Icons.cleaning_services_rounded;
-    }
-    if (n.contains('panci') || n.contains('alma') || n.contains('dapur')) {
-      return Icons.soup_kitchen_rounded;
-    }
-    if (n.contains('kaleng') || n.contains('alka')) {
-      return Icons.local_cafe_rounded;
-    }
-    if (n.contains('besi') || n.contains('aluminium') || j.contains('logam')) {
-      return Icons.build_circle_rounded;
-    }
-    return Icons.category_rounded;
+    return kategoriIconFor(item.nama);
   }
 
   void _tambahKategoriModal() {
@@ -408,12 +374,10 @@ class _KatalogScreenState extends State<KatalogScreen> {
                             final harga =
                                 double.tryParse(hargaCtrl.text.trim()) ?? 0;
                             if (nama.isEmpty || harga <= 0) {
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                const SnackBar(
-                                  content: Text(
-                                    'Nama dan harga valid wajib diisi.',
-                                  ),
-                                ),
+                              showEcoSnack(
+                                context,
+                                'Nama dan harga valid wajib diisi.',
+                                kind: EcoSnackKind.error,
                               );
                               return;
                             }
@@ -422,7 +386,7 @@ class _KatalogScreenState extends State<KatalogScreen> {
                             setMState(() => isSaving = true);
                             Map<String, dynamic> res;
                             if (isEdit) {
-                              res = await _authService.updateKategoriSampah(
+                              res = await _masterdataService.updateKategoriSampah(
                                 id: item.id,
                                 kode: kodeCtrl.text.trim(),
                                 nama: nama,
@@ -432,7 +396,7 @@ class _KatalogScreenState extends State<KatalogScreen> {
                                 deskripsi: deskripsiCtrl.text,
                               );
                             } else {
-                              res = await _authService.tambahKategoriSampah(
+                              res = await _masterdataService.tambahKategoriSampah(
                                 kode: kodeCtrl.text.trim(),
                                 nama: nama,
                                 harga: harga,
@@ -443,15 +407,12 @@ class _KatalogScreenState extends State<KatalogScreen> {
                             }
                             if (!mounted) return;
                             nav.pop();
-                            messenger.showSnackBar(
-                              SnackBar(
-                                content: Text(
-                                  res['message']?.toString() ?? 'Selesai.',
-                                ),
-                                backgroundColor: res['success'] == true
-                                    ? AppColors.primary
-                                    : AppColors.error,
-                              ),
+                            showEcoSnackOn(
+                              messenger,
+                              res['message']?.toString() ?? 'Selesai.',
+                              kind: res['success'] == true
+                                  ? EcoSnackKind.success
+                                  : EcoSnackKind.error,
                             );
                             if (res['success'] == true) _loadKatalog();
                           },
@@ -512,15 +473,12 @@ class _KatalogScreenState extends State<KatalogScreen> {
     );
     if (confirmed != true) return;
 
-    final res = await _authService.toggleStatusKategoriSampah(item.id);
+    final res = await _masterdataService.toggleStatusKategoriSampah(item.id);
     if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(res['message']?.toString() ?? ''),
-        backgroundColor: res['success'] == true
-            ? AppColors.primary
-            : AppColors.error,
-      ),
+    showEcoSnack(
+      context,
+      res['message']?.toString() ?? '',
+      kind: res['success'] == true ? EcoSnackKind.success : EcoSnackKind.error,
     );
     if (res['success'] == true) _loadKatalog();
   }
@@ -553,31 +511,17 @@ class _KatalogScreenState extends State<KatalogScreen> {
     );
     if (confirmed != true) return;
 
-    final res = await _authService.hapusKategoriSampah(item.id);
+    final res = await _masterdataService.hapusKategoriSampah(item.id);
     if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(res['message']?.toString() ?? ''),
-        backgroundColor: res['success'] == true
-            ? AppColors.primary
-            : AppColors.error,
-      ),
+    showEcoSnack(
+      context,
+      res['message']?.toString() ?? '',
+      kind: res['success'] == true ? EcoSnackKind.success : EcoSnackKind.error,
     );
     if (res['success'] == true) _loadKatalog();
   }
 
   // ---------------- Navigasi ----------------
-
-  void _kembali() {
-    if (Navigator.canPop(context)) {
-      Navigator.pop(context);
-    } else {
-      Navigator.pushReplacementNamed(
-        context,
-        _isPengurus ? '/pengurus-dashboard' : '/warga-dashboard',
-      );
-    }
-  }
 
   void _onNavTap(int index) {
     HapticFeedback.selectionClick();
@@ -601,6 +545,53 @@ class _KatalogScreenState extends State<KatalogScreen> {
     } else if (index == 4) {
       Navigator.pushReplacementNamed(context, '/profile');
     }
+  }
+
+  PreferredSizeWidget _buildAppBar() {
+    return AppBar(
+      backgroundColor: Colors.transparent,
+      flexibleSpace: Container(
+        decoration: BoxDecoration(gradient: AppColors.heroGradient),
+      ),
+      foregroundColor: Colors.white,
+      scrolledUnderElevation: 0,
+      systemOverlayStyle: SystemUiOverlayStyle.light,
+      leadingWidth: 64,
+      leading: Padding(
+        padding: const EdgeInsets.only(left: 20, top: 8, bottom: 8),
+        child: Image.asset(
+          'assets/images/Logo-Without-BG.png',
+          fit: BoxFit.contain,
+          excludeFromSemantics: true,
+          errorBuilder: (_, _, _) =>
+              const Icon(Icons.eco_rounded, color: Colors.white, size: 28),
+        ),
+      ),
+      titleSpacing: 6,
+      title: Semantics(
+        header: true,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text('Eco Plamo', style: AppTypography.h2(color: Colors.white)),
+            Text(
+              'Katalog Sampah',
+              style: AppTypography.caption(
+                color: Colors.white.withValues(alpha: 0.8),
+              ),
+            ),
+          ],
+        ),
+      ),
+      actions: [
+        IconButton(
+          tooltip: 'Segarkan',
+          icon: const Icon(Icons.refresh_rounded, color: Colors.white, size: 22),
+          onPressed: _loadKatalog,
+        ),
+      ],
+    );
   }
 
   void _bukaFilter() {
@@ -652,6 +643,7 @@ class _KatalogScreenState extends State<KatalogScreen> {
     final reduceMotion = MediaQuery.of(context).disableAnimations;
     return Scaffold(
       backgroundColor: AppColors.canvasWarm,
+      appBar: _buildAppBar(),
       floatingActionButton: _isPengurus
           ? FloatingActionButton.extended(
               backgroundColor: AppColors.accentGreen,
@@ -683,12 +675,11 @@ class _KatalogScreenState extends State<KatalogScreen> {
             EcoScanModal.show(context);
           }
         },
-        child: SafeArea(
-          bottom: false,
-          child: Column(
-            children: [
-              _buildUnifiedHeader(),
-              Expanded(
+        child: Column(
+          children: [
+            Expanded(
+              child: SafeArea(
+                bottom: false,
                 child: RefreshIndicator(
                   color: AppColors.brandEmerald,
                   onRefresh: _loadKatalog,
@@ -717,8 +708,8 @@ class _KatalogScreenState extends State<KatalogScreen> {
                   ),
                 ),
               ),
-            ],
-          ),
+            ),
+          ],
         ),
       ),
       bottomNavigationBar: EcoBottomNavBar(
@@ -738,66 +729,7 @@ class _KatalogScreenState extends State<KatalogScreen> {
     );
   }
 
-  /// Header tunggal, hangat, dan bersih
-  Widget _buildUnifiedHeader() {
-    return Container(
-      color: AppColors.canvasWarm,
-      padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
-      child: Row(
-        children: [
-          Material(
-            color: AppColors.surfaceCeramic,
-            shape: const CircleBorder(),
-            child: InkWell(
-              customBorder: const CircleBorder(),
-              onTap: _kembali,
-              child: const SizedBox(
-                width: 38,
-                height: 38,
-                child: Icon(
-                  Icons.arrow_back_rounded,
-                  color: AppColors.textPrimary,
-                  size: 20,
-                ),
-              ),
-            ),
-          ),
-          const SizedBox(width: 14),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(
-                  'Katalog Sampah',
-                  style: AppTypography.h3(color: AppColors.textPrimary),
-                ),
-                Text(
-                  _isPengurus
-                      ? 'Kelola spesifikasi & harga sampah posko'
-                      : 'Daftar harga daur ulang terpilah',
-                  style: AppTypography.caption(
-                    color: AppColors.textSecondary,
-                  ),
-                ),
-              ],
-            ),
-          ),
-          IconButton(
-            tooltip: 'Segarkan',
-            icon: const Icon(
-              Icons.refresh_rounded,
-              color: AppColors.textSecondary,
-              size: 22,
-            ),
-            onPressed: _loadKatalog,
-          ),
-        ],
-      ),
-    );
-  }
-
-  /// Hero band House Green (#1E3932) ala Warm & Alive Flagship (tanpa nested box)
+  /// Hero band Gradasi Hijau
   Widget _buildHeroSummary() {
     final total = _items.length;
     final aktif = _items.where((i) => i.status == 'aktif').length;
@@ -807,7 +739,7 @@ class _KatalogScreenState extends State<KatalogScreen> {
       margin: const EdgeInsets.fromLTRB(16, 6, 16, 14),
       padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
-        color: AppColors.houseGreen,
+        gradient: AppColors.heroGradient,
         borderRadius: BorderRadius.circular(22),
       ),
       child: _isPengurus
@@ -860,28 +792,34 @@ class _KatalogScreenState extends State<KatalogScreen> {
                     ],
                   ),
                 ),
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-                  decoration: BoxDecoration(
-                    color: AppColors.goldLightTint,
-                    borderRadius: BorderRadius.circular(999),
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      const Icon(
-                        Icons.spa_rounded,
-                        size: 14,
-                        color: AppColors.prestigeGold,
-                      ),
-                      const SizedBox(width: 4),
-                      Text(
-                        'Harga Posko',
-                        style: AppTypography.caption(
-                          color: AppColors.textPrimary,
-                        ).copyWith(fontWeight: FontWeight.w700),
-                      ),
-                    ],
+                const SizedBox(width: 8),
+                Flexible(
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                    decoration: BoxDecoration(
+                      color: AppColors.goldLightTint,
+                      borderRadius: BorderRadius.circular(999),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Icon(
+                          Icons.spa_rounded,
+                          size: 14,
+                          color: AppColors.prestigeGold,
+                        ),
+                        const SizedBox(width: 4),
+                        Flexible(
+                          child: Text(
+                            'Harga Posko',
+                            style: AppTypography.caption(
+                              color: AppColors.textPrimary,
+                            ).copyWith(fontWeight: FontWeight.w700),
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
               ],
@@ -1100,6 +1038,7 @@ class _KatalogScreenState extends State<KatalogScreen> {
         SliverFillRemaining(
           hasScrollBody: false,
           child: _buildPesan(
+            illustration: _items.isEmpty ? 'no-data_ig65' : 'file-search_cbur',
             icon: Icons.search_off_rounded,
             judul: _items.isEmpty
                 ? 'Katalog masih kosong'
@@ -1400,7 +1339,8 @@ class _KatalogScreenState extends State<KatalogScreen> {
   }
 
   Widget _buildPesan({
-    required IconData icon,
+    IconData? icon,
+    String? illustration,
     required String judul,
     required String keterangan,
     bool tombolUlang = false,
@@ -1411,7 +1351,16 @@ class _KatalogScreenState extends State<KatalogScreen> {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(icon, size: 52, color: AppColors.textMuted),
+            if (illustration != null)
+              EcoIllustration(
+                asset: illustration,
+                size: 120,
+                fallbackIcon: icon ?? Icons.image_outlined,
+                fallbackColor: AppColors.textMuted,
+              )
+            else
+              Icon(icon ?? Icons.image_outlined,
+                  size: 52, color: AppColors.textMuted),
             const SizedBox(height: 12),
             Text(judul, style: AppTypography.h3(), textAlign: TextAlign.center),
             const SizedBox(height: 6),

@@ -1,17 +1,17 @@
 import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
-import 'auth_service.dart';
+import 'api_client.dart';
 
 /// Layanan Notifikasi Multi-Channel (US-11).
 /// Mengelola state global `unreadCount` agar ikon lonceng di seluruh header
 /// otomatis menampilkan atau menyembunyikan titik merah secara real-time.
 class NotifikasiService {
   static final ValueNotifier<int> unreadCount = ValueNotifier<int>(0);
-  final AuthService _auth = AuthService();
+  final ApiClient _api = ApiClient();
 
   Future<Map<String, String>?> _headers() async {
-    final token = await _auth.getToken();
+    final token = await _api.getToken();
     if (token == null || token.isEmpty) return null;
     return {
       'Content-Type': 'application/json',
@@ -28,10 +28,11 @@ class NotifikasiService {
         unreadCount.value = 0;
         return 0;
       }
-      final baseUrl = await _auth.getBaseUrl();
+      final baseUrl = await _api.getBaseUrl();
       final res = await http
           .get(Uri.parse('$baseUrl/notifikasi/unread-count'), headers: headers)
           .timeout(const Duration(seconds: 8));
+      if (res.statusCode == 401) ApiClient.handleUnauthorized();
       if (res.statusCode == 200) {
         final data = jsonDecode(res.body);
         final count = (data['unread_count'] as num?)?.toInt() ?? 0;
@@ -47,10 +48,11 @@ class NotifikasiService {
     try {
       final headers = await _headers();
       if (headers == null) return [];
-      final baseUrl = await _auth.getBaseUrl();
+      final baseUrl = await _api.getBaseUrl();
       final res = await http
           .get(Uri.parse('$baseUrl/notifikasi'), headers: headers)
           .timeout(const Duration(seconds: 10));
+      if (res.statusCode == 401) ApiClient.handleUnauthorized();
       if (res.statusCode == 200) {
         final data = jsonDecode(res.body);
         final count = (data['unread_count'] as num?)?.toInt() ?? 0;
@@ -69,13 +71,14 @@ class NotifikasiService {
     try {
       final headers = await _headers();
       if (headers == null) return;
-      final baseUrl = await _auth.getBaseUrl();
+      final baseUrl = await _api.getBaseUrl();
       final res = await http
           .post(
             Uri.parse('$baseUrl/notifikasi/$idNotifikasi/baca'),
             headers: headers,
           )
           .timeout(const Duration(seconds: 8));
+      if (res.statusCode == 401) ApiClient.handleUnauthorized();
       if (res.statusCode == 200) {
         final data = jsonDecode(res.body);
         unreadCount.value = (data['unread_count'] as num?)?.toInt() ?? 0;
@@ -88,13 +91,14 @@ class NotifikasiService {
     try {
       final headers = await _headers();
       if (headers == null) return;
-      final baseUrl = await _auth.getBaseUrl();
+      final baseUrl = await _api.getBaseUrl();
       final res = await http
           .post(
             Uri.parse('$baseUrl/notifikasi/baca-semua'),
             headers: headers,
           )
           .timeout(const Duration(seconds: 8));
+      if (res.statusCode == 401) ApiClient.handleUnauthorized();
       if (res.statusCode == 200) {
         unreadCount.value = 0;
       }

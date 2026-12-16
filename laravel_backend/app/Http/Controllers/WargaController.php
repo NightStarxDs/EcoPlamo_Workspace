@@ -17,6 +17,24 @@ use Illuminate\Support\Facades\DB;
 class WargaController extends Controller
 {
     /**
+     * Gate verifikasi: warga harus berstatus 'terverifikasi' untuk mengakses
+     * fitur (dashboard, setoran, pencairan, mutasi). Status 'menunggu' dan
+     * 'ditolak' diblokir di sini — login tetap diizinkan agar warga bisa
+     * melihat status pendaftaran & QR registrasinya.
+     */
+    private function verificationGate(Warga $warga)
+    {
+        if (($warga->status_verifikasi ?? 'menunggu') === 'terverifikasi') {
+            return null;
+        }
+        return response()->json([
+            'success' => false,
+            'code'    => 'pending_verification',
+            'message' => 'Akun Anda masih menunggu verifikasi oleh pengurus. Tunjukkan QR registrasi Anda di posko.',
+        ], 403);
+    }
+
+    /**
      * Mengambil seluruh data real-time dashboard warga dari database.
      */
     public function dashboard(Request $request)
@@ -29,6 +47,10 @@ class WargaController extends Controller
                 'success' => false,
                 'message' => 'Profil warga tidak ditemukan.',
             ], 404);
+        }
+
+        if ($gate = $this->verificationGate($warga)) {
+            return $gate;
         }
 
         // 1. Saldo & Target Pencairan
@@ -90,6 +112,9 @@ class WargaController extends Controller
                 'date' => Carbon::parse($s->tanggal)->translatedFormat('d M'),
                 'nominal' => '+Rp ' . number_format($s->total_nilai_rp, 0, ',', '.'),
                 'icon' => $this->getCategoryIcon($kategoriNama),
+                'jenis' => $firstDetail && $firstDetail->kategori
+                    ? $firstDetail->kategori->jenis
+                    : null,
             ];
         }
 
@@ -109,7 +134,7 @@ class WargaController extends Controller
                 $klasemen[] = [
                     'rank' => $rank++,
                     'nama' => $wargaItem->user->nama_lengkap,
-                    'blok' => $wargaItem->alamat ?? 'Blok A',
+                    'blok' => $wargaItem->alamat ?? '—',
                     'total_kg' => (float) $item->total_kg,
                     'total_rp' => (float) $item->total_rp,
                     'is_current_user' => $wargaItem->id_pengguna === $warga->id_pengguna,
@@ -173,7 +198,7 @@ class WargaController extends Controller
                     'maksimal_total_jadwal' => $pengaturan && $pengaturan->maksimal_total_jadwal ? (float) $pengaturan->maksimal_total_jadwal : null,
                     'tanggal_mulai' => $pengaturan ? Carbon::parse($pengaturan->tanggal_mulai)->format('Y-m-d') : null,
                     'tanggal_selesai' => $pengaturan ? Carbon::parse($pengaturan->tanggal_selesai)->format('Y-m-d') : null,
-                    'is_active' => $pengaturan ? Carbon::today()->betweenIncluded(Carbon::parse($pengaturan->tanggal_mulai)->startOfDay(), Carbon::parse($pengaturan->tanggal_selesai)->endOfDay()) : true,
+                    'is_active' => $pengaturan ? Carbon::today()->betweenIncluded(Carbon::parse($pengaturan->tanggal_mulai)->startOfDay(), Carbon::parse($pengaturan->tanggal_selesai)->endOfDay()) : false,
                     'catatan_aturan' => $pengaturan ? $pengaturan->catatan_aturan : null,
                 ],
             ],
@@ -190,10 +215,14 @@ class WargaController extends Controller
         if (!$warga) {
             return response()->json(['success' => false, 'message' => 'Profil warga tidak ditemukan.'], 404);
         }
+        if ($gate = $this->verificationGate($warga)) {
+            return $gate;
+        }
 
         $list = Setoran::with(['details.kategori'])
             ->where('id_warga', $warga->id_pengguna)
             ->orderByDesc('id_setoran')
+            ->limit(200)
             ->get()
             ->map(fn ($s) => [
                 'id_setoran' => $s->id_setoran,
@@ -222,26 +251,24 @@ class WargaController extends Controller
      */
     public function ajukanSetoran(Request $request)
     {
-        $warga = $request->user()->warga;
+        $user = $request->user();
+        $warga = $user->warga;
         if (!$warga) {
             return response()->json(['success' => false, 'message' => 'Profil warga tidak ditemukan.'], 404);
         }
 
-        if ($warga->status_verifikasi && $warga->status_verifikasi !== 'terverifikasi') {
-            return response()->json([
-                'success' => false,
-                'message' => 'Akun Anda belum terverifikasi di posko. Selesaikan verifikasi akun terlebih dahulu.',
-            ], 403);
+        if ($gate = $this->verificationGate($warga)) {
+            return $gate;
         }
 
         $request->validate([
             'items' => 'required|array|min:1',
-            'items.*.id_kategori' => 'required|exists:kategori_sampah,id_kategori',
+            'items.*.id_kategori' => 'required|exists:kategori_sampah,id_kategori,status,aktif',
             'items.*.berat_kg' => 'required|numeric|min:0.1',
             'catatan' => 'nullable|string|max:500',
         ]);
 
-        return DB::transaction(function () use ($request, $warga) {
+        return DB::transaction(function () use ($request, $warga, $user) {
             $totalBerat = 0.0;
             $totalNilai = 0.0;
             $detailData = [];
@@ -278,13 +305,13 @@ class WargaController extends Controller
                 DetailSetoran::create($d);
             }
 
-            app(NotifikasiService::class)->kirimBroadcast(
+            DB::afterCommit(fn () => app(NotifikasiService::class)->kirimBroadcast(
                 'setoran',
                 'Pengajuan Setoran Baru',
                 "{$user->nama_lengkap} mengajukan setoran sampah ({$setoran->total_berat_kg} Kg).",
                 'pengurus',
                 kirimWhatsappGrup: false
-            );
+            ));
 
             return response()->json([
                 'success' => true,
@@ -310,118 +337,131 @@ class WargaController extends Controller
         if (!$warga) {
             return response()->json(['success' => false, 'message' => 'Profil warga tidak ditemukan.'], 404);
         }
-
-        // Cek apakah ada pencairan yang masih menunggu persetujuan
-        $pencairanMenunggu = Pencairan::where('id_warga', $warga->id_pengguna)
-            ->where('status', 'menunggu')
-            ->first();
-
-        if ($pencairanMenunggu) {
-            return response()->json([
-                'success' => false,
-                'message' => 'Anda masih memiliki pengajuan pencairan yang sedang diproses (Rp ' . number_format($pencairanMenunggu->nominal_pencairan, 0, ',', '.') . '). Harap tunggu hingga pengajuan sebelumnya disetujui atau ditolak.',
-            ], 422);
+        if ($gate = $this->verificationGate($warga)) {
+            return $gate;
         }
 
-        $pengaturan = PengaturanPencairan::latest('id_pengaturan')->first();
-        if (!$pengaturan) {
-            return response()->json([
-                'success' => false,
-                'message' => 'Pengaturan jadwal pencairan belum ditetapkan oleh pengurus.',
-            ], 422);
-        }
+        return DB::transaction(function () use ($request, $warga, $user) {
+            // Kunci baris warga agar cek-then-write (pending, kuota, plafon,
+            // saldo) tidak bisa dilewati dua request bersamaan.
+            $warga = Warga::lockForUpdate()->findOrFail($warga->id_pengguna);
 
-        // Cek periode jadwal pencairan
-        $today = Carbon::today();
-        $start = Carbon::parse($pengaturan->tanggal_mulai)->startOfDay();
-        $end = Carbon::parse($pengaturan->tanggal_selesai)->endOfDay();
-        if (!$today->betweenIncluded($start, $end)) {
-            $mulaiFmt = Carbon::parse($pengaturan->tanggal_mulai)->translatedFormat('d M Y');
-            $selesaiFmt = Carbon::parse($pengaturan->tanggal_selesai)->translatedFormat('d M Y');
-            return response()->json([
-                'success' => false,
-                'message' => "Pengajuan pencairan saat ini sedang ditutup. Jadwal aktif dibuka pada periode {$mulaiFmt} s/d {$selesaiFmt}.",
-            ], 422);
-        }
+            // Cek apakah ada pencairan yang masih menunggu persetujuan
+            $pencairanMenunggu = Pencairan::where('id_warga', $warga->id_pengguna)
+                ->where('status', 'menunggu')
+                ->first();
 
-        $minPencairan = (float) $pengaturan->target_minimal;
-        $maxPerWarga = $pengaturan->maksimal_per_warga ? (float) $pengaturan->maksimal_per_warga : null;
-
-        $request->validate([
-            'nominal' => 'required|numeric|min:' . $minPencairan,
-        ], [
-            'nominal.required' => 'Nominal pencairan wajib diisi.',
-            'nominal.min' => 'Nominal pencairan minimal Rp ' . number_format($minPencairan, 0, ',', '.'),
-        ]);
-
-        $nominal = (float) $request->nominal;
-
-        if ($warga->total_saldo < $nominal) {
-            return response()->json([
-                'success' => false,
-                'message' => 'Saldo Anda (Rp ' . number_format($warga->total_saldo, 0, ',', '.') . ') tidak mencukupi untuk mencairkan Rp ' . number_format($nominal, 0, ',', '.'),
-            ], 422);
-        }
-
-        // Cek batas maksimal per warga
-        if ($maxPerWarga !== null && $nominal > $maxPerWarga) {
-            return response()->json([
-                'success' => false,
-                'message' => 'Batas maksimal pencairan per warga untuk jadwal ini adalah Rp ' . number_format($maxPerWarga, 0, ',', '.') . '. Anda dapat mencairkan kembali pada jadwal berikutnya.',
-            ], 422);
-        }
-
-        // Cek kuota pendaftar warga dalam jadwal ini
-        if ($pengaturan->kuota_warga !== null && $pengaturan->kuota_warga > 0) {
-            $totalPendaftar = Pencairan::where('id_pengaturan', $pengaturan->id_pengaturan)
-                ->whereIn('status', ['menunggu', 'disetujui'])
-                ->count();
-
-            if ($totalPendaftar >= $pengaturan->kuota_warga) {
+            if ($pencairanMenunggu) {
                 return response()->json([
                     'success' => false,
-                    'message' => "Mohon maaf, kuota pencairan untuk jadwal ini telah penuh ({$pengaturan->kuota_warga} warga). Silakan ajukan pada periode jadwal berikutnya.",
+                    'message' => 'Anda masih memiliki pengajuan pencairan yang sedang diproses (Rp ' . number_format($pencairanMenunggu->nominal_pencairan, 0, ',', '.') . '). Harap tunggu hingga pengajuan sebelumnya disetujui atau ditolak.',
                 ], 422);
             }
-        }
 
-        // Cek batas maksimal total dana pencairan jadwal ini (plafon kas posko)
-        if ($pengaturan->maksimal_total_jadwal !== null && $pengaturan->maksimal_total_jadwal > 0) {
-            $totalDanaTerpakai = (float) Pencairan::where('id_pengaturan', $pengaturan->id_pengaturan)
-                ->whereIn('status', ['menunggu', 'disetujui'])
-                ->sum('nominal_pencairan');
-
-            $sisaPlafon = $pengaturan->maksimal_total_jadwal - $totalDanaTerpakai;
-            if ($sisaPlafon <= 0 || $nominal > $sisaPlafon) {
+            $pengaturan = PengaturanPencairan::latest('id_pengaturan')->first();
+            if (!$pengaturan) {
                 return response()->json([
                     'success' => false,
-                    'message' => 'Plafon total dana kas posko untuk jadwal ini telah tercapai (sisa kuota dana Rp ' . number_format(max(0, $sisaPlafon), 0, ',', '.') . '). Silakan ajukan nominal lebih kecil atau nantikan jadwal berikutnya.',
+                    'message' => 'Pengaturan jadwal pencairan belum ditetapkan oleh pengurus.',
                 ], 422);
             }
-        }
 
-        $pencairan = Pencairan::create([
-            'id_warga' => $warga->id_pengguna,
-            'id_pengaturan' => $pengaturan->id_pengaturan,
-            'nominal_pencairan' => $request->nominal,
-            'status' => 'menunggu',
-            'tanggal_pengajuan' => Carbon::now(),
-        ]);
+            // Cek periode jadwal pencairan
+            $today = Carbon::today();
+            $start = Carbon::parse($pengaturan->tanggal_mulai)->startOfDay();
+            $end = Carbon::parse($pengaturan->tanggal_selesai)->endOfDay();
+            if (!$today->betweenIncluded($start, $end)) {
+                $mulaiFmt = Carbon::parse($pengaturan->tanggal_mulai)->translatedFormat('d M Y');
+                $selesaiFmt = Carbon::parse($pengaturan->tanggal_selesai)->translatedFormat('d M Y');
+                return response()->json([
+                    'success' => false,
+                    'message' => "Pengajuan pencairan saat ini sedang ditutup. Jadwal aktif dibuka pada periode {$mulaiFmt} s/d {$selesaiFmt}.",
+                ], 422);
+            }
 
-        $nominalFmt = 'Rp ' . number_format((float) $request->nominal, 0, ',', '.');
-        app(NotifikasiService::class)->kirimBroadcast(
-            'pencairan',
-            'Pengajuan Pencairan Baru',
-            "{$user->nama_lengkap} mengajukan klaim tunai sebesar {$nominalFmt}.",
-            'pengurus',
-            kirimWhatsappGrup: false
-        );
+            $minPencairan = (float) $pengaturan->target_minimal;
+            $maxPerWarga = $pengaturan->maksimal_per_warga ? (float) $pengaturan->maksimal_per_warga : null;
 
-        return response()->json([
-            'success' => true,
-            'message' => 'Pengajuan pencairan tunai berhasil dikirim! Menunggu persetujuan pengurus.',
-            'data' => $pencairan,
-        ], 201);
+            $request->validate([
+                'nominal' => 'required|numeric|min:' . $minPencairan,
+            ], [
+                'nominal.required' => 'Nominal pencairan wajib diisi.',
+                'nominal.min' => 'Nominal pencairan minimal Rp ' . number_format($minPencairan, 0, ',', '.'),
+            ]);
+
+            $nominal = (float) $request->nominal;
+
+            if ($warga->total_saldo < $nominal) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Saldo Anda (Rp ' . number_format($warga->total_saldo, 0, ',', '.') . ') tidak mencukupi untuk mencairkan Rp ' . number_format($nominal, 0, ',', '.'),
+                ], 422);
+            }
+
+            // Cek batas maksimal per warga
+            if ($maxPerWarga !== null && $nominal > $maxPerWarga) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Batas maksimal pencairan per warga untuk jadwal ini adalah Rp ' . number_format($maxPerWarga, 0, ',', '.') . '. Anda dapat mencairkan kembali pada jadwal berikutnya.',
+                ], 422);
+            }
+
+            // Cek kuota pendaftar warga dalam jadwal ini
+            if ($pengaturan->kuota_warga !== null && $pengaturan->kuota_warga > 0) {
+                $totalPendaftar = Pencairan::where('id_pengaturan', $pengaturan->id_pengaturan)
+                    ->whereIn('status', ['menunggu', 'disetujui'])
+                    ->count();
+
+                if ($totalPendaftar >= $pengaturan->kuota_warga) {
+                    return response()->json([
+                        'success' => false,
+                        'message' => "Mohon maaf, kuota pencairan untuk jadwal ini telah penuh ({$pengaturan->kuota_warga} warga). Silakan ajukan pada periode jadwal berikutnya.",
+                    ], 422);
+                }
+            }
+
+            // Cek batas maksimal total dana pencairan jadwal ini (plafon kas posko)
+            if ($pengaturan->maksimal_total_jadwal !== null && $pengaturan->maksimal_total_jadwal > 0) {
+                $totalDanaTerpakai = (float) Pencairan::where('id_pengaturan', $pengaturan->id_pengaturan)
+                    ->whereIn('status', ['menunggu', 'disetujui'])
+                    ->sum('nominal_pencairan');
+
+                $sisaPlafon = $pengaturan->maksimal_total_jadwal - $totalDanaTerpakai;
+                if ($sisaPlafon <= 0 || $nominal > $sisaPlafon) {
+                    return response()->json([
+                        'success' => false,
+                        'message' => 'Plafon total dana kas posko untuk jadwal ini telah tercapai (sisa kuota dana Rp ' . number_format(max(0, $sisaPlafon), 0, ',', '.') . '). Silakan ajukan nominal lebih kecil atau nantikan jadwal berikutnya.',
+                    ], 422);
+                }
+            }
+
+            $pencairan = Pencairan::create([
+                'id_warga' => $warga->id_pengguna,
+                'id_pengaturan' => $pengaturan->id_pengaturan,
+                'nominal_pencairan' => $request->nominal,
+                'status' => 'menunggu',
+                'tanggal_pengajuan' => Carbon::now(),
+            ]);
+
+            // Notifikasi dikirim setelah commit agar HTTP gateway tidak
+            // menahan lock baris warga.
+            DB::afterCommit(function () use ($user, $request) {
+                $nominalFmt = 'Rp ' . number_format((float) $request->nominal, 0, ',', '.');
+                app(NotifikasiService::class)->kirimBroadcast(
+                    'pencairan',
+                    'Pengajuan Pencairan Baru',
+                    "{$user->nama_lengkap} mengajukan klaim tunai sebesar {$nominalFmt}.",
+                    'pengurus',
+                    kirimWhatsappGrup: false
+                );
+            });
+
+            return response()->json([
+                'success' => true,
+                'message' => 'Pengajuan pencairan tunai berhasil dikirim! Menunggu persetujuan pengurus.',
+                'data' => $pencairan,
+            ], 201);
+        });
     }
 
     /**
@@ -435,10 +475,14 @@ class WargaController extends Controller
         if (!$warga) {
             return response()->json(['success' => false, 'message' => 'Profil warga tidak ditemukan.'], 404);
         }
+        if ($gate = $this->verificationGate($warga)) {
+            return $gate;
+        }
 
         $mutasi = \App\Models\MutasiSaldo::where('id_warga', $warga->id_pengguna)
             ->with(['setoran.details.kategori', 'pencairan'])
             ->orderByDesc('id_mutasi')
+            ->limit(200)
             ->get()
             ->map(function ($m) {
                 $keterangan = 'Transaksi';
@@ -467,13 +511,36 @@ class WargaController extends Controller
         ]);
     }
 
+    /**
+     * Petakan nama kategori sampah ke nama icon Material yang spesifik.
+     * Nama icon dikonversi ke IconData di sisi Flutter
+     * (lihat lib/utils/kategori_icon.dart) — jaga agar keduanya sinkron.
+     */
     private function getCategoryIcon(string $name): string
     {
-        $nameLower = strtolower($name);
-        if (str_contains($nameLower, 'plastik')) return 'water_drop_outlined';
-        if (str_contains($nameLower, 'kardus') || str_contains($nameLower, 'kertas')) return 'inventory_2_outlined';
-        if (str_contains($nameLower, 'kaleng') || str_contains($nameLower, 'logam')) return 'recycling_rounded';
-        if (str_contains($nameLower, 'minyak')) return 'oil_barrel_rounded';
-        return 'delete_outline_rounded';
+        $n = strtolower($name);
+        return match (true) {
+            str_contains($n, 'gelas')                    => 'local_cafe_outlined',
+            str_contains($n, 'tutup')                    => 'local_drink_outlined',
+            str_contains($n, 'botol')                    => 'local_drink_outlined',
+            str_contains($n, 'ember')                    => 'delete_sweep_outlined',
+            str_contains($n, 'asoy') || str_contains($n, 'kantong') || str_contains($n, 'kresek') => 'shopping_bag_outlined',
+            str_contains($n, 'hdpe')                     => 'production_quantity_limits_outlined',
+            str_contains($n, 'kaset') || str_contains($n, ' cd') => 'album_outlined',
+            str_contains($n, 'kaleng') || str_contains($n, 'alka') => 'local_bar_outlined',
+            str_contains($n, 'alum') || str_contains($n, 'panci') || str_contains($n, 'dapur') => 'soup_kitchen',
+            str_contains($n, 'besi')                     => 'hardware_outlined',
+            str_contains($n, 'kardus') || str_contains($n, 'dus') => 'inventory_2_outlined',
+            str_contains($n, 'buku')                     => 'menu_book_outlined',
+            str_contains($n, 'koran')                    => 'newspaper_outlined',
+            str_contains($n, 'hvs') || str_contains($n, 'kertas') || str_contains($n, 'majalah') => 'article_outlined',
+            str_contains($n, 'telur')                    => 'grid_on_outlined',
+            str_contains($n, 'minyak') || str_contains($n, 'jelantah') => 'oil_barrel_outlined',
+            str_contains($n, 'aki')                      => 'battery_alert_outlined',
+            str_contains($n, 'berbahaya') || str_contains($n, 'b3') => 'warning_amber_rounded',
+            str_contains($n, 'plastik')                  => 'shopping_bag_outlined',
+            str_contains($n, 'logam')                    => 'hardware_outlined',
+            default                                      => 'compost',
+        };
     }
 }

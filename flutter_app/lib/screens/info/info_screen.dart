@@ -1,12 +1,15 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../../services/auth_service.dart';
+import '../../services/masterdata_service.dart';
 import '../../theme/app_colors.dart';
 import '../../theme/app_typography.dart';
-import '../../widgets/eco_app_bar.dart';
 import '../../widgets/eco_bottom_nav.dart';
+import '../../widgets/eco_illustration.dart';
+import '../../widgets/eco_notif_bell.dart';
 import '../../widgets/eco_responsive_body.dart';
 import '../../widgets/eco_scan_modal.dart';
+import '../../widgets/eco_snackbar.dart';
 import '../pengurus/catat_setoran_screen.dart';
 import 'info_detail_screen.dart';
 
@@ -20,6 +23,7 @@ class InfoScreen extends StatefulWidget {
 
 class _InfoScreenState extends State<InfoScreen> {
   final AuthService _authService = AuthService();
+  final MasterdataService _masterdataService = MasterdataService();
   final TextEditingController _searchController = TextEditingController();
 
   List<Map<String, dynamic>> _items = [];
@@ -52,7 +56,7 @@ class _InfoScreenState extends State<InfoScreen> {
 
   Future<void> _fetchPengumuman() async {
     setState(() => _isLoading = true);
-    final data = await _authService.getPengumumanList();
+    final data = await _masterdataService.getPengumumanList();
     if (!mounted) return;
     setState(() {
       _items = data;
@@ -99,6 +103,49 @@ class _InfoScreenState extends State<InfoScreen> {
     } else if (index == 4) {
       Navigator.pushReplacementNamed(context, '/profile');
     }
+  }
+
+  PreferredSizeWidget _buildAppBar() {
+    return AppBar(
+      backgroundColor: Colors.transparent,
+      flexibleSpace: Container(
+        decoration: BoxDecoration(gradient: AppColors.heroGradient),
+      ),
+      foregroundColor: Colors.white,
+      scrolledUnderElevation: 0,
+      systemOverlayStyle: SystemUiOverlayStyle.light,
+      leadingWidth: 64,
+      leading: Padding(
+        padding: const EdgeInsets.only(left: 20, top: 8, bottom: 8),
+        child: Image.asset(
+          'assets/images/Logo-Without-BG.png',
+          fit: BoxFit.contain,
+          excludeFromSemantics: true,
+          errorBuilder: (_, _, _) =>
+              const Icon(Icons.eco_rounded, color: Colors.white, size: 28),
+        ),
+      ),
+      titleSpacing: 6,
+      title: Semantics(
+        header: true,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text('Eco Plamo', style: AppTypography.h2(color: Colors.white)),
+            Text(
+              'Informasi Posko',
+              style: AppTypography.caption(
+                color: Colors.white.withValues(alpha: 0.8),
+              ),
+            ),
+          ],
+        ),
+      ),
+      actions: [
+        const EcoNotifBell(iconSize: 26),
+      ],
+    );
   }
 
   void _buatPengumumanModal() {
@@ -344,31 +391,29 @@ class _InfoScreenState extends State<InfoScreen> {
                               final j = judulCtrl.text.trim();
                               final i = isiCtrl.text.trim();
                               if (j.isEmpty || i.isEmpty) {
-                                ScaffoldMessenger.of(context).showSnackBar(
-                                  const SnackBar(
-                                    content: Text('Judul dan isi pengumuman wajib diisi.'),
-                                    backgroundColor: AppColors.error,
-                                  ),
+                                showEcoSnack(
+                                  context,
+                                  'Judul dan isi pengumuman wajib diisi.',
+                                  kind: EcoSnackKind.error,
                                 );
                                 return;
                               }
                               final messenger = ScaffoldMessenger.of(context);
                               final nav = Navigator.of(ctx);
                               setMState(() => isSending = true);
-                              final res = await _authService.buatPengumuman(
+                              final res = await _masterdataService.buatPengumuman(
                                 judul: j,
                                 isi: i,
                                 kategori: selectedKategori,
                               );
                               if (!mounted) return;
                               nav.pop();
-                              messenger.showSnackBar(
-                                SnackBar(
-                                  content: Text(res['message']?.toString() ?? 'Terkirim.'),
-                                  backgroundColor: res['success'] == true
-                                      ? AppColors.accentGreen
-                                      : AppColors.error,
-                                ),
+                              showEcoSnackOn(
+                                messenger,
+                                res['message']?.toString() ?? 'Terkirim.',
+                                kind: res['success'] == true
+                                    ? EcoSnackKind.success
+                                    : EcoSnackKind.error,
                               );
                               if (res['success'] == true) _fetchPengumuman();
                             },
@@ -451,15 +496,12 @@ class _InfoScreenState extends State<InfoScreen> {
     if (confirmed != true) return;
 
     final idInt = (id is int) ? id : int.tryParse(id.toString()) ?? 0;
-    final res = await _authService.hapusPengumuman(idInt);
+    final res = await _masterdataService.hapusPengumuman(idInt);
     if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(res['message']?.toString() ?? ''),
-        backgroundColor: res['success'] == true
-            ? AppColors.primary
-            : AppColors.error,
-      ),
+    showEcoSnack(
+      context,
+      res['message']?.toString() ?? '',
+      kind: res['success'] == true ? EcoSnackKind.success : EcoSnackKind.error,
     );
     if (res['success'] == true) _fetchPengumuman();
   }
@@ -468,7 +510,7 @@ class _InfoScreenState extends State<InfoScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: AppColors.canvasWarm,
-      appBar: const EcoAppBar(title: 'Informasi Posko'),
+      appBar: _buildAppBar(),
       floatingActionButton: _isPengurus
           ? FloatingActionButton.extended(
               backgroundColor: AppColors.accentGreen,
@@ -494,25 +536,12 @@ class _InfoScreenState extends State<InfoScreen> {
               parent: BouncingScrollPhysics(),
             ),
             slivers: [
-              // Header Info & Search
+              // Search Field
               SliverToBoxAdapter(
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(20, 16, 20, 12),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text('Informasi & Pengumuman', style: AppTypography.h2()),
-                      const SizedBox(height: 4),
-                      Text(
-                        'Agenda kegiatan posko, pengumuman warga, dan edukasi lingkungan hidup.',
-                        style: AppTypography.bodySmall(
-                          color: AppColors.textSecondary,
-                        ),
-                      ),
-                      const SizedBox(height: 16),
-
-                      // Search Field
-                      TextField(
+                child: EcoReveal(
+                  child: Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 8, 20, 12),
+                  child: TextField(
                         controller: _searchController,
                         onChanged: (val) =>
                             setState(() => _searchQuery = val),
@@ -554,15 +583,16 @@ class _InfoScreenState extends State<InfoScreen> {
                             vertical: 13,
                           ),
                         ),
-                      ),
-                    ],
+                  ),
                   ),
                 ),
               ),
 
               // Category Filter Chips
               SliverToBoxAdapter(
-                child: SizedBox(
+                child: EcoReveal(
+                  delayMs: 60,
+                  child: SizedBox(
                   height: 42,
                   child: ListView.separated(
                     scrollDirection: Axis.horizontal,
@@ -607,6 +637,7 @@ class _InfoScreenState extends State<InfoScreen> {
                         ),
                       );
                     },
+                  ),
                   ),
                 ),
               ),
@@ -658,9 +689,9 @@ class _InfoScreenState extends State<InfoScreen> {
 
               // Announcements List
               if (_isLoading)
-                const SliverToBoxAdapter(
+                SliverToBoxAdapter(
                   child: Padding(
-                    padding: EdgeInsets.all(40),
+                    padding: const EdgeInsets.all(40),
                     child: Center(
                       child: CircularProgressIndicator(
                         color: AppColors.primary,
@@ -674,10 +705,10 @@ class _InfoScreenState extends State<InfoScreen> {
                     padding: const EdgeInsets.all(40),
                     child: Column(
                       children: [
-                        const Icon(
-                          Icons.article_outlined,
-                          size: 52,
-                          color: AppColors.textHint,
+                        const EcoIllustration(
+                          asset: 'no-data_ig65',
+                          size: 110,
+                          fallbackIcon: Icons.article_outlined,
                         ),
                         const SizedBox(height: 12),
                         Text('Tidak Ada Informasi', style: AppTypography.h3()),
@@ -733,7 +764,7 @@ class _InfoScreenState extends State<InfoScreen> {
 
     return Container(
       decoration: BoxDecoration(
-        color: AppColors.houseGreen,
+        gradient: AppColors.heroGradient,
         borderRadius: BorderRadius.circular(20),
       ),
       child: Material(

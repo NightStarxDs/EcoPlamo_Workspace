@@ -1,8 +1,11 @@
 ﻿import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:qr_flutter/qr_flutter.dart';
 import '../services/auth_service.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_typography.dart';
+import '../utils/qr_payload.dart';
+import 'eco_snackbar.dart';
 
 /// Modal Sheet Scan & QR Saya (Figma Halaman 14 - 15)
 /// - Tab 1: QR Code Saya untuk disetor ke petugas posko
@@ -23,15 +26,14 @@ class EcoScanModal extends StatefulWidget {
   State<EcoScanModal> createState() => _EcoScanModalState();
 }
 
-class _EcoScanModalState extends State<EcoScanModal> with SingleTickerProviderStateMixin {
-  late TabController _tabController;
+class _EcoScanModalState extends State<EcoScanModal> {
   Map<String, dynamic>? _user;
   bool _isLoading = true;
+  bool _contactVisible = false;
 
   @override
   void initState() {
     super.initState();
-    _tabController = TabController(length: 2, vsync: this);
     _loadUser();
   }
 
@@ -47,8 +49,14 @@ class _EcoScanModalState extends State<EcoScanModal> with SingleTickerProviderSt
 
   @override
   void dispose() {
-    _tabController.dispose();
     super.dispose();
+  }
+
+  String _mask(String s) => '*' * s.length.clamp(4, 16);
+
+  void _toggleContact() {
+    HapticFeedback.selectionClick();
+    setState(() => _contactVisible = !_contactVisible);
   }
 
   @override
@@ -93,48 +101,9 @@ class _EcoScanModalState extends State<EcoScanModal> with SingleTickerProviderSt
             ),
           ),
 
-          // Segmented Tabs
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 20),
-            child: Container(
-              height: 42,
-              decoration: BoxDecoration(
-                color: AppColors.background,
-                borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: AppColors.borderLight),
-              ),
-              child: TabBar(
-                controller: _tabController,
-                indicatorSize: TabBarIndicatorSize.tab,
-                dividerColor: Colors.transparent,
-                indicator: BoxDecoration(
-                  color: AppColors.primary,
-                  borderRadius: BorderRadius.circular(10),
-                ),
-                labelColor: Colors.white,
-                unselectedLabelColor: AppColors.textSecondary,
-                labelStyle: AppTypography.button().copyWith(fontSize: 13),
-                unselectedLabelStyle: AppTypography.bodyMedium().copyWith(fontSize: 13),
-                tabs: const [
-                  Tab(text: 'QR Code Saya'),
-                  Tab(text: 'Pindai QR Posko'),
-                ],
-              ),
-            ),
-          ),
-
           const SizedBox(height: 12),
 
-          // Tab Views
-          Expanded(
-            child: TabBarView(
-              controller: _tabController,
-              children: [
-                _buildMyQrTab(),
-                _buildScannerTab(),
-              ],
-            ),
-          ),
+          Expanded(child: _buildMyQrTab()),
         ],
       ),
     );
@@ -147,10 +116,15 @@ class _EcoScanModalState extends State<EcoScanModal> with SingleTickerProviderSt
       );
     }
 
-    final nama = _user?['nama_lengkap'] ?? 'Warga Eco Plamo';
-    final wa = _user?['no_whatsapp'] ?? '-';
-    final alamat = _user?['role_data']?['alamat'] ?? 'Blok Posko';
+    final nama = _user?['nama_lengkap']?.toString() ?? 'Warga Eco Plamo';
+    final wa = _user?['no_whatsapp']?.toString() ?? '-';
+    final alamat = _user?['role_data']?['alamat']?.toString() ?? 'Blok Posko';
     final userId = _user?['id_pengguna']?.toString() ?? '1';
+    final nomorTiket = _user?['role_data']?['nomor_tiket']?.toString();
+    final qrPayload = buildWargaQrPayload(
+      idPengguna: userId,
+      nomorTiket: nomorTiket,
+    );
 
     return SingleChildScrollView(
       padding: const EdgeInsets.all(24),
@@ -173,7 +147,7 @@ class _EcoScanModalState extends State<EcoScanModal> with SingleTickerProviderSt
             ),
             child: Column(
               children: [
-                // Simulated QR Pattern with Green Border
+                // QR Code asli — bisa dipindai pengurus
                 Container(
                   width: 190,
                   height: 190,
@@ -183,29 +157,19 @@ class _EcoScanModalState extends State<EcoScanModal> with SingleTickerProviderSt
                     borderRadius: BorderRadius.circular(16),
                     border: Border.all(color: AppColors.primary.withValues(alpha: 0.3)),
                   ),
-                  child: Stack(
-                    alignment: Alignment.center,
-                    children: [
-                      // Vector QR Look
-                      Icon(
-                        Icons.qr_code_2_rounded,
-                        size: 160,
-                        color: AppColors.primaryDark,
-                      ),
-                      Container(
-                        padding: const EdgeInsets.all(6),
-                        decoration: BoxDecoration(
-                          color: Colors.white,
-                          shape: BoxShape.circle,
-                          border: Border.all(color: AppColors.primary, width: 1.5),
-                        ),
-                        child: const Icon(
-                          Icons.eco_rounded,
-                          color: AppColors.primary,
-                          size: 20,
-                        ),
-                      ),
-                    ],
+                  child: QrImageView(
+                    data: qrPayload,
+                    version: QrVersions.auto,
+                    size: 166,
+                    backgroundColor: Colors.white,
+                    eyeStyle: const QrEyeStyle(
+                      eyeShape: QrEyeShape.square,
+                      color: AppColors.primary,
+                    ),
+                    dataModuleStyle: const QrDataModuleStyle(
+                      dataModuleShape: QrDataModuleShape.square,
+                      color: AppColors.primary,
+                    ),
                   ),
                 ),
                 const SizedBox(height: 16),
@@ -215,10 +179,40 @@ class _EcoScanModalState extends State<EcoScanModal> with SingleTickerProviderSt
                   textAlign: TextAlign.center,
                 ),
                 const SizedBox(height: 4),
-                Text(
-                  'No. WA: $wa • $alamat',
-                  style: AppTypography.caption(color: AppColors.textSecondary),
-                  textAlign: TextAlign.center,
+                Semantics(
+                  button: true,
+                  label: _contactVisible
+                      ? 'Nomor WhatsApp $wa dan alamat $alamat. Ketuk untuk menyembunyikan'
+                      : 'Data kontak disembunyikan. Ketuk untuk menampilkan',
+                  onTap: _toggleContact,
+                  child: GestureDetector(
+                    behavior: HitTestBehavior.opaque,
+                    onTap: _toggleContact,
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Flexible(
+                          child: Text(
+                            _contactVisible
+                                ? 'No. WA: $wa • $alamat'
+                                : 'No. WA: ${_mask(wa)} • ${_mask(alamat)}',
+                            style: AppTypography.caption(
+                              color: AppColors.textSecondary,
+                            ),
+                            textAlign: TextAlign.center,
+                          ),
+                        ),
+                        const SizedBox(width: 6),
+                        Icon(
+                          _contactVisible
+                              ? Icons.visibility_outlined
+                              : Icons.visibility_off_outlined,
+                          color: AppColors.textSecondary,
+                          size: 16,
+                        ),
+                      ],
+                    ),
+                  ),
                 ),
                 const SizedBox(height: 8),
                 Container(
@@ -245,7 +239,7 @@ class _EcoScanModalState extends State<EcoScanModal> with SingleTickerProviderSt
           Row(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              const Icon(Icons.info_outline_rounded, size: 16, color: AppColors.primary),
+              const Icon(Icons.qr_code_scanner, size: 16, color: AppColors.primary),
               const SizedBox(width: 6),
               Flexible(
                 child: Text(
@@ -258,10 +252,12 @@ class _EcoScanModalState extends State<EcoScanModal> with SingleTickerProviderSt
           const SizedBox(height: 16),
           OutlinedButton.icon(
             onPressed: () {
-              Clipboard.setData(ClipboardData(text: 'ECP-$userId-$wa'));
+              Clipboard.setData(ClipboardData(text: qrPayload));
               HapticFeedback.lightImpact();
-              ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(content: Text('ID Warga berhasil disalin.')),
+              showEcoSnack(
+                context,
+                'ID Warga berhasil disalin.',
+                kind: EcoSnackKind.success,
               );
             },
             icon: const Icon(Icons.copy_rounded, size: 18),
@@ -278,77 +274,4 @@ class _EcoScanModalState extends State<EcoScanModal> with SingleTickerProviderSt
     );
   }
 
-  Widget _buildScannerTab() {
-    return Padding(
-      padding: const EdgeInsets.all(24),
-      child: Column(
-        children: [
-          Expanded(
-            child: Container(
-              width: double.infinity,
-              decoration: BoxDecoration(
-                color: const Color(0xFF1E293B),
-                borderRadius: BorderRadius.circular(20),
-              ),
-              child: Stack(
-                alignment: Alignment.center,
-                children: [
-                  // Viewfinder Frame
-                  Container(
-                    width: 200,
-                    height: 200,
-                    decoration: BoxDecoration(
-                      border: Border.all(color: const Color(0xFF10B981), width: 2.5),
-                      borderRadius: BorderRadius.circular(16),
-                    ),
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        const Icon(
-                          Icons.camera_alt_outlined,
-                          color: Colors.white54,
-                          size: 40,
-                        ),
-                        const SizedBox(height: 8),
-                        Text(
-                          'Bidik QR Code Posko',
-                          style: AppTypography.caption(color: Colors.white70),
-                        ),
-                      ],
-                    ),
-                  ),
-                  Positioned(
-                    bottom: 20,
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
-                      decoration: BoxDecoration(
-                        color: Colors.black45,
-                        borderRadius: BorderRadius.circular(20),
-                      ),
-                      child: Row(
-                        children: [
-                          const Icon(Icons.flash_on_rounded, color: Colors.amber, size: 16),
-                          const SizedBox(width: 6),
-                          Text(
-                            'Flash Otomatis',
-                            style: AppTypography.caption(color: Colors.white),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-          const SizedBox(height: 16),
-          Text(
-            'Pindai QR pada timbangan posko untuk menimbang sampah secara instan.',
-            style: AppTypography.bodySmall(color: AppColors.textSecondary),
-            textAlign: TextAlign.center,
-          ),
-        ],
-      ),
-    );
-  }
 }

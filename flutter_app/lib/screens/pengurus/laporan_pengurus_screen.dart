@@ -1,12 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:url_launcher/url_launcher.dart';
-import '../../services/auth_service.dart';
+import '../../services/pengurus_service.dart';
 import '../../theme/app_colors.dart';
 import '../../theme/app_typography.dart';
+import '../../utils/format_rupiah.dart';
+import '../../widgets/eco_illustration.dart';
+import '../../widgets/eco_snackbar.dart';
 
-String _rupiah(num v) =>
-    'Rp ${v.round().toString().replaceAllMapped(RegExp(r'\B(?=(\d{3})+(?!\d))'), (_) => '.')}';
 
 String _kg(num v) {
   final d = v.toDouble();
@@ -50,7 +51,7 @@ class LaporanPengurusScreen extends StatefulWidget {
 }
 
 class _LaporanPengurusScreenState extends State<LaporanPengurusScreen> {
-  final AuthService _authService = AuthService();
+  final PengurusService _pengurusService = PengurusService();
 
   late int _selectedBulan;
   late int _selectedTahun;
@@ -82,7 +83,7 @@ class _LaporanPengurusScreenState extends State<LaporanPengurusScreen> {
 
   Future<void> _loadLaporan() async {
     setState(() => _isLoading = true);
-    final data = await _authService.getPengurusLaporan(
+    final data = await _pengurusService.getPengurusLaporan(
       bulan: _selectedBulan,
       tahun: _selectedTahun,
     );
@@ -111,18 +112,17 @@ class _LaporanPengurusScreenState extends State<LaporanPengurusScreen> {
 
   Future<void> _exportFile(String type) async {
     HapticFeedback.lightImpact();
-    final url = await _authService.getPengurusExportUrl(
+    final url = await _pengurusService.getPengurusExportUrl(
       type,
       bulan: _selectedBulan,
       tahun: _selectedTahun,
     );
     if (!mounted) return;
     if (url == null) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Sesi login tidak ditemukan. Silakan login ulang.'),
-          backgroundColor: AppColors.error,
-        ),
+      showEcoSnack(
+        context,
+        'Sesi login tidak ditemukan. Silakan login ulang.',
+        kind: EcoSnackKind.error,
       );
       return;
     }
@@ -131,11 +131,10 @@ class _LaporanPengurusScreenState extends State<LaporanPengurusScreen> {
       mode: LaunchMode.externalApplication,
     );
     if (!launched && mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Tidak dapat membuka tautan ekspor.'),
-          backgroundColor: AppColors.error,
-        ),
+      showEcoSnack(
+        context,
+        'Tidak dapat membuka tautan ekspor.',
+        kind: EcoSnackKind.error,
       );
     }
   }
@@ -143,18 +142,17 @@ class _LaporanPengurusScreenState extends State<LaporanPengurusScreen> {
   Future<void> _kirimKeDlh() async {
     HapticFeedback.lightImpact();
     setState(() => _isSending = true);
-    final res = await _authService.kirimLaporanPengurus(
+    final res = await _pengurusService.kirimLaporanPengurus(
       bulan: _selectedBulan,
       tahun: _selectedTahun,
     );
     if (!mounted) return;
     setState(() => _isSending = false);
     final ok = res['success'] == true;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(res['message']?.toString() ?? 'Laporan diproses.'),
-        backgroundColor: ok ? AppColors.accentGreen : AppColors.error,
-      ),
+    showEcoSnack(
+      context,
+      res['message']?.toString() ?? 'Laporan diproses.',
+      kind: ok ? EcoSnackKind.success : EcoSnackKind.error,
     );
     if (ok) await _loadLaporan();
   }
@@ -179,7 +177,10 @@ class _LaporanPengurusScreenState extends State<LaporanPengurusScreen> {
     return Scaffold(
       backgroundColor: AppColors.canvasWarm,
       appBar: AppBar(
-        backgroundColor: AppColors.houseGreen,
+        backgroundColor: Colors.transparent,
+        flexibleSpace: Container(
+          decoration: BoxDecoration(gradient: AppColors.heroGradient),
+        ),
         foregroundColor: Colors.white,
         scrolledUnderElevation: 0,
         systemOverlayStyle: SystemUiOverlayStyle.light,
@@ -234,7 +235,7 @@ class _LaporanPengurusScreenState extends State<LaporanPengurusScreen> {
         children: [
           Expanded(
             child: DropdownButtonFormField<int>(
-              value: _selectedBulan,
+              initialValue: _selectedBulan,
               decoration: InputDecoration(
                 labelText: 'Bulan',
                 contentPadding: const EdgeInsets.symmetric(
@@ -262,7 +263,7 @@ class _LaporanPengurusScreenState extends State<LaporanPengurusScreen> {
           SizedBox(
             width: 112,
             child: DropdownButtonFormField<int>(
-              value: _selectedTahun,
+              initialValue: _selectedTahun,
               decoration: InputDecoration(
                 labelText: 'Tahun',
                 contentPadding: const EdgeInsets.symmetric(
@@ -298,7 +299,7 @@ class _LaporanPengurusScreenState extends State<LaporanPengurusScreen> {
     return Container(
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
-        color: AppColors.houseGreen,
+        gradient: AppColors.heroGradient,
         borderRadius: BorderRadius.circular(28),
       ),
       child: Column(
@@ -338,7 +339,7 @@ class _LaporanPengurusScreenState extends State<LaporanPengurusScreen> {
           ),
           const SizedBox(height: 4),
           Text(
-            'Total Nilai Konversi (1:1 DLH): ${_rupiah(totalNilai)}',
+            'Total Nilai Konversi (1:1 DLH): ${formatRupiah(totalNilai)}',
             style: AppTypography.bodyLarge(
               color: Colors.white.withValues(alpha: 0.92),
             ),
@@ -364,7 +365,7 @@ class _LaporanPengurusScreenState extends State<LaporanPengurusScreen> {
                 children: [
                   Text('Total Klaim Cair', style: AppTypography.caption()),
                   const SizedBox(height: 4),
-                  Text(_rupiah(totalCair), style: AppTypography.h3()),
+                  Text(formatRupiah(totalCair), style: AppTypography.h3()),
                   const SizedBox(height: 2),
                   Text('Disetujui bulan ini', style: AppTypography.caption()),
                 ],
@@ -496,9 +497,20 @@ class _LaporanPengurusScreenState extends State<LaporanPengurusScreen> {
           child: _isLoading
               ? const Center(child: CircularProgressIndicator())
               : _rincianKategori.isEmpty
-                  ? Text(
-                      'Belum ada transaksi setoran pada periode $_namaPeriode.',
-                      style: AppTypography.bodyMedium(),
+                  ? Column(
+                      children: [
+                        const EcoIllustration(
+                          asset: 'no-data_ig65',
+                          size: 90,
+                          fallbackIcon: Icons.bar_chart_rounded,
+                        ),
+                        const SizedBox(height: 8),
+                        Text(
+                          'Belum ada transaksi setoran pada periode $_namaPeriode.',
+                          style: AppTypography.bodyMedium(),
+                          textAlign: TextAlign.center,
+                        ),
+                      ],
                     )
                   : Column(
                       children: [
@@ -569,12 +581,21 @@ class _LaporanPengurusScreenState extends State<LaporanPengurusScreen> {
                 )
               : _rincianKategori.isEmpty
                   ? Padding(
-                      padding: const EdgeInsets.all(24),
-                      child: Center(
-                        child: Text(
-                          'Belum ada data kategori pada periode ini.',
-                          style: AppTypography.bodyMedium(),
-                        ),
+                      padding: const EdgeInsets.symmetric(vertical: 12),
+                      child: Column(
+                        children: [
+                          const EcoIllustration(
+                            asset: 'no-data_ig65',
+                            size: 90,
+                            fallbackIcon: Icons.table_rows_rounded,
+                          ),
+                          const SizedBox(height: 8),
+                          Text(
+                            'Belum ada data kategori pada periode ini.',
+                            style: AppTypography.bodyMedium(),
+                            textAlign: TextAlign.center,
+                          ),
+                        ],
                       ),
                     )
                   : Column(
@@ -637,7 +658,7 @@ class _LaporanPengurusScreenState extends State<LaporanPengurusScreen> {
                     .copyWith(fontWeight: FontWeight.w700),
               ),
               Text(
-                _rupiah(nilai),
+                formatRupiah(nilai),
                 style: AppTypography.caption(color: AppColors.link)
                     .copyWith(fontWeight: FontWeight.w600),
               ),

@@ -1,15 +1,18 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import '../../services/auth_service.dart';
+import '../../services/masterdata_service.dart';
+import '../../services/warga_service.dart';
 import '../../theme/app_colors.dart';
 import '../../theme/app_typography.dart';
+import '../../utils/format_rupiah.dart';
+import '../../widgets/eco_illustration.dart';
+import '../../widgets/eco_snackbar.dart';
+import '../../utils/kategori_icon.dart';
 
 const Duration _kAnimFast = Duration(milliseconds: 110);
 const Duration _kAnimBase = Duration(milliseconds: 240);
 const Curve _kAnimCurve = Curves.easeOutCubic;
 
-String _rupiah(num v) =>
-    'Rp ${v.round().toString().replaceAllMapped(RegExp(r'\B(?=(\d{3})+(?!\d))'), (_) => '.')}';
 
 String _kgText(num v) {
   final d = v.toDouble();
@@ -62,7 +65,8 @@ class AjukanSetoranScreen extends StatefulWidget {
 }
 
 class _AjukanSetoranScreenState extends State<AjukanSetoranScreen> {
-  final AuthService _authService = AuthService();
+  final MasterdataService _masterdataService = MasterdataService();
+  final WargaService _wargaService = WargaService();
 
   int _activeTab = 0; // 0 = Ajukan Baru, 1 = Status Pengajuan
   String _selectedJenis = 'Semua';
@@ -111,8 +115,8 @@ class _AjukanSetoranScreenState extends State<AjukanSetoranScreen> {
     });
     try {
       final res = await Future.wait([
-        _authService.getKatalogItems(),
-        _authService.getWargaSetoranList(),
+        _masterdataService.getKatalogItems(),
+        _wargaService.getWargaSetoranList(),
       ]);
       if (!mounted) return;
       setState(() {
@@ -188,18 +192,17 @@ class _AjukanSetoranScreenState extends State<AjukanSetoranScreen> {
     }
 
     if (validItems.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Pilih jenis sampah dan isi berat minimal 0.1 Kg.'),
-          backgroundColor: AppColors.error,
-        ),
+      showEcoSnack(
+        context,
+        'Pilih jenis sampah dan isi berat minimal 0.1 Kg.',
+        kind: EcoSnackKind.error,
       );
       return;
     }
 
     HapticFeedback.mediumImpact();
     setState(() => _isSubmitting = true);
-    final res = await _authService.ajukanSetoranWarga(
+    final res = await _wargaService.ajukanSetoranWarga(
       items: validItems,
       catatan: _catatanCtrl.text,
     );
@@ -207,11 +210,10 @@ class _AjukanSetoranScreenState extends State<AjukanSetoranScreen> {
     setState(() => _isSubmitting = false);
 
     final ok = res['success'] == true;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(res['message']?.toString() ?? 'Pengajuan diproses.'),
-        backgroundColor: ok ? AppColors.accentGreen : AppColors.error,
-      ),
+    showEcoSnack(
+      context,
+      res['message']?.toString() ?? 'Pengajuan diproses.',
+      kind: ok ? EcoSnackKind.success : EcoSnackKind.error,
     );
     if (ok) {
       _catatanCtrl.clear();
@@ -398,11 +400,11 @@ class _AjukanSetoranScreenState extends State<AjukanSetoranScreen> {
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 36),
       children: [
-        // Hero Band House Green (#1E3932) + Gold Ceremony Badge (tanpa blur berat)
+        // Hero Band Gradasi Hijau + Gold Ceremony Badge (tanpa blur berat)
         Container(
           padding: const EdgeInsets.all(22),
           decoration: BoxDecoration(
-            color: AppColors.houseGreen,
+            gradient: AppColors.heroGradient,
             borderRadius: BorderRadius.circular(24),
           ),
           child: Column(
@@ -457,7 +459,7 @@ class _AjukanSetoranScreenState extends State<AjukanSetoranScreen> {
                     curve: _kAnimCurve,
                     onEnd: () => _prevEstimasiRp = _totalEstimasiRp,
                     builder: (_, val, _) => Text(
-                      '+${_rupiah(val)}',
+                      '+${formatRupiah(val)}',
                       style: AppTypography.displayBold(color: Colors.white),
                     ),
                   ),
@@ -534,8 +536,9 @@ class _AjukanSetoranScreenState extends State<AjukanSetoranScreen> {
         TextField(
           controller: _catatanCtrl,
           maxLines: 2,
+          maxLength: 500,
           decoration: InputDecoration(
-            labelText: 'Catatan untuk Pengurus (Opsional)',
+            labelText: 'Catatan untuk Pengurus (opsional)',
             hintText: 'Misal: Dikemas 2 kantong, sudah dicuci bersih.',
             filled: true,
             fillColor: Colors.white,
@@ -638,7 +641,7 @@ class _AjukanSetoranScreenState extends State<AjukanSetoranScreen> {
               ValueListenableBuilder<int>(
                 valueListenable: _calcVersion,
                 builder: (_, _, _) => Text(
-                  _rupiah(item.subtotal),
+                  formatRupiah(item.subtotal),
                   style: AppTypography.h3(color: AppColors.accentGreen),
                 ),
               ),
@@ -676,7 +679,7 @@ class _AjukanSetoranScreenState extends State<AjukanSetoranScreen> {
               return DropdownMenuItem<int>(
                 value: (k['id_kategori'] as num).toInt(),
                 child: Text(
-                  '$nama · ${_rupiah(h)}/${k['satuan'] ?? 'Kg'}',
+                  '$nama · ${formatRupiah(h)}/${k['satuan'] ?? 'Kg'}',
                   overflow: TextOverflow.ellipsis,
                 ),
               );
@@ -737,7 +740,7 @@ class _AjukanSetoranScreenState extends State<AjukanSetoranScreen> {
                   decoration: InputDecoration(
                     labelText: 'Berat (Kg)',
                     hintText: '0.0',
-                    suffixText: '${_rupiah(harga)}/Kg',
+                    suffixText: '${formatRupiah(harga)}/Kg',
                     filled: true,
                     fillColor: AppColors.canvasWarm,
                     border: OutlineInputBorder(
@@ -799,22 +802,7 @@ class _AjukanSetoranScreenState extends State<AjukanSetoranScreen> {
     );
   }
 
-  IconData _kategoriIcon(String nama) {
-    final lower = nama.toLowerCase();
-    if (lower.contains('plastik') || lower.contains('cup') || lower.contains('botol')) {
-      return Icons.local_drink_rounded;
-    }
-    if (lower.contains('kertas') || lower.contains('kardus') || lower.contains('hvs')) {
-      return Icons.inventory_2_rounded;
-    }
-    if (lower.contains('logam') || lower.contains('kaleng') || lower.contains('besi')) {
-      return Icons.build_circle_rounded;
-    }
-    if (lower.contains('minyak') || lower.contains('jelantah')) {
-      return Icons.water_drop_rounded;
-    }
-    return Icons.recycling_rounded;
-  }
+  IconData _kategoriIcon(String nama) => kategoriIconFor(nama);
 
   Widget _buildRiwayatTab() {
     if (_riwayat.isEmpty) {
@@ -921,15 +909,10 @@ class _AjukanSetoranScreenState extends State<AjukanSetoranScreen> {
         ),
         Expanded(
           child: filtered.isEmpty
-              ? Center(
-                  child: Padding(
-                    padding: const EdgeInsets.all(24),
-                    child: Text(
-                      'Tidak ada pengajuan dengan status ini.',
-                      style: AppTypography.bodyMedium(),
-                      textAlign: TextAlign.center,
-                    ),
-                  ),
+              ? EcoEmptyState(
+                  illustration: 'empty_4zx0',
+                  title: 'Tidak Ada Data',
+                  message: 'Tidak ada pengajuan dengan status ini.',
                 )
               : RefreshIndicator(
                   color: AppColors.accentGreen,
@@ -944,7 +927,7 @@ class _AjukanSetoranScreenState extends State<AjukanSetoranScreen> {
                           child: Container(
                             padding: const EdgeInsets.all(20),
                             decoration: BoxDecoration(
-                              color: AppColors.houseGreen,
+                              gradient: AppColors.heroGradient,
                               borderRadius: BorderRadius.circular(22),
                             ),
                             child: Row(
@@ -991,7 +974,7 @@ class _AjukanSetoranScreenState extends State<AjukanSetoranScreen> {
                                     ),
                                     const SizedBox(height: 2),
                                     Text(
-                                      _rupiah(totalNilai),
+                                      formatRupiah(totalNilai),
                                       style: AppTypography.h3(color: Colors.white),
                                     ),
                                   ],
@@ -1082,7 +1065,10 @@ class _AjukanSetoranScreenState extends State<AjukanSetoranScreen> {
                                       _kategoriIcon(
                                           items[i]['nama_kategori']?.toString() ?? ''),
                                       size: 18,
-                                      color: AppColors.accentGreen,
+                                      color: kategoriColorFor(
+                                        name: items[i]['nama_kategori']
+                                            ?.toString(),
+                                      ),
                                     ),
                                     const SizedBox(width: 8),
                                     Expanded(
@@ -1094,7 +1080,7 @@ class _AjukanSetoranScreenState extends State<AjukanSetoranScreen> {
                                       ),
                                     ),
                                     Text(
-                                      _rupiah(items[i]['subtotal_rp'] ?? 0),
+                                      formatRupiah(items[i]['subtotal_rp'] ?? 0),
                                       style: AppTypography.bodyMedium(
                                         color: AppColors.textSecondary,
                                       ).copyWith(fontWeight: FontWeight.w600),
@@ -1121,7 +1107,7 @@ class _AjukanSetoranScreenState extends State<AjukanSetoranScreen> {
                                     ).copyWith(fontWeight: FontWeight.w600),
                                   ),
                                   Text(
-                                    _rupiah(r['total_nilai_rp'] ?? 0),
+                                    formatRupiah(r['total_nilai_rp'] ?? 0),
                                     style: AppTypography.h3(color: AppColors.accentGreen),
                                   ),
                                 ],

@@ -1,4 +1,4 @@
-package com.example.pg_ecowaste
+package com.ecoplamo.app
 
 import io.flutter.embedding.android.FlutterActivity
 

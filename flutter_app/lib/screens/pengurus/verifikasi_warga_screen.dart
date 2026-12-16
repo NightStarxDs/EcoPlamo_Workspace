@@ -1,9 +1,12 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import '../../services/auth_service.dart';
+import '../../services/pengurus_service.dart';
 import '../../theme/app_colors.dart';
 import '../../theme/app_typography.dart';
+import '../../utils/format_rupiah.dart';
+import '../../widgets/eco_illustration.dart';
+import '../../widgets/eco_snackbar.dart';
 
 // ─────────────────────────────────────────────────────────────────────────────
 //  Layar Verifikasi Warga – Pengurus RT/RW
@@ -22,7 +25,7 @@ class VerifikasiWargaScreen extends StatefulWidget {
 
 class _VerifikasiWargaScreenState extends State<VerifikasiWargaScreen>
     with SingleTickerProviderStateMixin {
-  final AuthService _api = AuthService();
+  final PengurusService _api = PengurusService();
 
   // ── Tab / Filter ───────────────────────────────────────────────────────────
   late final TabController _tabCtrl;
@@ -145,13 +148,12 @@ class _VerifikasiWargaScreenState extends State<VerifikasiWargaScreen>
   }
 
   void _snack(String msg, {bool success = true}) {
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(
-        content: Text(msg),
-        backgroundColor: success ? AppColors.primary : AppColors.error,
-        duration: const Duration(seconds: 5),
-      ));
+    showEcoSnack(
+      context,
+      msg,
+      kind: success ? EcoSnackKind.success : EcoSnackKind.error,
+      duration: const Duration(seconds: 5),
+    );
   }
 
   // ── BUILD ──────────────────────────────────────────────────────────────────
@@ -159,9 +161,12 @@ class _VerifikasiWargaScreenState extends State<VerifikasiWargaScreen>
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: AppColors.canvasWarm,
       appBar: AppBar(
-        backgroundColor: AppColors.primary,
+        backgroundColor: Colors.transparent,
+        flexibleSpace: Container(
+          decoration: BoxDecoration(gradient: AppColors.heroGradient),
+        ),
         foregroundColor: Colors.white,
         systemOverlayStyle: SystemUiOverlayStyle.light,
         scrolledUnderElevation: 0,
@@ -392,7 +397,7 @@ class _WargaCard extends StatelessWidget {
                 _InfoRow(
                   icon: Icons.payments_outlined,
                   label: 'Biaya Pendaftaran',
-                  value: 'Rp ${_fmtRp(biaya)}',
+                  value: formatRupiah(biaya),
                   valueColor: pembayaran == 'lunas'
                       ? AppColors.success
                       : AppColors.warning,
@@ -496,17 +501,7 @@ class _WargaCard extends StatelessWidget {
     }
   }
 
-  static String _fmtRp(double val) {
-    // Simple thousands separator
-    final intVal = val.toInt();
-    final s = intVal.toString();
-    final buf = StringBuffer();
-    for (var i = 0; i < s.length; i++) {
-      if (i != 0 && (s.length - i) % 3 == 0) buf.write('.');
-      buf.write(s[i]);
-    }
-    return buf.toString();
-  }
+
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -623,36 +618,24 @@ class _EmptyState extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     String msg;
-    IconData ic;
+    String illustration;
     switch (status) {
       case 'terverifikasi':
-        ic = Icons.verified_user_outlined;
+        illustration = 'for-review_coua';
         msg = 'Belum ada warga yang diverifikasi.';
         break;
       case 'ditolak':
-        ic = Icons.cancel_outlined;
+        illustration = 'no-data_ig65';
         msg = 'Belum ada pendaftaran yang ditolak.';
         break;
       default:
-        ic = Icons.inbox_outlined;
+        illustration = 'pending-approval_6cdu';
         msg = 'Tidak ada pendaftaran yang menunggu verifikasi.\nTarik layar ke bawah untuk refresh.';
     }
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(32),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(ic, size: 64, color: AppColors.textSecondary.withValues(alpha: 0.4)),
-            const SizedBox(height: 16),
-            Text(
-              msg,
-              textAlign: TextAlign.center,
-              style: AppTypography.bodyMedium(color: AppColors.textSecondary),
-            ),
-          ],
-        ),
-      ),
+    return EcoEmptyState(
+      illustration: illustration,
+      title: msg,
+      illustrationSize: 110,
     );
   }
 }
@@ -761,7 +744,7 @@ class _SetujuiDialogState extends State<_SetujuiDialog> {
 
               // Biaya Pendaftaran
               Text(
-                'Biaya Kas Posko (Rp)',
+                'Biaya Kas Posko (Rp) *',
                 style: AppTypography.caption(color: AppColors.textSecondary)
                     .copyWith(fontWeight: FontWeight.w600),
               ),
@@ -770,6 +753,7 @@ class _SetujuiDialogState extends State<_SetujuiDialog> {
                 controller: _biayaCtrl,
                 keyboardType: TextInputType.number,
                 inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                maxLength: 10,
                 style: AppTypography.bodyMedium(color: AppColors.textPrimary),
                 decoration: InputDecoration(
                   prefixText: 'Rp ',

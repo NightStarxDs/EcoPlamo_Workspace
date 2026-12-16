@@ -137,14 +137,14 @@ class NotifikasiController extends Controller
             })
             ->pluck('id_notifikasi');
 
-        foreach ($broadcastIds as $bid) {
-            DB::table('notifikasi_baca')->updateOrInsert(
-                [
-                    'id_notifikasi' => $bid,
-                    'id_pengguna' => $user->id_pengguna,
-                ],
-                ['read_at' => $now]
-            );
+        $rows = $broadcastIds->map(fn ($bid) => [
+            'id_notifikasi' => $bid,
+            'id_pengguna' => $user->id_pengguna,
+            'read_at' => $now,
+        ])->all();
+
+        foreach (array_chunk($rows, 500) as $chunk) {
+            DB::table('notifikasi_baca')->insertOrIgnore($chunk);
         }
 
         return response()->json([

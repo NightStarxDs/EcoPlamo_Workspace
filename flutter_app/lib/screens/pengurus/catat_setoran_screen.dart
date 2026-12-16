@@ -1,15 +1,17 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import '../../services/auth_service.dart';
+import '../../services/pengurus_service.dart';
 import '../../theme/app_colors.dart';
 import '../../theme/app_typography.dart';
+import '../../utils/format_rupiah.dart';
+import '../../widgets/eco_illustration.dart';
+import '../../widgets/eco_snackbar.dart';
+import '../../utils/kategori_icon.dart';
 
 const Duration _kAnimBase = Duration(milliseconds: 240);
 const Curve _kAnimCurve = Curves.easeOutCubic;
 
-String _rupiah(num v) =>
-    'Rp ${v.round().toString().replaceAllMapped(RegExp(r'\B(?=(\d{3})+(?!\d))'), (_) => '.')}';
 
 String _kgText(num v) {
   final d = v.toDouble();
@@ -31,7 +33,7 @@ class CatatSetoranScreen extends StatefulWidget {
 }
 
 class _CatatSetoranScreenState extends State<CatatSetoranScreen> {
-  final AuthService _authService = AuthService();
+  final PengurusService _pengurusService = PengurusService();
   final TextEditingController _searchCtrl = TextEditingController();
   Timer? _debounce;
 
@@ -68,7 +70,7 @@ class _CatatSetoranScreenState extends State<CatatSetoranScreen> {
       _errorMessage = null;
     });
     try {
-      final list = await _authService.getPengurusSetoranList(
+      final list = await _pengurusService.getPengurusSetoranList(
         status: _activeStatus,
         q: _searchCtrl.text,
       );
@@ -122,6 +124,7 @@ class _CatatSetoranScreenState extends State<CatatSetoranScreen> {
           content: TextField(
             controller: ctrl,
             maxLines: 3,
+            maxLength: 255,
             decoration: InputDecoration(
               labelText: 'Alasan penolakan (opsional)',
               hintText: 'Misal: Berat fisik berbeda atau sampah masih tercampur.',
@@ -158,38 +161,22 @@ class _CatatSetoranScreenState extends State<CatatSetoranScreen> {
     }
 
     HapticFeedback.mediumImpact();
-    final res = await _authService.validasiSetoran(
+    final res = await _pengurusService.validasiSetoran(
       idSetoran: idSetoran,
       aksi: aksi,
       catatan: catatan,
     );
     if (!mounted) return;
     final success = res['success'] == true;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(res['message']?.toString() ?? 'Diproses.'),
-        backgroundColor: success ? AppColors.accentGreen : AppColors.error,
-      ),
+    showEcoSnack(
+      context,
+      res['message']?.toString() ?? 'Diproses.',
+      kind: success ? EcoSnackKind.success : EcoSnackKind.error,
     );
     if (success) _loadData();
   }
 
-  IconData _kategoriIcon(String nama) {
-    final lower = nama.toLowerCase();
-    if (lower.contains('plastik') || lower.contains('cup') || lower.contains('botol')) {
-      return Icons.local_drink_rounded;
-    }
-    if (lower.contains('kertas') || lower.contains('kardus') || lower.contains('hvs')) {
-      return Icons.inventory_2_rounded;
-    }
-    if (lower.contains('logam') || lower.contains('kaleng') || lower.contains('besi')) {
-      return Icons.build_circle_rounded;
-    }
-    if (lower.contains('minyak') || lower.contains('jelantah')) {
-      return Icons.water_drop_rounded;
-    }
-    return Icons.recycling_rounded;
-  }
+  IconData _kategoriIcon(String nama) => kategoriIconFor(nama);
 
   @override
   Widget build(BuildContext context) {
@@ -382,7 +369,7 @@ class _CatatSetoranScreenState extends State<CatatSetoranScreen> {
     return Container(
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
-        color: AppColors.houseGreen,
+        gradient: AppColors.heroGradient,
         borderRadius: BorderRadius.circular(22),
       ),
       child: Row(
@@ -429,7 +416,7 @@ class _CatatSetoranScreenState extends State<CatatSetoranScreen> {
               ),
               const SizedBox(height: 2),
               Text(
-                _rupiah(_totalNilaiAntrean),
+                formatRupiah(_totalNilaiAntrean),
                 style: AppTypography.h3(color: Colors.white),
               ),
             ],
@@ -446,19 +433,7 @@ class _CatatSetoranScreenState extends State<CatatSetoranScreen> {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Container(
-              width: 72,
-              height: 72,
-              decoration: BoxDecoration(
-                color: AppColors.mintWash,
-                borderRadius: AppRadius.leaf,
-              ),
-              child: const Icon(
-                Icons.inbox_outlined,
-                color: AppColors.accentGreen,
-                size: 36,
-              ),
-            ),
+            EcoIllustration(asset: 'for-review_coua', size: 110),
             const SizedBox(height: 16),
             Text('Antrean Bersih', style: AppTypography.h3()),
             const SizedBox(height: 6),
@@ -547,7 +522,26 @@ class _CatatSetoranScreenState extends State<CatatSetoranScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(namaWarga, style: AppTypography.h3()),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Text(namaWarga, style: AppTypography.h3()),
+                        ),
+                        Icon(
+                          status == 'disetujui'
+                              ? Icons.check_circle_rounded
+                              : (status == 'ditolak'
+                                  ? Icons.cancel_rounded
+                                  : Icons.hourglass_top_rounded),
+                          size: 20,
+                          color: status == 'disetujui'
+                              ? AppColors.accentGreen
+                              : (status == 'ditolak'
+                                  ? AppColors.error
+                                  : AppColors.textSecondary),
+                        ),
+                      ],
+                    ),
                     const SizedBox(height: 2),
                     Text(
                       '$hunianTag · ${item['alamat']?.toString() ?? '-'}',
@@ -573,7 +567,9 @@ class _CatatSetoranScreenState extends State<CatatSetoranScreen> {
                   _kategoriIcon(
                       details[i]['nama_kategori']?.toString() ?? ''),
                   size: 18,
-                  color: AppColors.accentGreen,
+                  color: kategoriColorFor(
+                    name: details[i]['nama_kategori']?.toString(),
+                  ),
                 ),
                 const SizedBox(width: 8),
                 Expanded(
@@ -585,7 +581,7 @@ class _CatatSetoranScreenState extends State<CatatSetoranScreen> {
                   ),
                 ),
                 Text(
-                  _rupiah(details[i]['subtotal_rp'] ?? 0),
+                  formatRupiah(details[i]['subtotal_rp'] ?? 0),
                   style: AppTypography.bodyMedium(
                     color: AppColors.textSecondary,
                   ).copyWith(fontWeight: FontWeight.w600),
@@ -615,7 +611,7 @@ class _CatatSetoranScreenState extends State<CatatSetoranScreen> {
                       style: AppTypography.caption(),
                     ),
                     Text(
-                      _rupiah(item['total_nilai_rp'] ?? 0),
+                      formatRupiah(item['total_nilai_rp'] ?? 0),
                       style: AppTypography.h3(color: AppColors.accentGreen),
                     ),
                   ],

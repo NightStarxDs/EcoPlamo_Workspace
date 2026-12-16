@@ -25,6 +25,13 @@ class DatabaseSeeder extends Seeder
      */
     public function run(): void
     {
+        // Seeder ini hanya berisi data demo dengan password lemah —
+        // jangan pernah jalan di environment non-lokal.
+        if (!app()->environment('local', 'testing')) {
+            $this->command?->warn('DatabaseSeeder berisi data demo — dilewati di environment non-lokal.');
+            return;
+        }
+
         $now = Carbon::now();
 
         $pengurusUser = User::create([

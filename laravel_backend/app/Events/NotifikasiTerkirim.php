@@ -3,7 +3,6 @@
 namespace App\Events;
 
 use App\Models\Notifikasi;
-use Illuminate\Broadcasting\Channel;
 use Illuminate\Broadcasting\InteractsWithSockets;
 use Illuminate\Broadcasting\PrivateChannel;
 use Illuminate\Contracts\Broadcasting\ShouldBroadcastNow;
@@ -13,7 +12,7 @@ use Illuminate\Queue\SerializesModels;
 /**
  * Event Broadcast Real-Time Notifikasi (US-11 · Laravel Echo / Reverb).
  * - Tipe personal  -> PrivateChannel('notifikasi.user.{id_pengguna}')
- * - Tipe broadcast -> Channel('notifikasi.umum')
+ * - Tipe broadcast -> PrivateChannel('notifikasi.{role}') per target_role
  */
 class NotifikasiTerkirim implements ShouldBroadcastNow
 {
@@ -31,9 +30,17 @@ class NotifikasiTerkirim implements ShouldBroadcastNow
             ];
         }
 
-        return [
-            new Channel('notifikasi.umum'),
-        ];
+        // Broadcast ditujukan ke channel privat per-role agar payload
+        // (nama + nominal transaksi) tidak bisa didengar publik.
+        $role = $this->notifikasi->target_role ?: 'all';
+        if ($role === 'all') {
+            return array_map(
+                fn (string $r) => new PrivateChannel("notifikasi.{$r}"),
+                ['warga', 'pengurus', 'dlh']
+            );
+        }
+
+        return [new PrivateChannel("notifikasi.{$role}")];
     }
 
     public function broadcastAs(): string

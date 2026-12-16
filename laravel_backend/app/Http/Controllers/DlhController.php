@@ -12,7 +12,7 @@ use App\Services\SimpleXlsxExport;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
-use Laravel\Sanctum\PersonalAccessToken;
+use Illuminate\Support\Facades\URL;
 
 class DlhController extends Controller
 {
@@ -50,6 +50,7 @@ class DlhController extends Controller
     {
         $verifikasis = VerifikasiLaporan::orderByDesc('tahun')
             ->orderByDesc('bulan')
+            ->limit(200)
             ->get()
             ->map(function ($v) {
                 return [
@@ -191,6 +192,40 @@ class DlhController extends Controller
     }
 
     /**
+     * Buat signed URL unduhan sementara (10 menit) untuk export DLH,
+     * sehingga token Sanctum tidak lagi dibawa di query string.
+     * GET /api/dlh/export-url?type=excel|berita-acara&bulan=&tahun=&semua_periode=
+     */
+    public function exportUrl(Request $request)
+    {
+        $routeName = match ($request->query('type')) {
+            'excel' => 'export.dlh.excel',
+            'berita-acara' => 'export.dlh.berita-acara',
+            default => null,
+        };
+        if (!$routeName) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Tipe export tidak dikenal.',
+            ], 422);
+        }
+
+        $params = array_filter([
+            'u' => $request->user()->id_pengguna,
+            'bulan' => $request->query('bulan'),
+            'tahun' => $request->query('tahun'),
+            'semua_periode' => $request->query('semua_periode'),
+        ], fn ($v) => $v !== null && $v !== '');
+
+        return response()->json([
+            'success' => true,
+            'data' => [
+                'url' => URL::temporarySignedRoute($routeName, now()->addMinutes(10), $params),
+            ],
+        ]);
+    }
+
+    /**
      * Ekspor Berita Acara Serah Terima Sampah & Dana Tunai (siap cetak / simpan PDF A4).
      */
     public function exportBeritaAcara(Request $request)
@@ -209,7 +244,10 @@ class DlhController extends Controller
         $ver = $data['verifikasi_periode'];
         $periodeLabel = htmlspecialchars($data['periode']['label']);
 
-        $pengurus = Pengurus::with('user')->first();
+        $pengurus = Pengurus::with('user')
+            ->orderByRaw("CASE WHEN LOWER(jabatan) LIKE '%ketua%' THEN 0 ELSE 1 END")
+            ->orderBy('id_pengguna')
+            ->first();
         $namaPengurus = htmlspecialchars($pengurus?->user?->nama_lengkap ?? 'Ketua Posko BSU');
         $jabatanPengurus = htmlspecialchars($pengurus?->jabatan ?? 'Pengurus Bank Sampah Unit');
         $namaDlh = htmlspecialchars($user->nama_lengkap);
@@ -533,21 +571,5 @@ HTML;
                 'kategori' => $totalKategori,
             ],
         ];
-    }
-
-    /**
-     * Resolve user dari Bearer token atau query ?token=... untuk endpoint export.
-     */
-    private function resolveExportUser(Request $request)
-    {
-        if ($request->user()) {
-            return $request->user();
-        }
-        $plainToken = $request->query('token');
-        if (!$plainToken) {
-            return null;
-        }
-        $accessToken = PersonalAccessToken::findToken($plainToken);
-        return $accessToken?->tokenable;
     }
 }

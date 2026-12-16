@@ -1,8 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import '../../services/auth_service.dart';
+import '../../services/pengurus_service.dart';
 import '../../theme/app_colors.dart';
 import '../../theme/app_typography.dart';
+import '../../utils/format_rupiah.dart';
+import '../../widgets/eco_illustration.dart';
+import '../../widgets/eco_snackbar.dart';
 import 'pengaturan_pencairan_sheet.dart';
 
 /// ──────────────────────────────────────────────────────────────────────────
@@ -18,7 +21,7 @@ class KelolaPencairanScreen extends StatefulWidget {
 
 class _KelolaPencairanScreenState extends State<KelolaPencairanScreen>
     with SingleTickerProviderStateMixin {
-  final AuthService _api = AuthService();
+  final PengurusService _api = PengurusService();
   late final TabController _tabCtrl;
 
   List<Map<String, dynamic>> _menunggu = [];
@@ -134,12 +137,12 @@ class _KelolaPencairanScreenState extends State<KelolaPencairanScreen>
     if (!mounted) return;
     setState(() => _processingIds.remove(id));
 
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(result['message']?.toString() ?? 'Selesai.'),
-        backgroundColor:
-            result['success'] == true ? AppColors.accentGreen : AppColors.error,
-      ),
+    showEcoSnack(
+      context,
+      result['message']?.toString() ?? 'Selesai.',
+      kind: result['success'] == true
+          ? EcoSnackKind.success
+          : EcoSnackKind.error,
     );
 
     if (result['success'] == true) {
@@ -147,23 +150,17 @@ class _KelolaPencairanScreenState extends State<KelolaPencairanScreen>
     }
   }
 
-  String _fmtRp(double v) {
-    final s = v.toStringAsFixed(0);
-    final parts = s.split('');
-    final buf = StringBuffer();
-    for (int i = 0; i < parts.length; i++) {
-      if (i > 0 && (parts.length - i) % 3 == 0) buf.write('.');
-      buf.write(parts[i]);
-    }
-    return 'Rp ${buf.toString()}';
-  }
+  String _fmtRp(double v) => formatRupiah(v);
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: AppColors.canvasWarm,
       appBar: AppBar(
-        backgroundColor: AppColors.houseGreen,
+        backgroundColor: Colors.transparent,
+        flexibleSpace: Container(
+          decoration: BoxDecoration(gradient: AppColors.heroGradient),
+        ),
         foregroundColor: Colors.white,
         scrolledUnderElevation: 0,
         title: Text('Kelola Pencairan', style: AppTypography.h2(color: Colors.white)),
@@ -180,13 +177,7 @@ class _KelolaPencairanScreenState extends State<KelolaPencairanScreen>
                 builder: (_) => PengaturanPencairanSheet(authService: _api),
               );
               if (msg != null && mounted) {
-                ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(
-                    content: Text(msg),
-                    backgroundColor: AppColors.accentGreen,
-                    behavior: SnackBarBehavior.floating,
-                  ),
-                );
+                showEcoSnack(context, msg, kind: EcoSnackKind.success);
                 _loadData();
               }
             },
@@ -226,35 +217,13 @@ class _KelolaPencairanScreenState extends State<KelolaPencairanScreen>
 
   Widget _buildList(List<Map<String, dynamic>> list, {required bool showActions}) {
     if (list.isEmpty) {
-      return Center(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Container(
-              width: 80,
-              height: 80,
-              decoration: BoxDecoration(
-                color: AppColors.mintWash,
-                shape: BoxShape.circle,
-              ),
-              child: Icon(
-                showActions
-                    ? Icons.hourglass_empty_rounded
-                    : Icons.history_rounded,
-                size: 40,
-                color: AppColors.accentGreen,
-              ),
-            ),
-            const SizedBox(height: 20),
-            Text('Tidak Ada Data', style: AppTypography.h3()),
-            const SizedBox(height: 8),
-            Text(
-              showActions ? 'Semua pengajuan telah diproses.' : 'Belum ada riwayat.',
-              style: AppTypography.caption(color: AppColors.textSecondary).copyWith(height: 1.5),
-              textAlign: TextAlign.center,
-            ),
-          ],
-        ),
+      return EcoEmptyState(
+        illustration: showActions ? 'pending-approval_6cdu' : 'no-data_ig65',
+        title: 'Tidak Ada Data',
+        message: showActions
+            ? 'Semua pengajuan telah diproses.'
+            : 'Belum ada riwayat.',
+        illustrationSize: 110,
       );
     }
 
@@ -264,7 +233,7 @@ class _KelolaPencairanScreenState extends State<KelolaPencairanScreen>
       child: ListView.separated(
         padding: const EdgeInsets.all(16),
         itemCount: list.length,
-        separatorBuilder: (_, __) => const SizedBox(height: 12),
+        separatorBuilder: (_, _) => const SizedBox(height: 12),
         itemBuilder: (_, i) => _pencairanCard(list[i], showActions: showActions),
       ),
     );

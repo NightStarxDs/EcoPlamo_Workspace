@@ -1,16 +1,20 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:url_launcher/url_launcher.dart';
+import '../../services/api_client.dart';
 import '../../services/auth_service.dart';
+import '../../services/dlh_service.dart';
 import '../../services/notifikasi_service.dart';
+import '../../services/realtime_service.dart';
 import '../../theme/app_colors.dart';
 import '../../theme/app_typography.dart';
+import '../../utils/format_rupiah.dart';
 import '../../widgets/eco_bottom_nav.dart';
+import '../../widgets/eco_illustration.dart';
 import '../../widgets/eco_notif_bell.dart';
 import '../../widgets/eco_responsive_body.dart';
+import '../../widgets/eco_snackbar.dart';
 
-String _rupiah(num v) =>
-    'Rp ${v.round().toString().replaceAllMapped(RegExp(r'\B(?=(\d{3})+(?!\d))'), (_) => '.')}';
 
 String _kg(num v) {
   final d = v.toDouble();
@@ -50,6 +54,7 @@ class DlhDashboard extends StatefulWidget {
 class _DlhDashboardState extends State<DlhDashboard>
     with TickerProviderStateMixin {
   final AuthService _authService = AuthService();
+  final DlhService _dlhService = DlhService();
   Map<String, dynamic>? _currentUser;
   bool _isLoading = true;
   bool _isSubmitting = false;
@@ -62,6 +67,7 @@ class _DlhDashboardState extends State<DlhDashboard>
   late final AnimationController _entranceController;
   late final Animation<double> _bodyFade;
   late final Animation<Offset> _bodySlide;
+  bool _animStarted = false;
 
   Map<String, dynamic> _overview = {
     'total_rt_rw': 0,
@@ -88,6 +94,7 @@ class _DlhDashboardState extends State<DlhDashboard>
     _selectedTahun = now.year;
     _initAnimations();
     _loadData();
+    RealtimeService.instance.ensureConnected();
   }
 
   void _initAnimations() {
@@ -108,7 +115,19 @@ class _DlhDashboardState extends State<DlhDashboard>
         curve: const Cubic(0.16, 1, 0.3, 1),
       ),
     );
-    _entranceController.forward();
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_animStarted) return;
+    _animStarted = true;
+    // WCAG 2.3.3 — lewati animasi jika OS meminta "kurangi gerakan".
+    if (MediaQuery.disableAnimationsOf(context)) {
+      _entranceController.value = 1;
+    } else {
+      _entranceController.forward();
+    }
   }
 
   Future<void> _loadData() async {
@@ -116,12 +135,12 @@ class _DlhDashboardState extends State<DlhDashboard>
     NotifikasiService().refreshUnreadCount();
     final results = await Future.wait([
       _authService.getCurrentUser(),
-      _authService.getDlhDashboard(
+      _dlhService.getDlhDashboard(
         bulan: _selectedBulan,
         tahun: _selectedTahun,
         semuaPeriode: _semuaPeriode,
       ),
-      _authService.getDlhVerifikasiList(),
+      _dlhService.getDlhVerifikasiList(),
     ]);
 
     if (!mounted) return;
@@ -211,7 +230,7 @@ class _DlhDashboardState extends State<DlhDashboard>
 
     if (confirmed != true || !mounted) return;
     setState(() => _isSubmitting = true);
-    final res = await _authService.simpanDlhVerifikasi(
+    final res = await _dlhService.simpanDlhVerifikasi(
       bulan: targetBulan,
       tahun: targetTahun,
       status: 'diverifikasi',
@@ -221,12 +240,10 @@ class _DlhDashboardState extends State<DlhDashboard>
     if (!mounted) return;
     setState(() => _isSubmitting = false);
 
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(res['message']?.toString() ?? 'Verifikasi diproses.'),
-        backgroundColor:
-            res['success'] == true ? AppColors.primary : AppColors.error,
-      ),
+    showEcoSnack(
+      context,
+      res['message']?.toString() ?? 'Verifikasi diproses.',
+      kind: res['success'] == true ? EcoSnackKind.success : EcoSnackKind.error,
     );
     if (res['success'] == true) {
       await _loadData();
@@ -234,7 +251,7 @@ class _DlhDashboardState extends State<DlhDashboard>
   }
 
   Future<void> _exportFile(String type, {int? bulan, int? tahun}) async {
-    final url = await _authService.getDlhExportUrl(
+    final url = await _dlhService.getDlhExportUrl(
       type,
       bulan: bulan ?? _selectedBulan,
       tahun: tahun ?? _selectedTahun,
@@ -242,22 +259,20 @@ class _DlhDashboardState extends State<DlhDashboard>
     );
     if (!mounted) return;
     if (url == null) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Sesi login tidak ditemukan. Silakan login ulang.'),
-          backgroundColor: AppColors.error,
-        ),
+      showEcoSnack(
+        context,
+        'Sesi login tidak ditemukan. Silakan login ulang.',
+        kind: EcoSnackKind.error,
       );
       return;
     }
     final uri = Uri.parse(url);
     final launched = await launchUrl(uri, mode: LaunchMode.externalApplication);
     if (!launched && mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Tidak dapat membuka tautan ekspor.'),
-          backgroundColor: AppColors.error,
-        ),
+      showEcoSnack(
+        context,
+        'Tidak dapat membuka tautan ekspor.',
+        kind: EcoSnackKind.error,
       );
     }
   }
@@ -321,7 +336,7 @@ class _DlhDashboardState extends State<DlhDashboard>
     }
 
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: AppColors.canvasWarm,
       appBar: _buildAppBar(),
       body: EcoResponsiveBody(
         currentIndex: _currentNavIndex,
@@ -339,21 +354,21 @@ class _DlhDashboardState extends State<DlhDashboard>
                 ),
                 padding: const EdgeInsets.fromLTRB(16, 20, 16, 32),
                 children: [
-                  _buildHeaderGreeting(),
+                  EcoReveal(child: _buildHeaderGreeting()),
                   const SizedBox(height: 16),
-                  _buildPeriodFilter(),
+                  EcoReveal(delayMs: 60, child: _buildPeriodFilter()),
                   const SizedBox(height: 16),
-                  _buildHeroAgregatCard(),
+                  EcoReveal(delayMs: 120, child: _buildHeroAgregatCard()),
                   const SizedBox(height: 24),
-                  _buildKpiGrid(),
+                  EcoReveal(delayMs: 180, child: _buildKpiGrid()),
                   const SizedBox(height: 24),
-                  _buildExportActions(),
+                  EcoReveal(delayMs: 240, child: _buildExportActions()),
                   const SizedBox(height: 24),
-                  _buildKategoriSection(),
+                  EcoReveal(delayMs: 300, child: _buildKategoriSection()),
                   const SizedBox(height: 24),
-                  _buildRiwayatVerifikasiSection(),
+                  EcoReveal(delayMs: 360, child: _buildRiwayatVerifikasiSection()),
                   const SizedBox(height: 24),
-                  _buildWebPortalBanner(),
+                  EcoReveal(delayMs: 420, child: _buildWebPortalBanner()),
                 ],
               ),
             ),
@@ -370,7 +385,10 @@ class _DlhDashboardState extends State<DlhDashboard>
   PreferredSizeWidget _buildAppBar() {
     final nip = _currentUser?['role_data']?['nip_pegawai'] ?? '-';
     return AppBar(
-      backgroundColor: AppColors.primary,
+      backgroundColor: Colors.transparent,
+      flexibleSpace: Container(
+        decoration: BoxDecoration(gradient: AppColors.heroGradient),
+      ),
       foregroundColor: Colors.white,
       scrolledUnderElevation: 0,
       systemOverlayStyle: SystemUiOverlayStyle.light,
@@ -509,7 +527,7 @@ class _DlhDashboardState extends State<DlhDashboard>
             children: [
               Expanded(
                 child: DropdownButtonFormField<int>(
-                  value: _selectedBulan,
+                  initialValue: _selectedBulan,
                   decoration: InputDecoration(
                     labelText: 'Bulan',
                     contentPadding: const EdgeInsets.symmetric(
@@ -539,7 +557,7 @@ class _DlhDashboardState extends State<DlhDashboard>
               SizedBox(
                 width: 112,
                 child: DropdownButtonFormField<int>(
-                  value: _selectedTahun,
+                  initialValue: _selectedTahun,
                   decoration: InputDecoration(
                     labelText: 'Tahun',
                     contentPadding: const EdgeInsets.symmetric(
@@ -650,7 +668,7 @@ class _DlhDashboardState extends State<DlhDashboard>
           ),
           const SizedBox(height: 4),
           Text(
-            'Nilai Konversi / Dana Tunai: ${_rupiah(totalRp)}',
+            'Nilai Konversi / Dana Tunai: ${formatRupiah(totalRp)}',
             style: AppTypography.bodyLarge(
               color: Colors.white.withValues(alpha: 0.92),
             ),
@@ -720,7 +738,7 @@ class _DlhDashboardState extends State<DlhDashboard>
             children: [
               _kpiCell(
                 'Dana Dicairkan Warga',
-                _rupiah(dicairkan),
+                formatRupiah(dicairkan),
                 'Disetujui periode ini',
               ),
               Container(width: 1, height: 84, color: AppColors.line),
@@ -860,12 +878,21 @@ class _DlhDashboardState extends State<DlhDashboard>
                 )
               : _rincianKategori.isEmpty
                   ? Padding(
-                      padding: const EdgeInsets.all(24),
-                      child: Center(
-                        child: Text(
-                          'Belum ada transaksi setoran pada periode ini.',
-                          style: AppTypography.bodyMedium(),
-                        ),
+                      padding: const EdgeInsets.symmetric(vertical: 12),
+                      child: Column(
+                        children: [
+                          const EcoIllustration(
+                            asset: 'no-data_ig65',
+                            size: 90,
+                            fallbackIcon: Icons.bar_chart_rounded,
+                          ),
+                          const SizedBox(height: 8),
+                          Text(
+                            'Belum ada transaksi setoran pada periode ini.',
+                            style: AppTypography.bodyMedium(),
+                            textAlign: TextAlign.center,
+                          ),
+                        ],
                       ),
                     )
                   : Column(
@@ -928,7 +955,7 @@ class _DlhDashboardState extends State<DlhDashboard>
                     .copyWith(fontWeight: FontWeight.w700),
               ),
               Text(
-                _rupiah(nilai),
+                formatRupiah(nilai),
                 style: AppTypography.caption(color: AppColors.link)
                     .copyWith(fontWeight: FontWeight.w600),
               ),
@@ -952,12 +979,21 @@ class _DlhDashboardState extends State<DlhDashboard>
           decoration: _flatCardDecoration(),
           child: _riwayatVerifikasi.isEmpty
               ? Padding(
-                  padding: const EdgeInsets.all(24),
-                  child: Center(
-                    child: Text(
-                      'Belum ada catatan verifikasi laporan.',
-                      style: AppTypography.bodyMedium(),
-                    ),
+                  padding: const EdgeInsets.symmetric(vertical: 12),
+                  child: Column(
+                    children: [
+                      const EcoIllustration(
+                        asset: 'no-data_ig65',
+                        size: 90,
+                        fallbackIcon: Icons.verified_rounded,
+                      ),
+                      const SizedBox(height: 8),
+                      Text(
+                        'Belum ada catatan verifikasi laporan.',
+                        style: AppTypography.bodyMedium(),
+                        textAlign: TextAlign.center,
+                      ),
+                    ],
                   ),
                 )
               : Column(
@@ -1016,7 +1052,7 @@ class _DlhDashboardState extends State<DlhDashboard>
           ),
           const SizedBox(height: 6),
           Text(
-            '${_kg(vol)} · ${_rupiah(rp)}${waktu != null ? ' · $waktu' : ''}',
+            '${_kg(vol)} · ${formatRupiah(rp)}${waktu != null ? ' · $waktu' : ''}',
             style: AppTypography.caption(),
           ),
           const SizedBox(height: 10),
@@ -1069,7 +1105,7 @@ class _DlhDashboardState extends State<DlhDashboard>
   Widget _buildWebPortalBanner() {
     return InkWell(
       onTap: () async {
-        final uri = Uri.parse(AuthService.getDlhWebUrl());
+        final uri = Uri.parse(ApiClient.getDlhWebUrl());
         await launchUrl(uri, mode: LaunchMode.externalApplication);
       },
       borderRadius: BorderRadius.circular(AppRadius.card),

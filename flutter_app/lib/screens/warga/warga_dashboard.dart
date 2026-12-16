@@ -2,12 +2,19 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../../services/auth_service.dart';
 import '../../services/notifikasi_service.dart';
+import '../../services/realtime_service.dart';
+import '../../services/warga_service.dart';
 import '../../theme/app_colors.dart';
 import '../../theme/app_typography.dart';
+import '../../utils/format_rupiah.dart';
 import '../../widgets/eco_bottom_nav.dart';
+import '../../widgets/eco_illustration.dart';
 import '../../widgets/eco_notif_bell.dart';
 import '../../widgets/eco_responsive_body.dart';
 import '../../widgets/eco_scan_modal.dart';
+import '../../widgets/eco_snackbar.dart';
+import '../../utils/kategori_icon.dart';
+import '../../utils/qr_payload.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 import 'ajukan_setoran_screen.dart';
 import 'riwayat_mutasi_screen.dart';
@@ -24,18 +31,12 @@ import 'riwayat_mutasi_screen.dart';
 //  • WCAG 2.3.3  Honour "reduce motion" (MediaQuery.disableAnimations)
 // =============================================================================
 
-String _rupiah(int v) =>
-    'Rp ${v.toString().replaceAllMapped(RegExp(r'\B(?=(\d{3})+(?!\d))'), (_) => '.')}';
 
 /// Putih di atas hijau: alpha >= 0.85 -> kontras >= 5.1:1 terhadap #006D44.
 Color _onGreen([double alpha = 0.85]) => Colors.white.withValues(alpha: alpha);
 
 /// Fill progress di atas hijau: 4.2:1 terhadap #006D44 (min. 3:1 untuk komponen UI).
 const Color _progressFill = Color(0xFF6EE7B7);
-
-/// Tint amber 10% di atas putih. Teks AppColors.warningDark (#B45309) di atas
-/// tint ini ≈ 4.6:1. (Tint 15% hanya ≈ 4.47:1 -> GAGAL AA, jangan dipakai.)
-Color _warningTint() => AppColors.warning.withValues(alpha: 0.12);
 
 /// Ukuran target sentuh minimum (WCAG 2.5.8 / Material 48dp).
 const double _kTarget = 48;
@@ -64,8 +65,8 @@ class _WargaDashboardState extends State<WargaDashboard>
   static const String _fallbackName = 'Warga';
 
   final AuthService _authService = AuthService();
+  final WargaService _wargaService = WargaService();
   Map<String, dynamic>? _currentUser;
-  Map<String, dynamic>? _dashboardData; // cache dari getWargaDashboard()
   bool _isLoadingUser = true;
   bool _isLoadingDashboard = false;
   bool _balanceVisible = true;
@@ -77,6 +78,8 @@ class _WargaDashboardState extends State<WargaDashboard>
   int _maksimalPerWarga = 0;
   bool _jadwalAktif = false;
   String _nextRedeem = '-';
+  String _tanggalMulai = '-';
+  String _tanggalSelesai = '-';
   Map<String, dynamic>? _pencairanMenunggu;
   Map<String, dynamic> _kontribusiData = {};
   List<_AktivitasData> _aktivitasList = [];
@@ -85,14 +88,10 @@ class _WargaDashboardState extends State<WargaDashboard>
   double get _progress =>
       _minPencairan > 0 ? (_saldo / _minPencairan).clamp(0.0, 1.0) : 0.0;
 
-  /// Cek apakah jadwal pencairan aktif (sudah dihitung backend berdasarkan tanggal)
-  /// Backend mengirim is_active = true jika hari ini dalam rentang tanggal_mulai - tanggal_selesai
-  bool get _jadwalAktifPerHari => _jadwalAktif;
-
-  static const Map<String, Color> _medal = {
-    '1': AppColors.prestigeGold, // Gold untuk peringkat #1
-    '2': AppColors.upliftSlate, // Slate untuk peringkat #2
-    '3': AppColors.accentDark, // Dark green untuk peringkat #3
+  static const Map<int, Color> _medal = {
+    1: AppColors.prestigeGold, // Gold untuk peringkat #1
+    2: AppColors.upliftSlate, // Slate untuk peringkat #2
+    3: AppColors.accentDark, // Dark green untuk peringkat #3
   };
 
   late final AnimationController _entranceController;
@@ -100,19 +99,34 @@ class _WargaDashboardState extends State<WargaDashboard>
   late final Animation<Offset> _bodySlide;
   late final AnimationController _progressController;
   late final Animation<double> _progressValue;
-  bool _animStarted = false;
-  bool _reduceMotion = false;
+  bool get _reduceMotion =>
+      MediaQuery.maybeOf(context)?.disableAnimations ?? false;
 
   String get _displayName => _isLoadingUser
       ? 'Memuat...'
       : (_currentUser?['nama_lengkap'] ?? _fallbackName);
 
-  String get _balanceText => _isLoadingUser ? 'Memuat…' : _rupiah(_saldo);
+  String get _balanceText => _isLoadingUser ? 'Memuat…' : formatRupiah(_saldo);
 
-  String get _nextRedeemLabel =>
-      (_nextRedeem.trim().isEmpty || _nextRedeem.trim() == '-')
-      ? 'Belum dijadwalkan'
-      : _nextRedeem;
+  String get _nextRedeemLabel {
+    if (_tanggalMulai == '-' || _tanggalSelesai == '-') {
+      return 'Belum dijadwalkan';
+    }
+    return '${_formatDate(_tanggalMulai)} s/d ${_formatDate(_tanggalSelesai)}';
+  }
+
+  String _formatDate(String dateStr) {
+    try {
+      final date = DateTime.parse(dateStr);
+      const months = [
+        'Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun',
+        'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'
+      ];
+      return '${date.day} ${months[date.month - 1]} ${date.year}';
+    } catch (_) {
+      return dateStr;
+    }
+  }
 
   String get _bulanTahunAktif {
     const months = [
@@ -138,6 +152,7 @@ class _WargaDashboardState extends State<WargaDashboard>
     super.initState();
     _initAnimations();
     _loadAllData();
+    RealtimeService.instance.ensureConnected();
   }
 
   void _initAnimations() {
@@ -183,32 +198,6 @@ class _WargaDashboardState extends State<WargaDashboard>
     }
   }
 
-  IconData _resolveIcon(String iconName) {
-    switch (iconName.toLowerCase()) {
-      case 'bottle':
-      case 'plastik':
-      case 'pet':
-        return Icons.local_drink_outlined;
-      case 'paper':
-      case 'kertas':
-      case 'kardus':
-        return Icons.newspaper_outlined;
-      case 'metal':
-      case 'logam':
-      case 'kaleng':
-        return Icons.hardware_outlined;
-      case 'glass':
-      case 'kaca':
-        return Icons.wine_bar_outlined;
-      case 'withdraw':
-      case 'tarik':
-      case 'pencairan':
-        return Icons.payments_outlined;
-      default:
-        return Icons.recycling_rounded;
-    }
-  }
-
   Future<void> _loadUserData() async {
     final user = await _authService.refreshCurrentUser();
     if (!mounted) return;
@@ -223,7 +212,7 @@ class _WargaDashboardState extends State<WargaDashboard>
     });
 
     try {
-      final dash = await _authService.getWargaDashboard();
+      final dash = await _wargaService.getWargaDashboard();
       if (!mounted) return;
       setState(() {
         if (dash != null) {
@@ -236,6 +225,8 @@ class _WargaDashboardState extends State<WargaDashboard>
           if (pp != null) {
             _maksimalPerWarga = (pp['maksimal_per_warga'] as num?)?.toInt() ?? 0;
             _jadwalAktif = pp['is_active'] == true;
+            _tanggalMulai = pp['tanggal_mulai']?.toString() ?? '-';
+            _tanggalSelesai = pp['tanggal_selesai']?.toString() ?? '-';
           }
           _nextRedeem = dash['next_redeem'] ?? '-';
           _pencairanMenunggu = dash['pencairan_menunggu'];
@@ -249,7 +240,13 @@ class _WargaDashboardState extends State<WargaDashboard>
                 weight: a['weight'] ?? '0 Kg',
                 date: a['date'] ?? '-',
                 nominal: a['nominal'] ?? '+Rp 0',
-                icon: _resolveIcon(a['icon'] ?? ''),
+                icon: kategoriIconFor(
+                  a['title']?.toString() ?? a['icon']?.toString(),
+                ),
+                color: kategoriColorFor(
+                  name: a['title']?.toString(),
+                  jenis: a['jenis']?.toString(),
+                ),
               );
             }).toList();
           }
@@ -273,20 +270,6 @@ class _WargaDashboardState extends State<WargaDashboard>
     }
   }
 
-  /// Snackbar seragam. Warna teks datang dari AppTheme.snackBarTheme (putih).
-  /// Durasi 5 dtk (WCAG 2.2.1: beri waktu cukup untuk membaca).
-  void _snack(String message, {Color? background}) {
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
-        SnackBar(
-          content: Text(message),
-          backgroundColor: background,
-          duration: const Duration(seconds: 5),
-        ),
-      );
-  }
-
   void _toggleBalance() {
     HapticFeedback.selectionClick();
     setState(() => _balanceVisible = !_balanceVisible);
@@ -295,10 +278,9 @@ class _WargaDashboardState extends State<WargaDashboard>
   Future<void> _loadDashboardData() async {
     if (!mounted) return;
     setState(() => _isLoadingDashboard = true);
-    final data = await _authService.getWargaDashboard();
+    final data = await _wargaService.getWargaDashboard();
     if (!mounted) return;
     setState(() {
-      _dashboardData = data;
       if (data != null) {
         _saldo = (data['saldo'] as num?)?.toInt() ?? _saldo;
         _minPencairan = (data['min_pencairan'] as num?)?.toInt() ?? _minPencairan;
@@ -306,6 +288,8 @@ class _WargaDashboardState extends State<WargaDashboard>
         if (pp != null) {
           _maksimalPerWarga = (pp['maksimal_per_warga'] as num?)?.toInt() ?? 0;
           _jadwalAktif = pp['is_active'] == true;
+          _tanggalMulai = pp['tanggal_mulai']?.toString() ?? '-';
+          _tanggalSelesai = pp['tanggal_selesai']?.toString() ?? '-';
         }
         _nextRedeem = data['next_redeem'] ?? _nextRedeem;
         _pencairanMenunggu = data['pencairan_menunggu'];
@@ -404,6 +388,12 @@ class _WargaDashboardState extends State<WargaDashboard>
     // AnnotatedRegion dihapus: AppBar sudah mengatur systemOverlayStyle.light
     // (ikon status bar terang di atas hijau). Wrapper lama menyatakan "dark"
     // sehingga membingungkan dan berisiko ikon gelap di atas hijau.
+    final roleData = _currentUser?['role_data'];
+    final statusVerifikasi = roleData is Map
+        ? roleData['status_verifikasi']?.toString()
+        : null;
+    final isPendingVerification = statusVerifikasi == 'menunggu';
+
     return Scaffold(
       backgroundColor: AppColors.canvasWarm,
       appBar: _buildAppBar(),
@@ -411,7 +401,9 @@ class _WargaDashboardState extends State<WargaDashboard>
         currentIndex: 0,
         onTap: onNavTap,
         onScanTap: onScanTap,
-        child: RefreshIndicator(
+        child: isPendingVerification
+            ? _buildPendingVerification()
+            : RefreshIndicator(
           color: AppColors.accentGreen,
           onRefresh: _loadAllData,
           child: FadeTransition(
@@ -424,16 +416,16 @@ class _WargaDashboardState extends State<WargaDashboard>
                 ),
                 padding: const EdgeInsets.only(bottom: 32),
                 children: [
-                  _buildGreeting(),
-                  _buildPocketCard(),
+                  EcoReveal(child: _buildGreeting()),
+                  EcoReveal(delayMs: 60, child: _buildPocketCard()),
                   const SizedBox(height: 16),
-                  _buildCta(),
+                  EcoReveal(delayMs: 120, child: _buildCta()),
                   const SizedBox(height: 32),
-                  _buildKontribusi(),
+                  EcoReveal(delayMs: 180, child: _buildKontribusi()),
                   const SizedBox(height: 32),
-                  _buildAktivitas(),
+                  EcoReveal(delayMs: 240, child: _buildAktivitas()),
                   const SizedBox(height: 32),
-                  _buildKlasemen(),
+                  EcoReveal(delayMs: 300, child: _buildKlasemen()),
                 ],
               ),
             ),
@@ -449,11 +441,168 @@ class _WargaDashboardState extends State<WargaDashboard>
   }
 
   // ---------------------------------------------------------------------------
+  // PENDING VERIFICATION — warga 'menunggu' hanya bisa melihat status & QR
+  // registrasi; semua fitur diblokir (juga ditegakkan di backend).
+  // ---------------------------------------------------------------------------
+  Widget _buildPendingVerification() {
+    final roleData = _currentUser?['role_data'];
+    final roleMap = roleData is Map ? roleData : const {};
+    final idPengguna = _currentUser?['id_pengguna']?.toString() ?? '';
+    final nomorTiket = roleMap['nomor_tiket']?.toString() ?? '-';
+    final nama = _currentUser?['nama_lengkap']?.toString() ?? _fallbackName;
+    final payload = buildWargaQrPayload(
+      idPengguna: idPengguna,
+      nomorTiket: nomorTiket == '-' ? null : nomorTiket,
+    );
+
+    return ListView(
+      physics: const AlwaysScrollableScrollPhysics(
+        parent: BouncingScrollPhysics(),
+      ),
+      padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
+      children: [
+        Container(
+          width: double.infinity,
+          padding: const EdgeInsets.all(24),
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(20),
+            border: Border.all(color: AppColors.borderLight, width: 1),
+            boxShadow: const [
+              BoxShadow(
+                color: Color(0x0D000000),
+                blurRadius: 16,
+                offset: Offset(0, 6),
+              ),
+            ],
+          ),
+          child: Column(
+            children: [
+              Container(
+                width: 64,
+                height: 64,
+                decoration: BoxDecoration(
+                  color: AppColors.goldLightTint.withValues(alpha: 0.25),
+                  shape: BoxShape.circle,
+                  border: Border.all(
+                    color: AppColors.prestigeGold.withValues(alpha: 0.6),
+                    width: 1.5,
+                  ),
+                ),
+                child: const Icon(
+                  Icons.hourglass_top_rounded,
+                  color: AppColors.prestigeGold,
+                  size: 30,
+                ),
+              ),
+              const SizedBox(height: 14),
+              Text(
+                'Menunggu Verifikasi',
+                style: AppTypography.h3().copyWith(fontSize: 18),
+                textAlign: TextAlign.center,
+              ),
+              const SizedBox(height: 6),
+              Text(
+                'Halo $nama, akun Anda sudah terdaftar tetapi belum '
+                'diaktifkan oleh pengurus. Tunjukkan QR di bawah ini '
+                'kepada pengurus di posko untuk verifikasi domisili.',
+                style: AppTypography.bodySmall(
+                  color: AppColors.textSecondary,
+                ),
+                textAlign: TextAlign.center,
+              ),
+              const SizedBox(height: 18),
+              Container(
+                padding: const EdgeInsets.all(14),
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(16),
+                  border: Border.all(
+                    color: AppColors.brandEmerald.withValues(alpha: 0.35),
+                    width: 1.5,
+                  ),
+                ),
+                child: QrImageView(
+                  data: payload,
+                  version: QrVersions.auto,
+                  size: 180,
+                  backgroundColor: Colors.white,
+                  eyeStyle: const QrEyeStyle(
+                    eyeShape: QrEyeShape.square,
+                    color: AppColors.brandEmerald,
+                  ),
+                  dataModuleStyle: const QrDataModuleStyle(
+                    dataModuleShape: QrDataModuleShape.square,
+                    color: AppColors.brandEmerald,
+                  ),
+                ),
+              ),
+              const SizedBox(height: 14),
+              Container(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                decoration: BoxDecoration(
+                  color: AppColors.mintWash,
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: Text(
+                  'No. Tiket: $nomorTiket',
+                  style: const TextStyle(
+                    fontFamily: 'Poppins',
+                    fontSize: 13,
+                    fontWeight: FontWeight.w700,
+                    color: AppColors.brandEmerald,
+                  ),
+                ),
+              ),
+              const SizedBox(height: 20),
+              SizedBox(
+                width: double.infinity,
+                child: OutlinedButton.icon(
+                  onPressed: () async {
+                    await AuthService().logout();
+                    if (!mounted) return;
+                    Navigator.pushNamedAndRemoveUntil(
+                      context,
+                      '/login',
+                      (route) => false,
+                    );
+                  },
+                  icon: const Icon(Icons.logout_rounded, size: 18),
+                  label: const Text('Keluar'),
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: AppColors.error,
+                    side: const BorderSide(color: AppColors.error),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    padding: const EdgeInsets.symmetric(vertical: 14),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 16),
+        Text(
+          'Setelah pengurus memverifikasi akun Anda, semua fitur '
+          'Eco Plamo akan terbuka otomatis.',
+          style: AppTypography.bodySmall(color: AppColors.textSecondary),
+          textAlign: TextAlign.center,
+        ),
+      ],
+    );
+  }
+
+  // ---------------------------------------------------------------------------
   // TOP APP BAR (Figma Page 17)
   // ---------------------------------------------------------------------------
   PreferredSizeWidget _buildAppBar() {
     return AppBar(
-      backgroundColor: AppColors.houseGreen,
+      backgroundColor: Colors.transparent,
+      flexibleSpace: Container(
+        decoration: BoxDecoration(gradient: AppColors.heroGradient),
+      ),
       foregroundColor: Colors.white, // 6.4:1
       scrolledUnderElevation: 0,
       systemOverlayStyle: SystemUiOverlayStyle.light,
@@ -634,6 +783,12 @@ class _WargaDashboardState extends State<WargaDashboard>
               ],
             ),
           ),
+          const SizedBox(width: 8),
+          const EcoIllustration(
+            asset: 'eco-conscious_oqny',
+            size: 72,
+            fallbackIcon: Icons.eco_rounded,
+          ),
         ],
       ),
     );
@@ -648,7 +803,7 @@ class _WargaDashboardState extends State<WargaDashboard>
       margin: const EdgeInsets.symmetric(horizontal: 16),
       padding: const EdgeInsets.all(24),
       decoration: BoxDecoration(
-        color: AppColors.houseGreen,
+        gradient: AppColors.heroGradient,
         borderRadius: BorderRadius.circular(28),
         boxShadow: [
           BoxShadow(
@@ -691,7 +846,7 @@ class _WargaDashboardState extends State<WargaDashboard>
             excludeSemantics:
                 true, // bacakan label ini, bukan "titik titik titik"
             label: _balanceVisible
-                ? 'Saldo ${_rupiah(_saldo)}. Ketuk untuk menyembunyikan saldo'
+                ? 'Saldo ${formatRupiah(_saldo)}. Ketuk untuk menyembunyikan saldo'
                 : 'Saldo disembunyikan. Ketuk untuk menampilkan saldo',
             onTap: _toggleBalance,
             child: GestureDetector(
@@ -700,7 +855,6 @@ class _WargaDashboardState extends State<WargaDashboard>
               child: ConstrainedBox(
                 constraints: const BoxConstraints(minHeight: _kTarget),
                 child: Row(
-                  mainAxisSize: MainAxisSize.min,
                   children: [
                     Flexible(
                       child: AnimatedSwitcher(
@@ -714,7 +868,7 @@ class _WargaDashboardState extends State<WargaDashboard>
                           child: Text(
                             _balanceVisible
                                 ? _balanceText
-                                : 'Rp \u25CF\u25CF\u25CF\u25CF\u25CF\u25CF',
+                                : 'Rp ******',
                             style: AppTypography.displayBold(
                               color: Colors.white, // 6.4–9.5:1
                             ),
@@ -749,7 +903,7 @@ class _WargaDashboardState extends State<WargaDashboard>
               ),
               const SizedBox(width: 8),
               Text(
-                _rupiah(_minPencairan),
+                formatRupiah(_minPencairan),
                 style: AppTypography.caption(
                   color: Colors.white,
                 ).copyWith(fontWeight: FontWeight.w700),
@@ -775,7 +929,7 @@ class _WargaDashboardState extends State<WargaDashboard>
           Divider(height: 1, color: _onGreen(0.14)),
           const SizedBox(height: 16),
 
-          // Next redeem
+          // Tanggal Redeem
           Row(
             children: [
               Icon(
@@ -789,7 +943,7 @@ class _WargaDashboardState extends State<WargaDashboard>
                   TextSpan(
                     children: [
                       TextSpan(
-                        text: 'Next Redeem: ',
+                        text: 'Tanggal Redeem: ',
                         style: AppTypography.caption(color: _onGreen()),
                       ),
                       TextSpan(
@@ -875,7 +1029,7 @@ class _WargaDashboardState extends State<WargaDashboard>
                   const SizedBox(width: 12),
                   Expanded(
                     child: Text(
-                      'Pengajuan pencairan ${_rupiah(pendingNominal)} sedang menunggu validasi pengurus.',
+                      'Pengajuan pencairan ${formatRupiah(pendingNominal)} sedang menunggu validasi pengurus.',
                       style: AppTypography.bodyMedium(
                         color: AppColors.textPrimary,
                       ).copyWith(height: 1.4),
@@ -1257,7 +1411,7 @@ class _WargaDashboardState extends State<WargaDashboard>
       _KontribusiItem(
         icon: Icons.payments_outlined,
         title: 'Total Dicairkan',
-        value: _rupiah(totalCair),
+        value: formatRupiah(totalCair),
         unit: 'Keseluruhan',
         accent: AppColors.infoDark,
       ),
@@ -1412,15 +1566,23 @@ class _WargaDashboardState extends State<WargaDashboard>
             decoration: _cardDecoration(),
             child: activities.isEmpty
                 ? Padding(
-                    padding: const EdgeInsets.all(20),
-                    child: Center(
-                      child: Text(
-                        'Belum ada setoran. Saldo dan riwayat akan muncul setelah pengurus mencatat timbangan.',
-                        style: AppTypography.bodySmall(
-                          color: AppColors.textSecondary,
-                        ).copyWith(height: 1.5),
-                        textAlign: TextAlign.center,
-                      ),
+                    padding: const EdgeInsets.symmetric(vertical: 12),
+                    child: Column(
+                      children: [
+                        const EcoIllustration(
+                          asset: 'plants_md5c',
+                          size: 90,
+                          fallbackIcon: Icons.eco_rounded,
+                        ),
+                        const SizedBox(height: 8),
+                        Text(
+                          'Belum ada setoran. Saldo dan riwayat akan muncul setelah pengurus mencatat timbangan.',
+                          style: AppTypography.bodySmall(
+                            color: AppColors.textSecondary,
+                          ).copyWith(height: 1.5),
+                          textAlign: TextAlign.center,
+                        ),
+                      ],
                     ),
                   )
                 : Column(
@@ -1438,12 +1600,14 @@ class _WargaDashboardState extends State<WargaDashboard>
                                   width: 44,
                                   height: 44,
                                   decoration: BoxDecoration(
-                                    color: AppColors.mintWash,
+                                    color: activities[i]
+                                        .color
+                                        .withValues(alpha: 0.12),
                                     borderRadius: BorderRadius.circular(12),
                                   ),
                                   child: Icon(
                                     activities[i].icon,
-                                    color: AppColors.accentGreen,
+                                    color: activities[i].color,
                                     size: 22,
                                   ),
                                 ),
@@ -1782,7 +1946,7 @@ class _WargaDashboardState extends State<WargaDashboard>
                   Container(
                     padding: const EdgeInsets.all(20),
                     decoration: BoxDecoration(
-                      color: AppColors.houseGreen,
+                      gradient: AppColors.heroGradient,
                       borderRadius: BorderRadius.circular(20),
                     ),
                     child: Column(
@@ -1807,7 +1971,7 @@ class _WargaDashboardState extends State<WargaDashboard>
                             ),
                             if (kurang > 0)
                               Text(
-                                'Kurang ${_rupiah(kurang)}',
+                                'Kurang ${formatRupiah(kurang)}',
                                 style: AppTypography.caption(color: Colors.white),
                               ),
                           ],
@@ -1823,7 +1987,7 @@ class _WargaDashboardState extends State<WargaDashboard>
                                 ),
                               )
                             : Text(
-                                _rupiah(_saldo),
+                                formatRupiah(_saldo),
                                 style: AppTypography.h1(color: Colors.white),
                               ),
                         const SizedBox(height: 12),
@@ -1835,7 +1999,7 @@ class _WargaDashboardState extends State<WargaDashboard>
                               style: AppTypography.caption(color: _onGreen()),
                             ),
                             Text(
-                              'Min. ${_rupiah(_minPencairan)}',
+                              'Min. ${formatRupiah(_minPencairan)}',
                               style: AppTypography.caption(color: _onGreen()),
                             ),
                           ],
@@ -1871,13 +2035,13 @@ class _WargaDashboardState extends State<WargaDashboard>
                       child: Row(
                         children: [
                           const Icon(
-                            Icons.info_outline_rounded,
+                            Icons.account_balance_wallet_outlined,
                             color: AppColors.accentGreen,
                             size: 18,
                           ),
                           const SizedBox(width: 10),
                           Text(
-                            'Maks. pencairan: ${_rupiah(_maksimalPerWarga)} per warga',
+                            'Maks. pencairan: ${formatRupiah(_maksimalPerWarga)} per warga',
                             style: AppTypography.caption(
                               color: AppColors.accentGreen,
                             ).copyWith(fontWeight: FontWeight.w600, fontSize: 13),
@@ -1901,14 +2065,14 @@ class _WargaDashboardState extends State<WargaDashboard>
                       child: Row(
                         children: [
                           const Icon(
-                            Icons.info_outline_rounded,
+                            Icons.warning_rounded,
                             color: AppColors.warningDark,
                             size: 22,
                           ),
                           const SizedBox(width: 12),
                           Expanded(
                             child: Text(
-                              'Saldo belum cukup. Kumpulkan ${_rupiah(kurang)} lagi untuk mengajukan pencairan.',
+                              'Saldo belum cukup. Kumpulkan ${formatRupiah(kurang)} lagi untuk mengajukan pencairan.',
                               style: AppTypography.caption(
                                 color: AppColors.textSecondary,
                               ).copyWith(height: 1.4),
@@ -1927,7 +2091,7 @@ class _WargaDashboardState extends State<WargaDashboard>
                       for (final v in const [50000, 100000, 150000]) ...[
                         Expanded(
                           child: _NominalChip(
-                            label: _rupiah(v),
+                            label: formatRupiah(v),
                             selected: false,
                             enabled: !jadwalTutup && kurang == 0,
                             onTap: () {},
@@ -2030,7 +2194,8 @@ class _WargaDashboardState extends State<WargaDashboard>
                             setModalState(
                               () => _isSubmittingPencairan = true,
                             );
-                            final result = await _authService.ajukanPencairan(
+                            final messenger = ScaffoldMessenger.of(context);
+                            final result = await _wargaService.ajukanPencairan(
                               nominal: _saldo.toDouble(),
                             );
                             setModalState(
@@ -2039,18 +2204,15 @@ class _WargaDashboardState extends State<WargaDashboard>
                             if (!ctx2.mounted) return;
                             Navigator.pop(ctx2);
                             final success = result['success'] == true;
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              SnackBar(
-                                content: Text(
-                                  result['message'] ??
-                                      (success
-                                          ? 'Pengajuan pencairan berhasil dikirim!'
-                                          : 'Gagal mengajukan pencairan.'),
-                                ),
-                                backgroundColor: success
-                                    ? AppColors.accentGreen
-                                    : AppColors.error,
-                              ),
+                            showEcoSnackOn(
+                              messenger,
+                              result['message'] ??
+                                  (success
+                                      ? 'Pengajuan pencairan berhasil dikirim!'
+                                      : 'Gagal mengajukan pencairan.'),
+                              kind: success
+                                  ? EcoSnackKind.success
+                                  : EcoSnackKind.error,
                             );
                             if (success) _loadDashboardData();
                           },
@@ -2061,7 +2223,7 @@ class _WargaDashboardState extends State<WargaDashboard>
                       child: Text(
                         !_jadwalAktif
                             ? 'Pencairan tidak tersedia - jadwal sedang ditutup'
-                            : 'Tombol aktif setelah saldo mencapai ${_rupiah(_minPencairan)}',
+                            : 'Tombol aktif setelah saldo mencapai ${formatRupiah(_minPencairan)}',
                         style: AppTypography.caption(),
                         textAlign: TextAlign.center,
                       ),
@@ -2082,7 +2244,6 @@ class _WargaDashboardState extends State<WargaDashboard>
 // =============================================================================
 class _NominalChip extends StatelessWidget {
   final String label;
-  final String? semanticLabel;
   final bool selected;
   final bool enabled;
   final VoidCallback onTap;
@@ -2092,7 +2253,6 @@ class _NominalChip extends StatelessWidget {
     required this.selected,
     required this.enabled,
     required this.onTap,
-    this.semanticLabel,
   });
 
   @override
@@ -2112,7 +2272,7 @@ class _NominalChip extends StatelessWidget {
       button: true,
       selected: selected,
       enabled: enabled,
-      label: semanticLabel ?? label,
+      label: label,
       excludeSemantics: true,
       onTap: enabled ? onTap : null,
       child: Material(
@@ -2184,6 +2344,7 @@ class _AktivitasData {
   final String date;
   final String nominal;
   final IconData icon;
+  final Color color;
 
   const _AktivitasData({
     required this.title,
@@ -2191,6 +2352,7 @@ class _AktivitasData {
     required this.date,
     required this.nominal,
     required this.icon,
+    required this.color,
   });
 }
 
