@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../../services/auth_service.dart';
 import '../../services/notifikasi_service.dart';
+import '../../services/realtime_service.dart';
 import '../../services/warga_service.dart';
 import '../../theme/app_colors.dart';
 import '../../theme/app_typography.dart';
@@ -151,6 +152,7 @@ class _WargaDashboardState extends State<WargaDashboard>
     super.initState();
     _initAnimations();
     _loadAllData();
+    RealtimeService.instance.ensureConnected();
   }
 
   void _initAnimations() {

@@ -6,6 +6,7 @@ use App\Http\Controllers\PengurusController;
 use App\Http\Controllers\DlhController;
 use App\Http\Controllers\KatalogController;
 use App\Http\Controllers\NotifikasiController;
+use Illuminate\Broadcasting\BroadcastController;
 use Illuminate\Support\Facades\Route;
 
 // Authentication routes (Public)
@@ -40,6 +41,10 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::post('/logout', [AuthController::class, 'logout']);
     Route::post('/profile/update', [AuthController::class, 'updateProfile']);
     Route::post('/profile/change-password', [AuthController::class, 'changePassword']);
+
+    // ── Auth endpoint untuk private channel (mobile pakai Bearer token,
+    //    bukan session web — route /broadcasting/auth bawaan hanya 'web') ──
+    Route::match(['get', 'post'], '/broadcasting/auth', [BroadcastController::class, 'authenticate']);
 
     // ── Notifikasi Multi-Channel (US-11) ─────────────────────────────────────
     Route::get('/notifikasi', [NotifikasiController::class, 'index']);

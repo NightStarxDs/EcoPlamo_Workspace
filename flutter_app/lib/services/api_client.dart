@@ -6,6 +6,7 @@ import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 import '../app_navigator.dart';
 import 'notifikasi_service.dart';
+import 'realtime_service.dart';
 
 /// Infrastruktur API bersama: penyimpanan token/user, base URL,
 /// header otorisasi, dan penanganan 401 global.
@@ -48,6 +49,7 @@ class ApiClient {
     remove(keyToken);
     remove(keyUser);
     NotifikasiService.reset();
+    RealtimeService.instance.disconnect();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       appNavigatorKey.currentState?.pushNamedAndRemoveUntil(
         '/login',

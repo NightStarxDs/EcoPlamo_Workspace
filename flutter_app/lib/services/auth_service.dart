@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:http/http.dart' as http;
 import 'api_client.dart';
 import 'notifikasi_service.dart';
+import 'realtime_service.dart';
 
 /// Autentikasi & sesi: login, register, profil, ganti password.
 /// Penyimpanan token/user dan infrastruktur HTTP ada di [ApiClient];
@@ -49,6 +50,7 @@ class AuthService {
         await ApiClient.setString(ApiClient.keyToken, token);
         await ApiClient.setString(ApiClient.keyUser, jsonEncode(user));
         ApiClient.resetSessionExpired();
+        RealtimeService.instance.reset();
 
         return {
           'success': true,
@@ -150,6 +152,7 @@ class AuthService {
             await ApiClient.setString(ApiClient.keyUser, jsonEncode(user));
           }
           ApiClient.resetSessionExpired();
+          RealtimeService.instance.reset();
         }
         return {
           'success': true,
@@ -295,6 +298,7 @@ class AuthService {
       await ApiClient.remove(ApiClient.keyToken);
       await ApiClient.remove(ApiClient.keyUser);
       NotifikasiService.reset();
+      RealtimeService.instance.disconnect();
     }
   }
 

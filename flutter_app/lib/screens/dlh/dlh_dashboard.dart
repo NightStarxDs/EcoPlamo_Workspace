@@ -5,6 +5,7 @@ import '../../services/api_client.dart';
 import '../../services/auth_service.dart';
 import '../../services/dlh_service.dart';
 import '../../services/notifikasi_service.dart';
+import '../../services/realtime_service.dart';
 import '../../theme/app_colors.dart';
 import '../../theme/app_typography.dart';
 import '../../utils/format_rupiah.dart';
@@ -93,6 +94,7 @@ class _DlhDashboardState extends State<DlhDashboard>
     _selectedTahun = now.year;
     _initAnimations();
     _loadData();
+    RealtimeService.instance.ensureConnected();
   }
 
   void _initAnimations() {
