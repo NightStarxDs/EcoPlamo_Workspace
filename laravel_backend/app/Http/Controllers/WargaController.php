@@ -134,7 +134,7 @@ class WargaController extends Controller
                 $klasemen[] = [
                     'rank' => $rank++,
                     'nama' => $wargaItem->user->nama_lengkap,
-                    'blok' => $wargaItem->alamat ?? 'Blok A',
+                    'blok' => $wargaItem->alamat ?? '—',
                     'total_kg' => (float) $item->total_kg,
                     'total_rp' => (float) $item->total_rp,
                     'is_current_user' => $wargaItem->id_pengguna === $warga->id_pengguna,
@@ -263,7 +263,7 @@ class WargaController extends Controller
 
         $request->validate([
             'items' => 'required|array|min:1',
-            'items.*.id_kategori' => 'required|exists:kategori_sampah,id_kategori',
+            'items.*.id_kategori' => 'required|exists:kategori_sampah,id_kategori,status,aktif',
             'items.*.berat_kg' => 'required|numeric|min:0.1',
             'catatan' => 'nullable|string|max:500',
         ]);

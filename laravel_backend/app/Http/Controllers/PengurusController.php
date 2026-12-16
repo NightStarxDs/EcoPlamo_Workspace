@@ -181,6 +181,18 @@ class PengurusController extends Controller
      */
     public function setujuiWarga(Request $request, $id_pengguna)
     {
+        $validator = Validator::make($request->all(), [
+            'uang_pendaftaran' => 'nullable|numeric|min:0',
+            'catatan' => 'nullable|string|max:500',
+        ]);
+
+        if ($validator->fails()) {
+            return response()->json([
+                'success' => false,
+                'message' => $validator->errors()->first(),
+            ], 422);
+        }
+
         $warga = Warga::with('user')->find($id_pengguna);
 
         if (!$warga) {
@@ -188,6 +200,13 @@ class PengurusController extends Controller
                 'success' => false,
                 'message' => 'Data warga tidak ditemukan.',
             ], 404);
+        }
+
+        if (($warga->status_verifikasi ?? 'menunggu') === 'terverifikasi') {
+            return response()->json([
+                'success' => false,
+                'message' => 'Warga ini sudah terverifikasi sebelumnya.',
+            ], 422);
         }
 
         $petugas = $request->user();
@@ -448,7 +467,7 @@ class PengurusController extends Controller
         $request->validate([
             'id_warga' => 'required|exists:warga,id_pengguna',
             'items' => 'required|array|min:1',
-            'items.*.id_kategori' => 'required|exists:kategori_sampah,id_kategori',
+            'items.*.id_kategori' => 'required|exists:kategori_sampah,id_kategori,status,aktif',
             'items.*.berat_kg' => 'required|numeric|min:0.1',
         ]);
 
@@ -467,8 +486,8 @@ class PengurusController extends Controller
 
             foreach ($request->items as $item) {
                 $kategori = KategoriSampah::findOrFail($item['id_kategori']);
-                $berat = (float) $item['berat_kg'];
-                $subtotal = $berat * (float) $kategori->harga_per_kg;
+                $berat = round((float) $item['berat_kg'], 2);
+                $subtotal = round($berat * (float) $kategori->harga_per_kg, 2);
 
                 $totalBerat += $berat;
                 $totalNilai += $subtotal;

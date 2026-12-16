@@ -66,6 +66,7 @@ class _DlhDashboardState extends State<DlhDashboard>
   late final AnimationController _entranceController;
   late final Animation<double> _bodyFade;
   late final Animation<Offset> _bodySlide;
+  bool _animStarted = false;
 
   Map<String, dynamic> _overview = {
     'total_rt_rw': 0,
@@ -112,7 +113,19 @@ class _DlhDashboardState extends State<DlhDashboard>
         curve: const Cubic(0.16, 1, 0.3, 1),
       ),
     );
-    _entranceController.forward();
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_animStarted) return;
+    _animStarted = true;
+    // WCAG 2.3.3 — lewati animasi jika OS meminta "kurangi gerakan".
+    if (MediaQuery.disableAnimationsOf(context)) {
+      _entranceController.value = 1;
+    } else {
+      _entranceController.forward();
+    }
   }
 
   Future<void> _loadData() async {
