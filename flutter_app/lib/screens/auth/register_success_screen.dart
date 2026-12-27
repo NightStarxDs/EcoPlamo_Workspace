@@ -5,6 +5,7 @@ import '../../theme/app_colors.dart';
 import '../../theme/app_typography.dart';
 import '../../utils/qr_payload.dart';
 import '../../widgets/eco_button.dart';
+import '../../widgets/eco_illustration.dart';
 import '../../widgets/eco_logo.dart';
 import '../../widgets/eco_snackbar.dart';
 
@@ -50,7 +51,7 @@ class RegisterSuccessScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final statusBarHeight = MediaQuery.of(context).padding.top;
+    final statusBarHeight = MediaQuery.paddingOf(context).top;
 
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: SystemUiOverlayStyle.light,
@@ -113,6 +114,19 @@ class RegisterSuccessScreen extends StatelessWidget {
                       ),
                     ),
                   ],
+                ),
+              ),
+
+              // Ilustrasi sukses — memberi momen "perayaan" setelah daftar
+              const Padding(
+                padding: EdgeInsets.only(top: 20),
+                child: Center(
+                  child: EcoIllustration(
+                    asset: 'success_288d',
+                    size: 120,
+                    fallbackIcon: Icons.celebration_rounded,
+                    semanticsLabel: 'Ilustrasi pendaftaran berhasil',
+                  ),
                 ),
               ),
 
