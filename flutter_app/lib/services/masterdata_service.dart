@@ -12,25 +12,43 @@ class MasterdataService {
 
   // ── Pengumuman ─────────────────────────────────────────────────────────────
 
-  /// GET /api/pengumuman
-  Future<List<Map<String, dynamic>>> getPengumumanList() async {
+  /// GET /api/pengumuman?q=&page=&per_page=
+  /// Mengembalikan {'items', 'hasMore', 'total'}.
+  Future<Map<String, dynamic>> getPengumumanList({
+    String? q,
+    int page = 1,
+    int perPage = 20,
+  }) async {
     try {
       final baseUrl = await _api.getBaseUrl();
       final headers = await _api.authHeaders();
+      final query = <String, String>{
+        'page': '$page',
+        'per_page': '$perPage',
+      };
+      if (q != null && q.trim().isNotEmpty) query['q'] = q.trim();
+      final uri = Uri.parse('$baseUrl/pengumuman').replace(
+        queryParameters: query,
+      );
       final response = await http
-          .get(Uri.parse('$baseUrl/pengumuman'), headers: headers)
+          .get(uri, headers: headers)
           .timeout(const Duration(seconds: 10));
       _api.checkAuth(response);
       if (response.statusCode == 200) {
         final data = jsonDecode(response.body);
-        final list = data['data'] ?? data;
+        final list = data['data'];
         if (list is List) {
-          return list.map((e) => Map<String, dynamic>.from(e)).toList();
+          final meta = data['meta'] as Map<String, dynamic>?;
+          return {
+            'items': list.map((e) => Map<String, dynamic>.from(e)).toList(),
+            'hasMore': meta?['has_more'] == true,
+            'total': (meta?['total'] as num?)?.toInt() ?? list.length,
+          };
         }
       }
-      return [];
+      return {'items': <Map<String, dynamic>>[], 'hasMore': false};
     } catch (_) {
-      return [];
+      return {'items': <Map<String, dynamic>>[], 'hasMore': false};
     }
   }
 
