@@ -124,7 +124,13 @@ class ApiClient {
   Future<String> getBaseUrl() async {
     final customUrl = await getString(keyBaseUrl);
     if (customUrl != null && customUrl.trim().isNotEmpty) {
-      return customUrl.trim();
+      final url = customUrl.trim();
+      // Di mobile (Android/iOS), custom URL http:// diabaikan untuk keamanan
+      // dan diganti dengan default HTTPS production
+      if (!kIsWeb && (Platform.isAndroid || Platform.isIOS) && url.startsWith('http://')) {
+        return getDefaultBaseUrl();
+      }
+      return url;
     }
     return getDefaultBaseUrl();
   }
@@ -174,6 +180,7 @@ class ApiClient {
     return {
       'Content-Type': 'application/json',
       'Accept': 'application/json',
+      'User-Agent': 'EcoPlamoApp/1.0 (Flutter)',
       if (token != null) 'Authorization': 'Bearer $token',
     };
   }
