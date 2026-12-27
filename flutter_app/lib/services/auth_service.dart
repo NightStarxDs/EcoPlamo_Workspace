@@ -29,10 +29,7 @@ class AuthService {
       final response = await http
           .post(
             url,
-            headers: {
-              'Content-Type': 'application/json',
-              'Accept': 'application/json',
-            },
+            headers: await _api.authHeaders(),
             body: jsonEncode({
               'no_whatsapp': noWhatsapp.trim(),
               'password': password,
