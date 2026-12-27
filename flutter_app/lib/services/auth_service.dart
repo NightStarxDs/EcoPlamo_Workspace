@@ -108,7 +108,10 @@ class AuthService {
       final response = await http
           .post(
             url,
-            headers: await _api.authHeaders(),
+            headers: {
+              'Content-Type': 'application/json',
+              'Accept': 'application/json',
+            },
             body: jsonEncode({
               'nama_lengkap': namaLengkap.trim(),
               'no_whatsapp': noWhatsapp.trim(),
@@ -278,7 +281,11 @@ class AuthService {
         await http
             .post(
               url,
-              headers: await _api.authHeaders(),
+              headers: {
+                'Content-Type': 'application/json',
+                'Accept': 'application/json',
+                'Authorization': 'Bearer $token',
+              },
             )
             .timeout(const Duration(seconds: 4));
       }
