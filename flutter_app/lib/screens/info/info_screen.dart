@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../../services/auth_service.dart';
@@ -6,11 +7,13 @@ import '../../theme/app_colors.dart';
 import '../../theme/app_typography.dart';
 import '../../widgets/eco_bottom_nav.dart';
 import '../../widgets/eco_illustration.dart';
+import '../../widgets/eco_load_more.dart';
 import '../../widgets/eco_notif_bell.dart';
 import '../../widgets/eco_responsive_body.dart';
 import '../../widgets/eco_scan_modal.dart';
 import '../../widgets/eco_snackbar.dart';
 import '../pengurus/catat_setoran_screen.dart';
+import 'buat_pengumuman_screen.dart';
 import 'info_detail_screen.dart';
 
 /// Halaman Informasi & Pengumuman (Figma Halaman 9)
@@ -28,7 +31,14 @@ class _InfoScreenState extends State<InfoScreen> {
 
   List<Map<String, dynamic>> _items = [];
   bool _isLoading = true;
+  bool _isLoadingMore = false;
+  bool _hasMore = false;
+  int _page = 1;
+  int _total = 0;
+  static const int _perPage = 20;
+  Timer? _debounce;
   bool _isPengurus = false;
+  bool _isDlh = false;
   String _activeCategory = 'Semua';
   String _searchQuery = '';
 
@@ -41,9 +51,12 @@ class _InfoScreenState extends State<InfoScreen> {
   }
 
   Future<void> _checkRoleAndFetch() async {
-    final isPengurus = await _authService.isPengurus();
+    final role = await _authService.getUserRole();
     if (mounted) {
-      setState(() => _isPengurus = isPengurus);
+      setState(() {
+        _isPengurus = role == 'pengurus';
+        _isDlh = role == 'dlh';
+      });
     }
     await _fetchPengumuman();
   }
@@ -51,31 +64,58 @@ class _InfoScreenState extends State<InfoScreen> {
   @override
   void dispose() {
     _searchController.dispose();
+    _debounce?.cancel();
     super.dispose();
   }
 
-  Future<void> _fetchPengumuman() async {
-    setState(() => _isLoading = true);
-    final data = await _masterdataService.getPengumumanList();
+  Future<void> _fetchPengumuman({bool append = false}) async {
+    if (append) {
+      if (_isLoadingMore || !_hasMore) return;
+      setState(() => _isLoadingMore = true);
+    } else {
+      setState(() {
+        _isLoading = true;
+        _page = 1;
+      });
+    }
+    final res = await _masterdataService.getPengumumanList(
+      q: _searchQuery,
+      page: append ? _page + 1 : 1,
+      perPage: _perPage,
+    );
     if (!mounted) return;
+    final items = (res['items'] as List? ?? const [])
+        .map((e) => Map<String, dynamic>.from(e as Map))
+        .toList();
     setState(() {
-      _items = data;
+      _items = append ? [..._items, ...items] : items;
+      _page = append ? _page + 1 : 1;
+      _hasMore = res['hasMore'] == true;
+      _total = (res['total'] as num?)?.toInt() ?? _items.length;
       _isLoading = false;
+      _isLoadingMore = false;
     });
   }
 
+  void _onSearchChanged(String val) {
+    setState(() => _searchQuery = val);
+    _debounce?.cancel();
+    _debounce = Timer(const Duration(milliseconds: 400), _fetchPengumuman);
+  }
+
+  /// Filter kategori & pencarian di client sebagai cadangan — backend baru
+  /// sudah mencari via param `q` di seluruh data, backend lama memfilter
+  /// item yang ter-load.
   List<Map<String, dynamic>> get _filteredItems {
+    final query = _searchQuery.toLowerCase();
     return _items.where((item) {
       final kategori = item['kategori'] as String? ?? 'Pengumuman';
       final judul = (item['judul'] as String? ?? '').toLowerCase();
       final isi = (item['isi'] as String? ?? '').toLowerCase();
-      final query = _searchQuery.toLowerCase();
-
       final matchesCategory =
           _activeCategory == 'Semua' || kategori == _activeCategory;
       final matchesSearch =
           query.isEmpty || judul.contains(query) || isi.contains(query);
-
       return matchesCategory && matchesSearch;
     }).toList();
   }
@@ -85,12 +125,12 @@ class _InfoScreenState extends State<InfoScreen> {
     if (index == 3) return; // Currently on Info
 
     if (index == 0) {
-      Navigator.pushReplacementNamed(
+      Navigator.pushNamed(
         context,
         _isPengurus ? '/pengurus-dashboard' : '/warga-dashboard',
       );
     } else if (index == 1) {
-      Navigator.pushReplacementNamed(context, '/katalog');
+      Navigator.pushNamed(context, '/katalog');
     } else if (index == 2) {
       if (_isPengurus) {
         Navigator.push(
@@ -101,9 +141,28 @@ class _InfoScreenState extends State<InfoScreen> {
         EcoScanModal.show(context);
       }
     } else if (index == 4) {
-      Navigator.pushReplacementNamed(context, '/profile');
+      Navigator.pushNamed(context, '/profile');
     }
   }
+
+  /// Aksi tombol tengah bottom nav — menyesuaikan role.
+  void _onCenterTap() {
+    HapticFeedback.mediumImpact();
+    if (_isPengurus) {
+      EcoScanModal.showScannerOnly(context);
+    } else if (_isDlh) {
+      EcoScanModal.show(context);
+    } else {
+      Navigator.pushNamed(context, '/warga/ajukan-setoran');
+    }
+  }
+
+  String get _centerLabel =>
+      _isPengurus ? 'Scan' : (_isDlh ? 'QR' : 'Ajukan');
+
+  IconData get _centerIcon => _isPengurus
+      ? Icons.qr_code_scanner
+      : (_isDlh ? Icons.qr_code_rounded : Icons.recycling_rounded);
 
   PreferredSizeWidget _buildAppBar() {
     return AppBar(
@@ -145,330 +204,6 @@ class _InfoScreenState extends State<InfoScreen> {
       actions: [
         const EcoNotifBell(iconSize: 26),
       ],
-    );
-  }
-
-  void _buatPengumumanModal() {
-    final judulCtrl = TextEditingController();
-    final isiCtrl = TextEditingController();
-    String selectedKategori = 'Agenda';
-    bool isSending = false;
-
-    showModalBottomSheet(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
-      builder: (ctx) => StatefulBuilder(
-        builder: (ctx, setMState) {
-          void applyTemplate(String cat, String title, String content) {
-            HapticFeedback.selectionClick();
-            setMState(() {
-              selectedKategori = cat;
-              judulCtrl.text = title;
-              isiCtrl.text = content;
-            });
-          }
-
-          return Container(
-            padding: EdgeInsets.only(
-              left: 20,
-              right: 20,
-              top: 14,
-              bottom: MediaQuery.of(ctx).viewInsets.bottom + 24,
-            ),
-            decoration: const BoxDecoration(
-              color: AppColors.canvasWarm,
-              borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
-            ),
-            child: SingleChildScrollView(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Center(
-                    child: Container(
-                      width: 36,
-                      height: 4,
-                      decoration: BoxDecoration(
-                        color: AppColors.borderLight,
-                        borderRadius: BorderRadius.circular(2),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 16),
-                  Row(
-                    children: [
-                      const CircleAvatar(
-                        radius: 20,
-                        backgroundColor: AppColors.mintWash,
-                        child: Icon(
-                          Icons.campaign_rounded,
-                          color: AppColors.accentGreen,
-                          size: 20,
-                        ),
-                      ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              'Terbitkan Pengumuman Posko',
-                              style: AppTypography.h3(color: AppColors.textPrimary),
-                            ),
-                            const SizedBox(height: 2),
-                            Text(
-                              'Agenda, aturan jadwal, atau edukasi daur ulang',
-                              style: AppTypography.caption(color: AppColors.textSecondary),
-                            ),
-                          ],
-                        ),
-                      ),
-                      Material(
-                        color: Colors.transparent,
-                        borderRadius: BorderRadius.circular(50),
-                        child: InkWell(
-                          borderRadius: BorderRadius.circular(50),
-                          onTap: () => Navigator.pop(ctx),
-                          child: Container(
-                            padding: const EdgeInsets.all(8),
-                            decoration: BoxDecoration(
-                              color: Colors.white,
-                              shape: BoxShape.circle,
-                              border: Border.all(color: AppColors.borderLight),
-                            ),
-                            child: const Icon(
-                              Icons.close_rounded,
-                              size: 18,
-                              color: AppColors.textSecondary,
-                            ),
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 16),
-
-                  // Kategori Pills Starbucks Full-Pill
-                  Text(
-                    'Pilih Kategori:',
-                    style: AppTypography.caption(color: AppColors.textPrimary)
-                        .copyWith(fontWeight: FontWeight.w700),
-                  ),
-                  const SizedBox(height: 8),
-                  SingleChildScrollView(
-                    scrollDirection: Axis.horizontal,
-                    child: Row(
-                      children: ['Agenda', 'Pengumuman', 'Edukasi', 'Aturan Kas'].map((cat) {
-                        final isSel = selectedKategori == cat;
-                        return Padding(
-                          padding: const EdgeInsets.only(right: 8),
-                          child: InkWell(
-                            borderRadius: BorderRadius.circular(50),
-                            onTap: () {
-                              HapticFeedback.selectionClick();
-                              setMState(() => selectedKategori = cat);
-                            },
-                            child: AnimatedContainer(
-                              duration: const Duration(milliseconds: 180),
-                              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
-                              decoration: BoxDecoration(
-                                color: isSel ? AppColors.accentGreen : Colors.white,
-                                borderRadius: BorderRadius.circular(50),
-                                border: Border.all(
-                                  color: isSel ? AppColors.accentGreen : AppColors.borderLight,
-                                ),
-                              ),
-                              child: Text(
-                                cat,
-                                style: TextStyle(
-                                  fontSize: 12,
-                                  fontWeight: isSel ? FontWeight.w700 : FontWeight.w500,
-                                  color: isSel ? Colors.white : AppColors.textPrimary,
-                                ),
-                              ),
-                            ),
-                          ),
-                        );
-                      }).toList(),
-                    ),
-                  ),
-                  const SizedBox(height: 14),
-
-                  // Template Pintar Sekali Sentuh
-                  Text(
-                    'Template Pintar Sekali Sentuh:',
-                    style: AppTypography.caption(color: AppColors.textPrimary)
-                        .copyWith(fontWeight: FontWeight.w700),
-                  ),
-                  const SizedBox(height: 8),
-                  Wrap(
-                    spacing: 8,
-                    runSpacing: 8,
-                    children: [
-                      _quickTemplatePill(
-                        icon: Icons.event_available_rounded,
-                        label: 'Jadwal Penimbangan',
-                        onTap: () => applyTemplate(
-                          'Agenda',
-                          'Jadwal Penimbangan Sampah Rutin Hari Minggu',
-                          'Diberitahukan kepada seluruh warga bank sampah Eco Plamo:\nPenimbangan sampah rutin akan dilaksanakan pada hari Minggu jam 08.00 - 11.00 WIB bertempat di Posko RT.\n\nHarap pilah sampah kering (botol plastik, kardus, kaleng, jelantah) dari rumah dalam keadaan bersih agar proses penimbangan cepat dan tertib.',
-                        ),
-                      ),
-                      _quickTemplatePill(
-                        icon: Icons.savings_outlined,
-                        label: 'Jadwal Kas',
-                        onTap: () => applyTemplate(
-                          'Aturan Kas',
-                          'Jadwal & Aturan Pencairan Saldo Kas Posko',
-                          'Pemberitahuan pencairan kas tabungan sampah posko dibuka untuk periode bulan ini.\n\nKetentuan Pencairan:\n• Warga yang saldonya mencapai batas minimal dapat mengajukan klaim di aplikasi.\n• Terdapat kuota antrean dan batas maksimal pencairan per warga untuk menjaga likuiditas kas.\n• Pengambilan uang tunai dilayani di posko RT pada jam operasional.',
-                        ),
-                      ),
-                      _quickTemplatePill(
-                        icon: Icons.lightbulb_outline_rounded,
-                        label: 'Tips Pemilahan',
-                        onTap: () => applyTemplate(
-                          'Edukasi',
-                          'Tips Pilah Sampah Plastik & Minyak Bernilai Jual Tinggi',
-                          'Bapak/Ibu warga Eco Plamo, botol plastik bening PET dan minyak jelantah memiliki harga beli tertinggi di posko kita!\n\nTips Cepat:\n1. Cuci dan keringkan botol sebelum disetor.\n2. Kumpulkan minyak jelantah dalam jeriken tertutup rapat.\n3. Lipat kardus rata agar mudah ditimbang.',
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 16),
-
-                  Container(
-                    padding: const EdgeInsets.all(14),
-                    decoration: BoxDecoration(
-                      color: Colors.white,
-                      borderRadius: BorderRadius.circular(16),
-                      border: Border.all(color: AppColors.borderLight),
-                    ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        TextField(
-                          controller: judulCtrl,
-                          style: AppTypography.bodyMedium().copyWith(fontWeight: FontWeight.w600),
-                          decoration: InputDecoration(
-                            labelText: 'Judul Informasi / Pengumuman',
-                            hintText: 'Contoh: Jadwal Penimbangan Rutin',
-                            floatingLabelBehavior: FloatingLabelBehavior.always,
-                            border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
-                          ),
-                        ),
-                        const SizedBox(height: 14),
-                        TextField(
-                          controller: isiCtrl,
-                          maxLines: 5,
-                          style: AppTypography.bodyMedium(),
-                          decoration: InputDecoration(
-                            labelText: 'Isi Informasi Pengumuman',
-                            hintText: 'Tuliskan rincian pengumuman untuk seluruh warga…',
-                            floatingLabelBehavior: FloatingLabelBehavior.always,
-                            border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(height: 20),
-
-                  // Tombol Publikasi Full-Pill Starbucks
-                  SizedBox(
-                    width: double.infinity,
-                    height: 48,
-                    child: ElevatedButton(
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: AppColors.accentGreen,
-                        foregroundColor: Colors.white,
-                        elevation: 0,
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(50)),
-                      ),
-                      onPressed: isSending
-                          ? null
-                          : () async {
-                              final j = judulCtrl.text.trim();
-                              final i = isiCtrl.text.trim();
-                              if (j.isEmpty || i.isEmpty) {
-                                showEcoSnack(
-                                  context,
-                                  'Judul dan isi pengumuman wajib diisi.',
-                                  kind: EcoSnackKind.error,
-                                );
-                                return;
-                              }
-                              final messenger = ScaffoldMessenger.of(context);
-                              final nav = Navigator.of(ctx);
-                              setMState(() => isSending = true);
-                              final res = await _masterdataService.buatPengumuman(
-                                judul: j,
-                                isi: i,
-                                kategori: selectedKategori,
-                              );
-                              if (!mounted) return;
-                              nav.pop();
-                              showEcoSnackOn(
-                                messenger,
-                                res['message']?.toString() ?? 'Terkirim.',
-                                kind: res['success'] == true
-                                    ? EcoSnackKind.success
-                                    : EcoSnackKind.error,
-                              );
-                              if (res['success'] == true) _fetchPengumuman();
-                            },
-                      child: isSending
-                          ? const SizedBox(
-                              width: 20,
-                              height: 20,
-                              child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
-                            )
-                          : const Text(
-                              'Terbitkan Pengumuman',
-                              style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, letterSpacing: -0.2),
-                            ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          );
-        },
-      ),
-    );
-  }
-
-  Widget _quickTemplatePill({
-    required IconData icon,
-    required String label,
-    required VoidCallback onTap,
-  }) {
-    return InkWell(
-      borderRadius: BorderRadius.circular(50),
-      onTap: onTap,
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(50),
-          border: Border.all(color: AppColors.borderLight),
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(icon, size: 14, color: AppColors.accentGreen),
-            const SizedBox(width: 5),
-            Text(
-              label,
-              style: const TextStyle(
-                fontSize: 11,
-                color: AppColors.textPrimary,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-          ],
-        ),
-      ),
     );
   }
 
@@ -521,16 +256,26 @@ class _InfoScreenState extends State<InfoScreen> {
               ),
               icon: const Icon(Icons.add_rounded),
               label: const Text('Tambah Info'),
-              onPressed: _buatPengumumanModal,
+              onPressed: () async {
+                final published = await Navigator.push<bool>(
+                  context,
+                  MaterialPageRoute(
+                    builder: (_) => const BuatPengumumanScreen(),
+                  ),
+                );
+                if (published == true) _fetchPengumuman();
+              },
             )
           : null,
       body: EcoResponsiveBody(
         currentIndex: 3,
         onTap: _onNavTap,
-        onScanTap: () => EcoScanModal.show(context),
+        onScanTap: _onCenterTap,
+        centerLabel: _centerLabel,
+        centerIcon: _centerIcon,
         child: RefreshIndicator(
           color: AppColors.primary,
-          onRefresh: _fetchPengumuman,
+          onRefresh: () => _fetchPengumuman(),
           child: CustomScrollView(
             physics: const AlwaysScrollableScrollPhysics(
               parent: BouncingScrollPhysics(),
@@ -543,8 +288,7 @@ class _InfoScreenState extends State<InfoScreen> {
                   padding: const EdgeInsets.fromLTRB(20, 8, 20, 12),
                   child: TextField(
                         controller: _searchController,
-                        onChanged: (val) =>
-                            setState(() => _searchQuery = val),
+                        onChanged: _onSearchChanged,
                         style: AppTypography.formInput(),
                         decoration: InputDecoration(
                           hintText: 'Cari agenda, pengumuman, atau tips...',
@@ -562,7 +306,7 @@ class _InfoScreenState extends State<InfoScreen> {
                                   ),
                                   onPressed: () {
                                     _searchController.clear();
-                                    setState(() => _searchQuery = '');
+                                    _onSearchChanged('');
                                   },
                                 )
                               : null,
@@ -675,7 +419,9 @@ class _InfoScreenState extends State<InfoScreen> {
                         style: AppTypography.sectionTitle(),
                       ),
                       Text(
-                        '${_filteredItems.length} Informasi',
+                        _activeCategory == 'Semua'
+                            ? '$_total Informasi'
+                            : '${_filteredItems.length} Informasi',
                         style: AppTypography.caption(
                           color: AppColors.textMuted,
                         ),
@@ -706,9 +452,9 @@ class _InfoScreenState extends State<InfoScreen> {
                     child: Column(
                       children: [
                         const EcoIllustration(
-                          asset: 'no-data_ig65',
+                          asset: 'search-engines_k649',
                           size: 110,
-                          fallbackIcon: Icons.article_outlined,
+                          fallbackIcon: Icons.search_off_rounded,
                         ),
                         const SizedBox(height: 12),
                         Text('Tidak Ada Informasi', style: AppTypography.h3()),
@@ -732,6 +478,12 @@ class _InfoScreenState extends State<InfoScreen> {
                   ),
                   sliver: SliverList(
                     delegate: SliverChildBuilderDelegate((context, index) {
+                      if (index >= _filteredItems.length) {
+                        return EcoLoadMoreButton(
+                          isLoading: _isLoadingMore,
+                          onPressed: () => _fetchPengumuman(append: true),
+                        );
+                      }
                       final item = _filteredItems[index];
                       return RepaintBoundary(
                         key: ValueKey(item['id'] ?? index),
@@ -740,7 +492,9 @@ class _InfoScreenState extends State<InfoScreen> {
                           child: _buildInfoCard(item),
                         ),
                       );
-                    }, childCount: _filteredItems.length),
+                    },
+                        childCount: _filteredItems.length +
+                            (_hasMore ? 1 : 0)),
                   ),
                 ),
 
@@ -752,7 +506,9 @@ class _InfoScreenState extends State<InfoScreen> {
       bottomNavigationBar: EcoBottomNavBar(
         currentIndex: 3,
         onTap: _onNavTap,
-        onScanTap: () => EcoScanModal.show(context),
+        onScanTap: _onCenterTap,
+        centerLabel: _centerLabel,
+        centerIcon: _centerIcon,
       ),
     );
   }

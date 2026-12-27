@@ -4,7 +4,9 @@ import '../../services/pengurus_service.dart';
 import '../../theme/app_colors.dart';
 import '../../theme/app_typography.dart';
 import '../../utils/format_rupiah.dart';
+import '../../widgets/eco_action_pair.dart';
 import '../../widgets/eco_illustration.dart';
+import '../../widgets/eco_load_more.dart';
 import '../../widgets/eco_snackbar.dart';
 import 'pengaturan_pencairan_sheet.dart';
 
@@ -19,22 +21,49 @@ class KelolaPencairanScreen extends StatefulWidget {
   State<KelolaPencairanScreen> createState() => _KelolaPencairanScreenState();
 }
 
+/// State paginasi per tab status — tiap tab punya halaman & daftar sendiri.
+class _TabPage {
+  final List<Map<String, dynamic>> items = [];
+  int page = 0;
+  bool hasMore = false;
+  bool loading = false;
+  bool loadingMore = false;
+  bool loaded = false;
+}
+
 class _KelolaPencairanScreenState extends State<KelolaPencairanScreen>
     with SingleTickerProviderStateMixin {
   final PengurusService _api = PengurusService();
   late final TabController _tabCtrl;
 
-  List<Map<String, dynamic>> _menunggu = [];
-  List<Map<String, dynamic>> _disetujui = [];
-  List<Map<String, dynamic>> _ditolak = [];
-  bool _isLoading = true;
+  static const _statuses = ['menunggu', 'disetujui', 'ditolak'];
+  static const _perPage = 20;
+
+  static String _tabLabel(String status) => switch (status) {
+        'menunggu' => 'Menunggu',
+        'disetujui' => 'Disetujui',
+        _ => 'Ditolak',
+      };
+
+  final Map<String, _TabPage> _tabs = {
+    for (final s in _statuses) s: _TabPage(),
+  };
+  // null = belum diketahui (backend lama) → label pakai jumlah item ter-load.
+  final Map<String, int?> _counts = {
+    'menunggu': null,
+    'disetujui': null,
+    'ditolak': null,
+  };
   final Set<int> _processingIds = {};
 
   @override
   void initState() {
     super.initState();
     _tabCtrl = TabController(length: 3, vsync: this);
-    _loadData();
+    _tabCtrl.addListener(() {
+      if (!_tabCtrl.indexIsChanging) _loadTab(_statuses[_tabCtrl.index]);
+    });
+    _loadTab('menunggu');
   }
 
   @override
@@ -43,15 +72,47 @@ class _KelolaPencairanScreenState extends State<KelolaPencairanScreen>
     super.dispose();
   }
 
-  Future<void> _loadData() async {
-    setState(() => _isLoading = true);
-    final all = await _api.getPencairanList();
+  Future<void> _loadTab(String status, {bool append = false}) async {
+    final tab = _tabs[status]!;
+    if (append) {
+      if (tab.loadingMore || !tab.hasMore) return;
+      tab.loadingMore = true;
+    } else {
+      tab.loading = true;
+      tab.page = 0;
+    }
+    setState(() {});
+
+    final res = await _api.getPencairanList(
+      status: status,
+      page: tab.page + 1,
+      perPage: _perPage,
+    );
     if (!mounted) return;
     setState(() {
-      _menunggu = all.where((p) => p['status'] == 'menunggu').toList();
-      _disetujui = all.where((p) => p['status'] == 'disetujui').toList();
-      _ditolak = all.where((p) => p['status'] == 'ditolak').toList();
-      _isLoading = false;
+      tab.loading = false;
+      tab.loadingMore = false;
+      final items = (res['items'] as List? ?? const [])
+          .map((e) => Map<String, dynamic>.from(e as Map))
+          .toList();
+      if (append) {
+        tab.items.addAll(items);
+      } else {
+        tab.items
+          ..clear()
+          ..addAll(items);
+      }
+      tab.page += 1;
+      tab.hasMore = res['hasMore'] == true;
+      tab.loaded = true;
+      final counts = res['counts'] as Map?;
+      if (counts != null && counts.isNotEmpty) {
+        for (final s in _statuses) {
+          _counts[s] = (counts[s] as num?)?.toInt();
+        }
+      } else {
+        _counts[status] = tab.items.length;
+      }
     });
   }
 
@@ -146,7 +207,7 @@ class _KelolaPencairanScreenState extends State<KelolaPencairanScreen>
     );
 
     if (result['success'] == true) {
-      await _loadData();
+      await _loadTab(_statuses[_tabCtrl.index]);
     }
   }
 
@@ -178,14 +239,14 @@ class _KelolaPencairanScreenState extends State<KelolaPencairanScreen>
               );
               if (msg != null && mounted) {
                 showEcoSnack(context, msg, kind: EcoSnackKind.success);
-                _loadData();
+                _loadTab(_statuses[_tabCtrl.index]);
               }
             },
           ),
           IconButton(
             icon: const Icon(Icons.refresh_rounded),
             tooltip: 'Muat ulang',
-            onPressed: _loadData,
+            onPressed: () => _loadTab(_statuses[_tabCtrl.index]),
           ),
         ],
         bottom: TabBar(
@@ -196,27 +257,31 @@ class _KelolaPencairanScreenState extends State<KelolaPencairanScreen>
           unselectedLabelColor: Colors.white.withValues(alpha: 0.6),
           labelStyle: AppTypography.caption().copyWith(fontWeight: FontWeight.w700),
           tabs: [
-            Tab(text: 'Menunggu (${_menunggu.length})'),
-            Tab(text: 'Disetujui (${_disetujui.length})'),
-            Tab(text: 'Ditolak (${_ditolak.length})'),
+            for (final s in _statuses)
+              Tab(
+                text:
+                    '${_tabLabel(s)} (${_counts[s] ?? _tabs[s]!.items.length})',
+              ),
           ],
         ),
       ),
-      body: _isLoading
-          ? const Center(child: CircularProgressIndicator(color: AppColors.accentGreen))
-          : TabBarView(
-              controller: _tabCtrl,
-              children: [
-                _buildList(_menunggu, showActions: true),
-                _buildList(_disetujui, showActions: false),
-                _buildList(_ditolak, showActions: false),
-              ],
-            ),
+      body: TabBarView(
+        controller: _tabCtrl,
+        children: [
+          for (final s in _statuses)
+            _buildList(_tabs[s]!, status: s, showActions: s == 'menunggu'),
+        ],
+      ),
     );
   }
 
-  Widget _buildList(List<Map<String, dynamic>> list, {required bool showActions}) {
-    if (list.isEmpty) {
+  Widget _buildList(_TabPage tab, {required String status, required bool showActions}) {
+    if (tab.loading && tab.items.isEmpty) {
+      return const Center(
+        child: CircularProgressIndicator(color: AppColors.accentGreen),
+      );
+    }
+    if (tab.items.isEmpty) {
       return EcoEmptyState(
         illustration: showActions ? 'pending-approval_6cdu' : 'no-data_ig65',
         title: 'Tidak Ada Data',
@@ -229,12 +294,20 @@ class _KelolaPencairanScreenState extends State<KelolaPencairanScreen>
 
     return RefreshIndicator(
       color: AppColors.accentGreen,
-      onRefresh: _loadData,
+      onRefresh: () => _loadTab(status),
       child: ListView.separated(
         padding: const EdgeInsets.all(16),
-        itemCount: list.length,
+        itemCount: tab.items.length + (tab.hasMore ? 1 : 0),
         separatorBuilder: (_, _) => const SizedBox(height: 12),
-        itemBuilder: (_, i) => _pencairanCard(list[i], showActions: showActions),
+        itemBuilder: (_, i) {
+          if (i >= tab.items.length) {
+            return EcoLoadMoreButton(
+              isLoading: tab.loadingMore,
+              onPressed: () => _loadTab(status, append: true),
+            );
+          }
+          return _pencairanCard(tab.items[i], showActions: showActions);
+        },
       ),
     );
   }
@@ -385,52 +458,10 @@ class _KelolaPencairanScreenState extends State<KelolaPencairanScreen>
           ),
           if (showActions) ...[
             const SizedBox(height: 16),
-            Row(
-              children: [
-                Expanded(
-                  child: OutlinedButton.icon(
-                    icon: isProcessing
-                        ? const SizedBox(
-                            width: 18, height: 18,
-                            child: CircularProgressIndicator(
-                                strokeWidth: 2, color: AppColors.error),
-                          )
-                        : const Icon(Icons.close_rounded, size: 20),
-                    label: const Text('Tolak'),
-                    style: OutlinedButton.styleFrom(
-                      foregroundColor: AppColors.error,
-                      side: const BorderSide(color: AppColors.error, width: 2),
-                      padding: const EdgeInsets.symmetric(vertical: 14),
-                      shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(28)),
-                    ),
-                    onPressed:
-                        isProcessing ? null : () => _validasi(p, 'tolak'),
-                  ),
-                ),
-                const SizedBox(width: 14),
-                Expanded(
-                  child: FilledButton.icon(
-                    icon: isProcessing
-                        ? const SizedBox(
-                            width: 18, height: 18,
-                            child: CircularProgressIndicator(
-                                strokeWidth: 2, color: Colors.white),
-                          )
-                        : const Icon(Icons.check_rounded, size: 20),
-                    label: const Text('Setujui'),
-                    style: FilledButton.styleFrom(
-                      backgroundColor: AppColors.accentGreen,
-                      foregroundColor: Colors.white,
-                      padding: const EdgeInsets.symmetric(vertical: 14),
-                      shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(28)),
-                    ),
-                    onPressed:
-                        isProcessing ? null : () => _validasi(p, 'setujui'),
-                  ),
-                ),
-              ],
+            EcoActionPair(
+              isProcessing: isProcessing,
+              onReject: () => _validasi(p, 'tolak'),
+              onApprove: () => _validasi(p, 'setujui'),
             ),
           ],
           if (!showActions && p['validasi_oleh'] != null) ...[
