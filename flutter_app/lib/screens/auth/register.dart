@@ -4,6 +4,7 @@ import '../../services/auth_service.dart';
 import '../../theme/app_colors.dart';
 import '../../theme/app_typography.dart';
 import '../../widgets/eco_button.dart';
+import '../../widgets/eco_illustration.dart';
 import '../../widgets/eco_logo.dart';
 import '../../widgets/eco_snackbar.dart';
 import '../../widgets/eco_text_field.dart';
@@ -255,7 +256,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
   }
 
   Widget _buildHeader(BuildContext context) {
-    final statusBarHeight = MediaQuery.of(context).padding.top;
+    final statusBarHeight = MediaQuery.paddingOf(context).top;
 
     return Container(
       width: double.infinity,
@@ -278,13 +279,21 @@ class _RegisterScreenState extends State<RegisterScreen> {
               color: Colors.white.withValues(alpha: 0.88),
             ).copyWith(fontWeight: FontWeight.w500),
           ),
+          const SizedBox(height: 10),
+          const EcoIllustration(
+            asset: 'nature-benefits_ak6e',
+            size: 64,
+            fallbackIcon: Icons.nature_rounded,
+            fallbackColor: Colors.white70,
+            semanticsLabel: 'Ilustrasi manfaat sampah untuk alam',
+          ),
         ],
       ),
     );
   }
 
   Widget _buildForm() {
-    final reduceMotion = MediaQuery.of(context).disableAnimations;
+    final reduceMotion = MediaQuery.disableAnimationsOf(context);
 
     return Form(
       key: _formKey,

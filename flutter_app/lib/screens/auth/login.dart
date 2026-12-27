@@ -6,6 +6,7 @@ import '../../services/auth_service.dart';
 import '../../theme/app_colors.dart';
 import '../../theme/app_typography.dart';
 import '../../widgets/eco_button.dart';
+import '../../widgets/eco_illustration.dart';
 import '../../widgets/eco_logo.dart';
 import '../../widgets/eco_snackbar.dart';
 import '../../widgets/eco_text_field.dart';
@@ -148,7 +149,7 @@ class _LoginState extends State<Login> with TickerProviderStateMixin {
   }
 
   Future<void> _playOutAnimation() async {
-    if (mounted && MediaQuery.of(context).disableAnimations) return;
+    if (mounted && MediaQuery.disableAnimationsOf(context)) return;
     await _outController.forward();
   }
 
@@ -349,31 +350,29 @@ class _LoginState extends State<Login> with TickerProviderStateMixin {
               Expanded(
                 child: ElevatedButton.icon(
                   onPressed: () async {
-                    Navigator.pop(ctx);
                     final uri = Uri.parse(dlhUrl);
                     try {
                       final canLaunch = await canLaunchUrl(uri);
                       if (canLaunch) {
                         await launchUrl(uri, mode: LaunchMode.externalApplication);
                       } else {
-                        if (!ctx.mounted) return;
-                        showEcoSnack(
-                          ctx,
-                          'Tidak dapat membuka browser. URL: $dlhUrl',
-                          kind: EcoSnackKind.warning,
-                          action: SnackBarAction(
-                            label: 'Salin URL',
-                            onPressed: () {
-                              // Copy URL to clipboard
-                            },
-                          ),
-                        );
+                        // Fallback: coba platformDefault jika externalApplication gagal
+                        try {
+                          await launchUrl(uri, mode: LaunchMode.platformDefault);
+                        } catch (e2) {
+                          if (!ctx.mounted) return;
+                          showEcoSnack(
+                            ctx,
+                            'Tidak dapat membuka browser. URL: $dlhUrl',
+                            kind: EcoSnackKind.warning,
+                          );
+                        }
                       }
                     } catch (e) {
                       if (!ctx.mounted) return;
                       showEcoSnack(
                         ctx,
-                        'Error: Pastikan Laragon web server berjalan',
+                        'Gagal membuka browser: $e',
                         kind: EcoSnackKind.error,
                       );
                     }
@@ -445,7 +444,7 @@ class _LoginState extends State<Login> with TickerProviderStateMixin {
 
   /// Header House Green (#1E3932) dengan Animasi In/Out yang menghormati reduce motion
   Widget _buildAnimatedHeader() {
-    final reduceMotion = MediaQuery.of(context).disableAnimations;
+    final reduceMotion = MediaQuery.disableAnimationsOf(context);
     final headerContent = FittedBox(
       fit: BoxFit.scaleDown,
       child: Padding(
@@ -514,7 +513,7 @@ class _LoginState extends State<Login> with TickerProviderStateMixin {
 
   /// Form Container Kanvas Hangat (#F7F5F0) responsif tanpa shadow berat
   Widget _buildAnimatedFormCard() {
-    final reduceMotion = MediaQuery.of(context).disableAnimations;
+    final reduceMotion = MediaQuery.disableAnimationsOf(context);
     final card = Container(
       width: double.infinity,
       decoration: const BoxDecoration(
@@ -764,7 +763,7 @@ class _LoginState extends State<Login> with TickerProviderStateMixin {
     required double intervalEnd,
     required Widget child,
   }) {
-    if (MediaQuery.of(context).disableAnimations) return child;
+    if (MediaQuery.disableAnimationsOf(context)) return child;
     final staggerAnimation = CurvedAnimation(
       parent: _inController,
       curve: Interval(intervalStart, intervalEnd, curve: Curves.easeOutCubic),
