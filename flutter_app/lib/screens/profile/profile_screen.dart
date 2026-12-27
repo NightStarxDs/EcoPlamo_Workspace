@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import '../../services/api_client.dart';
 import '../../services/auth_service.dart';
 import '../../services/warga_service.dart';
 import '../../theme/app_colors.dart';
@@ -89,9 +90,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
         : (isPengurus ? '/pengurus-dashboard' : '/warga-dashboard');
 
     if (index == 0) {
-      Navigator.pushReplacementNamed(context, homeRoute);
+      Navigator.pushNamed(context, homeRoute);
     } else if (index == 1) {
-      Navigator.pushReplacementNamed(context, '/katalog');
+      Navigator.pushNamed(context, '/katalog');
     } else if (index == 2) {
       if (isPengurus || _isDlh) {
         Navigator.pushNamed(context, homeRoute);
@@ -99,9 +100,30 @@ class _ProfileScreenState extends State<ProfileScreen> {
         EcoScanModal.show(context);
       }
     } else if (index == 3) {
-      Navigator.pushReplacementNamed(context, '/info');
+      Navigator.pushNamed(context, '/info');
     }
   }
+
+  /// Aksi tombol tengah bottom nav — menyesuaikan role:
+  /// warga → ajukan setoran, pengurus → scan QR, DLH → QR profil.
+  void _onCenterTap() {
+    HapticFeedback.mediumImpact();
+    if (_isPengurus) {
+      EcoScanModal.showScannerOnly(context);
+    } else if (_isDlh) {
+      EcoScanModal.show(context);
+    } else {
+      Navigator.pushNamed(context, '/warga/ajukan-setoran');
+    }
+  }
+
+  String get _centerLabel => _isPengurus
+      ? 'Scan'
+      : (_isDlh ? 'QR' : 'Ajukan');
+
+  IconData get _centerIcon => _isPengurus
+      ? Icons.qr_code_scanner
+      : (_isDlh ? Icons.qr_code_rounded : Icons.recycling_rounded);
 
   Future<void> _handleLogout() async {
     final shouldLogout = await showDialog<bool>(
@@ -179,7 +201,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
         builder: (ctx, setSheetState) {
           return Container(
             padding: EdgeInsets.only(
-              bottom: MediaQuery.of(ctx).viewInsets.bottom,
+              bottom: MediaQuery.viewInsetsOf(ctx).bottom,
             ),
             decoration: const BoxDecoration(
               color: AppColors.canvasWarm,
@@ -203,11 +225,18 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   ),
                   const SizedBox(height: 16),
                   Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      Text(
-                        'Edit Profil',
-                        style: AppTypography.h2().copyWith(fontSize: 19),
+                      Expanded(
+                        child: Text(
+                          'Edit Profil',
+                          style: AppTypography.h2().copyWith(fontSize: 19),
+                        ),
+                      ),
+                      const EcoIllustration(
+                        asset: 'personal-settings_8xv3',
+                        size: 44,
+                        fallbackIcon: Icons.manage_accounts_outlined,
+                        fallbackColor: AppColors.accentGreen,
                       ),
                       IconButton(
                         icon: const Icon(Icons.close_rounded),
@@ -327,7 +356,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
         builder: (ctx, setSheetState) {
           return Container(
             padding: EdgeInsets.only(
-              bottom: MediaQuery.of(ctx).viewInsets.bottom,
+              bottom: MediaQuery.viewInsetsOf(ctx).bottom,
             ),
             decoration: const BoxDecoration(
               color: AppColors.canvasWarm,
@@ -494,7 +523,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
       builder: (ctx) => Container(
-        height: MediaQuery.of(ctx).size.height * 0.72,
+        height: MediaQuery.sizeOf(ctx).height * 0.72,
         decoration: const BoxDecoration(
           color: AppColors.canvasWarm,
           borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
@@ -588,6 +617,130 @@ class _ProfileScreenState extends State<ProfileScreen> {
     );
   }
 
+  void _showServerSettingsSheet() {
+    final urlController = TextEditingController();
+    ApiClient().getBaseUrl().then((url) {
+      urlController.text = url;
+    });
+
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (ctx) => Container(
+        padding: EdgeInsets.only(
+          left: 24,
+          right: 24,
+          top: 12,
+          bottom: MediaQuery.viewInsetsOf(ctx).bottom + 24,
+        ),
+        decoration: const BoxDecoration(
+          color: AppColors.canvasWarm,
+          borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Center(
+              child: Container(
+                width: 44,
+                height: 4,
+                decoration: BoxDecoration(
+                  color: const Color(0xFFD0D5DD),
+                  borderRadius: BorderRadius.circular(2),
+                ),
+              ),
+            ),
+            const SizedBox(height: 20),
+            Text('Pengaturan Server', style: AppTypography.h2()),
+            const SizedBox(height: 8),
+            Text(
+              'Ubah alamat server backend untuk testing lokal atau production.',
+              style: AppTypography.bodySmall(color: AppColors.textSecondary),
+            ),
+            const SizedBox(height: 16),
+            TextField(
+              controller: urlController,
+              keyboardType: TextInputType.url,
+              decoration: InputDecoration(
+                labelText: 'Base URL API',
+                hintText: 'https://ecoplamo.my.id/api',
+                prefixIcon: const Icon(Icons.link),
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(14),
+                ),
+              ),
+            ),
+            const SizedBox(height: 20),
+            Row(
+              children: [
+                Expanded(
+                  child: OutlinedButton(
+                    onPressed: () async {
+                      final messenger = ScaffoldMessenger.of(context);
+                      await ApiClient().resetBaseUrl();
+                      if (ctx.mounted) Navigator.pop(ctx);
+                      messenger.showSnackBar(
+                        SnackBar(
+                          content: const Text('Server dikembalikan ke default.'),
+                          backgroundColor: AppColors.accentGreen,
+                        ),
+                      );
+                    },
+                    style: OutlinedButton.styleFrom(
+                      padding: const EdgeInsets.symmetric(vertical: 14),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(14),
+                      ),
+                    ),
+                    child: const Text('Reset'),
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  flex: 2,
+                  child: ElevatedButton(
+                    onPressed: () async {
+                      final url = urlController.text.trim();
+                      if (url.isEmpty) return;
+                      final messenger = ScaffoldMessenger.of(context);
+                      await ApiClient().setBaseUrl(url);
+                      if (ctx.mounted) Navigator.pop(ctx);
+                      messenger.showSnackBar(
+                        SnackBar(
+                          content: Text('Server diubah ke $url'),
+                          backgroundColor: AppColors.accentGreen,
+                        ),
+                      );
+                    },
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: AppColors.accentGreen,
+                      foregroundColor: Colors.white,
+                      padding: const EdgeInsets.symmetric(vertical: 14),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(14),
+                      ),
+                    ),
+                    child: const Text('Simpan'),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 8),
+            Center(
+              child: Text(
+                'Contoh lokal: http://127.0.0.1:8000/api\nContoh production: https://ecoplamo.my.id/api',
+                style: AppTypography.caption(color: AppColors.textHint),
+                textAlign: TextAlign.center,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     if (_isLoading) {
@@ -621,7 +774,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
       body: EcoResponsiveBody(
         currentIndex: 4,
         onTap: _onNavTap,
-        onScanTap: () => EcoScanModal.show(context),
+        onScanTap: _onCenterTap,
+        centerLabel: _centerLabel,
+        centerIcon: _centerIcon,
         child: RefreshIndicator(
           color: AppColors.accentGreen,
           onRefresh: _loadProfileData,
@@ -635,7 +790,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 Container(
                   width: double.infinity,
                   padding: EdgeInsets.only(
-                    top: MediaQuery.of(context).padding.top + 20,
+                    top: MediaQuery.paddingOf(context).top + 20,
                     bottom: 28,
                     left: 20,
                     right: 20,
@@ -1010,7 +1165,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                               title: 'Katalog Harga Sampah',
                               subtitle:
                                   'Daftar harga kategori sampah terupdate',
-                              onTap: () => Navigator.pushReplacementNamed(
+                              onTap: () => Navigator.pushNamed(
                                 context,
                                 '/katalog',
                               ),
@@ -1020,7 +1175,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                               icon: Icons.campaign_outlined,
                               title: 'Informasi & Pengumuman',
                               subtitle: 'Kabar dan agenda penimbangan posko',
-                              onTap: () => Navigator.pushReplacementNamed(
+                              onTap: () => Navigator.pushNamed(
                                 context,
                                 '/info',
                               ),
@@ -1033,6 +1188,44 @@ class _ProfileScreenState extends State<ProfileScreen> {
                               onTap: _showFaqSheet,
                             ),
                           ],
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+
+                const SizedBox(height: 24),
+
+                // Group 3: Pengaturan Server — hanya untuk pengurus dan DLH
+                // (warga tidak boleh mengalihkan base URL backend)
+                if (_isPengurus || _isDlh)
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 20),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Pengaturan',
+                        style: AppTypography.sectionTitle(),
+                      ),
+                      const SizedBox(height: 10),
+                      Container(
+                        decoration: BoxDecoration(
+                          color: AppColors.surface,
+                          borderRadius: BorderRadius.circular(20),
+                          boxShadow: [
+                            BoxShadow(
+                              color: Colors.black.withValues(alpha: 0.04),
+                              blurRadius: 12,
+                              offset: const Offset(0, 4),
+                            ),
+                          ],
+                        ),
+                        child: _buildMenuItem(
+                          icon: Icons.dns_outlined,
+                          title: 'Server / API',
+                          subtitle: 'Ubah alamat server backend',
+                          onTap: _showServerSettingsSheet,
                         ),
                       ),
                     ],
@@ -1101,7 +1294,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
       bottomNavigationBar: EcoBottomNavBar(
         currentIndex: 4,
         onTap: _onNavTap,
-        onScanTap: () => EcoScanModal.show(context),
+        onScanTap: _onCenterTap,
+        centerLabel: _centerLabel,
+        centerIcon: _centerIcon,
       ),
     );
   }
