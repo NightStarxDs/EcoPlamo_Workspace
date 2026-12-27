@@ -12,7 +12,6 @@ import '../../utils/kategori_icon.dart';
 import '../../widgets/eco_responsive_body.dart';
 import '../../widgets/eco_scan_modal.dart';
 import '../../widgets/eco_snackbar.dart';
-import '../pengurus/catat_setoran_screen.dart';
 
 /// Pilihan urutan di tombol filter.
 enum _Urutan { bawaan, termurah, termahal }
@@ -40,6 +39,7 @@ class _KatalogScreenState extends State<KatalogScreen> {
   bool _isLoading = true;
   String? _errorMessage;
   bool _isPengurus = false;
+  bool _isDlh = false;
 
   String _keyword = '';
   String _kategoriAktif = 'Semua';
@@ -60,9 +60,12 @@ class _KatalogScreenState extends State<KatalogScreen> {
   // ---------------- Data ----------------
 
   Future<void> _checkRoleAndLoad() async {
-    final isPengurus = await _authService.isPengurus();
+    final role = await _authService.getUserRole();
     if (!mounted) return;
-    setState(() => _isPengurus = isPengurus);
+    setState(() {
+      _isPengurus = role == 'pengurus';
+      _isDlh = role == 'dlh';
+    });
     await _loadKatalog();
   }
 
@@ -205,7 +208,7 @@ class _KatalogScreenState extends State<KatalogScreen> {
             left: 20,
             right: 20,
             top: 14,
-            bottom: MediaQuery.of(ctx).viewInsets.bottom + 24,
+            bottom: MediaQuery.viewInsetsOf(ctx).bottom + 24,
           ),
           decoration: const BoxDecoration(
             color: Colors.white,
@@ -527,23 +530,26 @@ class _KatalogScreenState extends State<KatalogScreen> {
     HapticFeedback.selectionClick();
     if (index == 1) return;
     if (index == 0) {
-      Navigator.pushReplacementNamed(
+      Navigator.pushNamed(
         context,
         _isPengurus ? '/pengurus-dashboard' : '/warga-dashboard',
       );
     } else if (index == 2) {
-      if (_isPengurus) {
-        Navigator.push(
-          context,
-          MaterialPageRoute(builder: (_) => const CatatSetoranScreen()),
-        );
-      } else {
-        EcoScanModal.show(context);
-      }
+      _onCenterTap();
     } else if (index == 3) {
-      Navigator.pushReplacementNamed(context, '/info');
+      Navigator.pushNamed(context, '/info');
     } else if (index == 4) {
-      Navigator.pushReplacementNamed(context, '/profile');
+      Navigator.pushNamed(context, '/profile');
+    }
+  }
+
+  void _onCenterTap() {
+    if (_isPengurus) {
+      EcoScanModal.showScannerOnly(context);
+    } else if (_isDlh) {
+      EcoScanModal.show(context);
+    } else {
+      Navigator.pushNamed(context, '/warga/ajukan-setoran');
     }
   }
 
@@ -640,7 +646,7 @@ class _KatalogScreenState extends State<KatalogScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final reduceMotion = MediaQuery.of(context).disableAnimations;
+    final reduceMotion = MediaQuery.disableAnimationsOf(context);
     return Scaffold(
       backgroundColor: AppColors.canvasWarm,
       appBar: _buildAppBar(),
@@ -665,16 +671,13 @@ class _KatalogScreenState extends State<KatalogScreen> {
       body: EcoResponsiveBody(
         currentIndex: 1,
         onTap: _onNavTap,
-        onScanTap: () {
-          if (_isPengurus) {
-            Navigator.push(
-              context,
-              MaterialPageRoute(builder: (_) => const CatatSetoranScreen()),
-            );
-          } else {
-            EcoScanModal.show(context);
-          }
-        },
+        onScanTap: _onCenterTap,
+        centerLabel: _isPengurus
+            ? 'Scan'
+            : (_isDlh ? 'QR' : 'Ajukan'),
+        centerIcon: _isPengurus
+            ? Icons.qr_code_scanner
+            : (_isDlh ? Icons.qr_code_rounded : Icons.recycling_rounded),
         child: Column(
           children: [
             Expanded(
@@ -715,16 +718,13 @@ class _KatalogScreenState extends State<KatalogScreen> {
       bottomNavigationBar: EcoBottomNavBar(
         currentIndex: 1,
         onTap: _onNavTap,
-        onScanTap: () {
-          if (_isPengurus) {
-            Navigator.push(
-              context,
-              MaterialPageRoute(builder: (_) => const CatatSetoranScreen()),
-            );
-          } else {
-            EcoScanModal.show(context);
-          }
-        },
+        onScanTap: _onCenterTap,
+        centerLabel: _isPengurus
+            ? 'Scan'
+            : (_isDlh ? 'QR' : 'Ajukan'),
+        centerIcon: _isPengurus
+            ? Icons.qr_code_scanner
+            : (_isDlh ? Icons.qr_code_rounded : Icons.recycling_rounded),
       ),
     );
   }
@@ -1333,6 +1333,7 @@ class _KatalogScreenState extends State<KatalogScreen> {
         width: ukuran,
         height: ukuran,
         fit: BoxFit.cover,
+        cacheWidth: (ukuran * MediaQuery.devicePixelRatioOf(context)).round(),
         errorBuilder: (_, _, _) => placeholder,
       ),
     );
