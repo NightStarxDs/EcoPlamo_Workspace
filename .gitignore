@@ -1,0 +1,158 @@
+# Laravel
+/vendor/
+/node_modules/
+npm-debug.log
+yarn-error.log
+.env
+.env.backup
+.env.production
+.phpunit.result.xml
+Homestead.json
+Homestead.yaml
+auth.json
+npm-debug.log
+yarn-error.log
+/.vagrant
+/storage/*.key
+/storage/logs/*.log
+/storage/framework/cache/data/*
+/storage/framework/sessions/*
+/storage/framework/views/*
+/bootstrap/cache/config.php
+public/hot
+public/storage
+public/build
+.husky
+
+# Flutter
+.dart_tool/
+.flutter-plugins
+.flutter-plugins-dependencies
+.packages
+.pub-cache/
+.pub/
+/build/
+*.iml
+*.ipr
+*.iws
+.idea/
+.metadata
+android/app/debug
+android/app/profile
+android/keystore.properties
+**/ios/**/
+**/android/**/
+*.orig.*
+**/Pods/
+**/.symlinks/
+**/generated_plugin_registrant.dart
+*.pbxuser
+*.mode1v3
+*.mode2v3
+*.moved-aside
+*.xccheckout
+*.xcuserstate
+ios/Pods/
+ios/Podfile.lock
+windows/flutter/ephemeral/
+.macos/
+.fvm/
+
+# Audit scripts & temporary files (DEVI INI - jangan commit)
+audit_*.mjs
+audit_*.js
+audit_*.log
+audit_screens/
+audit_landing/
+audit_landing*/
+audit_laravel_*.mjs
+*.tmp
+temp/
+tmp/
+.taste-skill/
+.windsurf/
+.tmp_gen_erd.js
+
+# IDE & Editor
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.cache/
+.project
+.settings/
+*.sublime-workspace
+
+# Build artifacts & generated files (exclude - auto-generated)
+flutter_app/windows/flutter/**/*
+flutter_app/macos/Flutter/**/*
+flutter_app/android/app/src/main/res/**/*
+flutter_app/ios/Runner.xcodeproj/**/*
+flutter_app/pubspec.lock
+*.zip
+*.log
+*.tmp
+nul
+debug_page.png
+
+# Documentation & temporary files (exclude from commit)
+docs/
+Claude.md
+GEMINI.md
+DEPLOY_ORACLE_CLOUD.md
+PANDUAN_TESTER.md
+INFO_APLIKASI.txt
+revisi-skenario-use-case.html
+user_stories_documentation_v2.md
+package-lock.json
+package.json
+tools/
+
+# Diagram files (exclude)
+*.drawio
+*.pdf
+ClassDiagram_Revisi.drawio
+ERD_Chen.drawio
+UseCase_Revisi.drawio
+"Skenario Use Case Revisi (Eco Plamo).pdf"
+laravel_backend/public/downloads/
+laravel_backend/public/landing/
+
+# Temporary zips (exclude)
+laravel_backend (2).zip
+laravel_backend (3).zip
+laravel_backend (4).zip
+laravel_backend (5).zip
+laravel_backend (6).zip
+laravel_backend (7).zip
+flutter_frontend_code_only.zip
+backend_code_only.zip
+backend_laravel.zip
+flutter_app.zip
+
+# Generated setup files (exclude)
+GIT_SETUP.md
+
+# Diagram files (exclude)
+*.drawio
+*.pdf
+docs/
+ClassDiagram_Revisi.drawio
+ERD_Chen.drawio
+UseCase_Revisi.drawio
+"Skenario Use Case Revisi (Eco Plamo).pdf"
+laravel_backend/public/downloads/
+laravel_backend/public/landing/
+
+# Temporary/new screen files not yet integrated (exclude - add when ready)
+flutter_app/lib/screens/info/buat_pengumuman_screen.dart
+flutter_app/lib/screens/pengurus/catat_setoran_langsung_screen.dart
+flutter_app/lib/widgets/eco_action_pair.dart
+flutter_app/lib/widgets/eco_load_more.dart
+
+
+
+# OS
+.DS_Store
+Thumbs.db
