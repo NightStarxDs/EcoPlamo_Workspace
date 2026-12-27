@@ -44,6 +44,7 @@ class _PengaturanPencairanSheetState extends State<PengaturanPencairanSheet> {
   // Real-time statistics from backend
   Map<String, dynamic>? _statistik;
   bool _isActive = false;
+  int? _idPengaturan;
 
   bool _loading = true;
   bool _loadFailed = false;
@@ -133,10 +134,21 @@ class _PengaturanPencairanSheetState extends State<PengaturanPencairanSheet> {
               DateTime(now.year, now.month + 1, 0),
         );
 
+        // Hanya jadwal yang SUDAH BERAKHIR (tanggal_selesai < hari ini) yang
+        // otomatis masuk mode jadwal baru — jadwal aktif & yang belum mulai
+        // tetap mode edit agar bisa diperbarui di tempat tanpa reset kuota.
+        final isActive = res['is_active'] == true;
+        final today = DateTime(now.year, now.month, now.day);
+        final isEnded = _selesai != null && _selesai!.isBefore(today);
+        _idPengaturan = isEnded
+            ? null
+            : (res['id_pengaturan'] is num
+                ? (res['id_pengaturan'] as num).toInt()
+                : int.tryParse(res['id_pengaturan']?.toString() ?? ''));
         if (res['statistik'] is Map) {
           _statistik = Map<String, dynamic>.from(res['statistik']);
         }
-        _isActive = res['is_active'] == true;
+        _isActive = isActive;
         _loading = false;
       });
     } catch (_) {
@@ -268,6 +280,7 @@ class _PengaturanPencairanSheetState extends State<PengaturanPencairanSheet> {
 
     try {
       final res = await widget.authService.simpanPengaturanPencairan(
+        idPengaturan: _idPengaturan,
         targetMinimal: _minSaldo!.toDouble(),
         tanggalMulai: _iso(_mulai!),
         tanggalSelesai: _iso(_selesai!),
@@ -308,7 +321,7 @@ class _PengaturanPencairanSheetState extends State<PengaturanPencairanSheet> {
         borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
       ),
       padding: EdgeInsets.only(
-        bottom: MediaQuery.of(context).viewInsets.bottom,
+        bottom: MediaQuery.viewInsetsOf(context).bottom,
       ),
       child: SafeArea(
         top: false,
@@ -800,6 +813,27 @@ class _PengaturanPencairanSheetState extends State<PengaturanPencairanSheet> {
             ),
           ),
           const SizedBox(height: 16),
+        ],
+
+        // ── TOMBOL JADWAL BARU (bila sedang mengedit jadwal existing) ────────
+        if (_idPengaturan != null) ...[
+          SizedBox(
+            width: double.infinity,
+            child: TextButton.icon(
+              onPressed: _saving
+                  ? null
+                  : () {
+                      HapticFeedback.selectionClick();
+                      setState(() => _idPengaturan = null);
+                    },
+              icon: const Icon(Icons.add_circle_outline_rounded, size: 18),
+              label: const Text('Buat Jadwal Baru'),
+              style: TextButton.styleFrom(
+                foregroundColor: AppColors.accentGreen,
+              ),
+            ),
+          ),
+          const SizedBox(height: 8),
         ],
 
         // ── TOMBOL SIMPAN (STARBUCKS FULL-PILL) ───────────────────────────────

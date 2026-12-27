@@ -10,6 +10,7 @@ import '../../widgets/eco_bottom_nav.dart';
 import '../../widgets/eco_illustration.dart';
 import '../../widgets/eco_notif_bell.dart';
 import '../../widgets/eco_responsive_body.dart';
+import '../../widgets/eco_scan_modal.dart';
 import '../../widgets/eco_snackbar.dart';
 import 'catat_setoran_screen.dart';
 import 'kelola_pencairan_screen.dart';
@@ -220,7 +221,11 @@ class _PengurusDashboardState extends State<PengurusDashboard>
     if (shouldLogout == true && mounted) {
       await _authService.logout();
       if (!mounted) return;
-      Navigator.pushReplacementNamed(context, '/login');
+      Navigator.pushNamedAndRemoveUntil(
+        context,
+        '/login',
+        (route) => false,
+      );
     }
   }
 
@@ -241,7 +246,10 @@ class _PengurusDashboardState extends State<PengurusDashboard>
       if (index == 1) {
         Navigator.pushNamed(context, '/katalog').then((_) => _loadUserData());
       } else if (index == 2) {
-        _openCatatSetoran();
+        Navigator.push(
+          context,
+          MaterialPageRoute(builder: (_) => const CatatSetoranScreen()),
+        );
       } else if (index == 3) {
         Navigator.pushNamed(context, '/info').then((_) => _loadUserData());
       } else if (index == 4) {
@@ -251,7 +259,7 @@ class _PengurusDashboardState extends State<PengurusDashboard>
 
     void onScanTap() {
       HapticFeedback.mediumImpact();
-      _openCatatSetoran();
+      EcoScanModal.showScannerOnly(context);
     }
 
     // AnnotatedRegion dihapus: AppBar sudah memakai SystemUiOverlayStyle.light
@@ -263,6 +271,8 @@ class _PengurusDashboardState extends State<PengurusDashboard>
         currentIndex: 0,
         onTap: onNavTap,
         onScanTap: onScanTap,
+        centerLabel: 'Scan',
+        centerIcon: Icons.qr_code_scanner,
         child: RefreshIndicator(
           color: AppColors.accentGreen,
           onRefresh: _loadUserData,
@@ -295,6 +305,8 @@ class _PengurusDashboardState extends State<PengurusDashboard>
         currentIndex: 0,
         onTap: onNavTap,
         onScanTap: onScanTap,
+        centerLabel: 'Scan',
+        centerIcon: Icons.qr_code_scanner,
       ),
     );
   }
@@ -769,6 +781,8 @@ class _PengurusDashboardState extends State<PengurusDashboard>
                             Text(
                               label,
                               textAlign: TextAlign.center,
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
                               style: AppTypography.bodyMedium(
                                 color: AppColors.textPrimary,
                               ).copyWith(fontWeight: FontWeight.w600),

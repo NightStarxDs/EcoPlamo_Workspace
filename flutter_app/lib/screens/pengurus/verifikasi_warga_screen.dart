@@ -5,7 +5,9 @@ import '../../services/pengurus_service.dart';
 import '../../theme/app_colors.dart';
 import '../../theme/app_typography.dart';
 import '../../utils/format_rupiah.dart';
+import '../../widgets/eco_action_pair.dart';
 import '../../widgets/eco_illustration.dart';
+import '../../widgets/eco_load_more.dart';
 import '../../widgets/eco_snackbar.dart';
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -17,7 +19,11 @@ import '../../widgets/eco_snackbar.dart';
 // ─────────────────────────────────────────────────────────────────────────────
 
 class VerifikasiWargaScreen extends StatefulWidget {
-  const VerifikasiWargaScreen({super.key});
+  /// Search awal — dipakai scanner QR untuk langsung memfilter warga
+  /// hasil scan (nomor tiket / no WhatsApp).
+  final String? initialSearch;
+
+  const VerifikasiWargaScreen({super.key, this.initialSearch});
 
   @override
   State<VerifikasiWargaScreen> createState() => _VerifikasiWargaScreenState();
@@ -33,11 +39,15 @@ class _VerifikasiWargaScreenState extends State<VerifikasiWargaScreen>
   static const _tabLabels = ['Menunggu', 'Terverifikasi', 'Ditolak'];
 
   // ── Search ─────────────────────────────────────────────────────────────────
-  final TextEditingController _searchCtrl = TextEditingController();
+  late final TextEditingController _searchCtrl;
   Timer? _debounce;
 
   // ── Data ───────────────────────────────────────────────────────────────────
   bool _isLoading = true;
+  bool _isLoadingMore = false;
+  bool _hasMore = false;
+  int _page = 1;
+  static const int _perPage = 20;
   List<Map<String, dynamic>> _wargaList = [];
   Map<String, dynamic> _counts = {'menunggu': 0, 'terverifikasi': 0, 'ditolak': 0};
 
@@ -47,6 +57,7 @@ class _VerifikasiWargaScreenState extends State<VerifikasiWargaScreen>
   @override
   void initState() {
     super.initState();
+    _searchCtrl = TextEditingController(text: widget.initialSearch ?? '');
     _tabCtrl = TabController(length: _tabs.length, vsync: this);
     _tabCtrl.addListener(() {
       if (!_tabCtrl.indexIsChanging) _loadData();
@@ -64,23 +75,38 @@ class _VerifikasiWargaScreenState extends State<VerifikasiWargaScreen>
 
   // ── API Calls ──────────────────────────────────────────────────────────────
 
-  Future<void> _loadData() async {
+  Future<void> _loadData({bool append = false}) async {
     if (!mounted) return;
-    setState(() => _isLoading = true);
+    if (append) {
+      if (_isLoadingMore || !_hasMore) return;
+      setState(() => _isLoadingMore = true);
+    } else {
+      setState(() {
+        _isLoading = true;
+        _page = 1;
+      });
+    }
     final result = await _api.getDaftarVerifikasi(
       status: _tabs[_tabCtrl.index],
       search: _searchCtrl.text.trim(),
+      page: append ? _page + 1 : 1,
+      perPage: _perPage,
     );
     if (!mounted) return;
     setState(() {
       _isLoading = false;
+      _isLoadingMore = false;
       if (result['success'] == true) {
-        _wargaList = List<Map<String, dynamic>>.from(result['data'] as List);
+        final items = List<Map<String, dynamic>>.from(result['data'] as List);
+        _wargaList = append ? [..._wargaList, ...items] : items;
+        _page = append ? _page + 1 : 1;
+        _hasMore = result['hasMore'] == true;
         if (result['counts'] != null) {
           _counts = Map<String, dynamic>.from(result['counts']);
         }
-      } else {
+      } else if (!append) {
         _wargaList = [];
+        _hasMore = false;
       }
     });
   }
@@ -269,16 +295,24 @@ class _VerifikasiWargaScreenState extends State<VerifikasiWargaScreen>
     }
     return RefreshIndicator(
       color: AppColors.primary,
-      onRefresh: _loadData,
+      onRefresh: () => _loadData(),
       child: ListView.builder(
         padding: const EdgeInsets.all(16),
-        itemCount: _wargaList.length,
-        itemBuilder: (_, i) => _WargaCard(
-          warga: _wargaList[i],
-          isInProgress: _actionInProgress.contains(_wargaList[i]['id_pengguna']),
-          onSetujui: _tabCtrl.index == 0 ? () => _setujui(_wargaList[i]) : null,
-          onTolak: _tabCtrl.index == 0 ? () => _tolak(_wargaList[i]) : null,
-        ),
+        itemCount: _wargaList.length + (_hasMore ? 1 : 0),
+        itemBuilder: (_, i) {
+          if (i >= _wargaList.length) {
+            return EcoLoadMoreButton(
+              isLoading: _isLoadingMore,
+              onPressed: () => _loadData(append: true),
+            );
+          }
+          return _WargaCard(
+            warga: _wargaList[i],
+            isInProgress: _actionInProgress.contains(_wargaList[i]['id_pengguna']),
+            onSetujui: _tabCtrl.index == 0 ? () => _setujui(_wargaList[i]) : null,
+            onTolak: _tabCtrl.index == 0 ? () => _tolak(_wargaList[i]) : null,
+          );
+        },
       ),
     );
   }
@@ -437,50 +471,10 @@ class _WargaCard extends StatelessWidget {
                         ),
                       ),
                     )
-                  : Row(
-                      children: [
-                        // Tolak
-                        Expanded(
-                          child: OutlinedButton.icon(
-                            onPressed: onTolak,
-                            style: OutlinedButton.styleFrom(
-                              foregroundColor: AppColors.error,
-                              side: const BorderSide(color: AppColors.error),
-                              minimumSize: const Size.fromHeight(44),
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(10),
-                              ),
-                            ),
-                            icon: const Icon(Icons.close_rounded, size: 18),
-                            label: Text(
-                              'Tolak',
-                              style: AppTypography.button(color: AppColors.error),
-                            ),
-                          ),
-                        ),
-                        const SizedBox(width: 10),
-                        // Setujui
-                        Expanded(
-                          flex: 2,
-                          child: ElevatedButton.icon(
-                            onPressed: onSetujui,
-                            style: ElevatedButton.styleFrom(
-                              backgroundColor: AppColors.primary,
-                              foregroundColor: Colors.white,
-                              minimumSize: const Size.fromHeight(44),
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(10),
-                              ),
-                              elevation: 0,
-                            ),
-                            icon: const Icon(Icons.check_rounded, size: 18),
-                            label: Text(
-                              'Setujui & Konfirmasi',
-                              style: AppTypography.button(color: Colors.white),
-                            ),
-                          ),
-                        ),
-                      ],
+                  : EcoActionPair(
+                      isProcessing: isInProgress,
+                      onReject: onTolak,
+                      onApprove: onSetujui,
                     ),
             ),
           ] else
@@ -621,7 +615,7 @@ class _EmptyState extends StatelessWidget {
     String illustration;
     switch (status) {
       case 'terverifikasi':
-        illustration = 'for-review_coua';
+        illustration = 'verify-data_k0y1';
         msg = 'Belum ada warga yang diverifikasi.';
         break;
       case 'ditolak':

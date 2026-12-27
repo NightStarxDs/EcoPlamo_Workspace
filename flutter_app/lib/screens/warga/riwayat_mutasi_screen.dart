@@ -5,6 +5,7 @@ import '../../theme/app_colors.dart';
 import '../../theme/app_typography.dart';
 import '../../utils/format_rupiah.dart';
 import '../../widgets/eco_illustration.dart';
+import '../../widgets/eco_load_more.dart';
 
 /// ──────────────────────────────────────────────────────────────────────────
 ///  Layar Riwayat Mutasi Saldo (Buku Kas / Ledger Transaksi Warga)
@@ -21,9 +22,20 @@ class RiwayatMutasiScreen extends StatefulWidget {
 class _RiwayatMutasiScreenState extends State<RiwayatMutasiScreen> {
   final WargaService _api = WargaService();
   bool _isLoading = true;
+  bool _isLoadingMore = false;
+  bool _hasMore = false;
+  int _page = 1;
+  static const int _perPage = 20;
   double _saldoSekarang = 0.0;
+  double _totalMasuk = 0.0;
+  double _totalKeluar = 0.0;
+  Map<String, dynamic> _counts = {'semua': 0, 'kredit': 0, 'debit': 0};
   List<Map<String, dynamic>> _mutasiList = [];
   String _activeFilter = 'semua'; // 'semua' | 'kredit' | 'debit'
+
+  /// Parameter `tipe` backend — 'semua' berarti tanpa filter.
+  String? get _tipeParam =>
+      _activeFilter == 'semua' ? null : _activeFilter;
 
   @override
   void initState() {
@@ -31,32 +43,53 @@ class _RiwayatMutasiScreenState extends State<RiwayatMutasiScreen> {
     _loadMutasi();
   }
 
-  Future<void> _loadMutasi() async {
-    setState(() => _isLoading = true);
-    final res = await _api.getMutasiSaldoWarga();
+  Future<void> _loadMutasi({bool append = false}) async {
+    if (append) {
+      if (_isLoadingMore || !_hasMore) return;
+      setState(() => _isLoadingMore = true);
+    } else {
+      setState(() {
+        _isLoading = true;
+        _page = 1;
+      });
+    }
+    final res = await _api.getMutasiSaldoWarga(
+      tipe: _tipeParam,
+      page: append ? _page + 1 : 1,
+      perPage: _perPage,
+    );
     if (!mounted) return;
     setState(() {
       _isLoading = false;
+      _isLoadingMore = false;
       _saldoSekarang = (res['saldo_sekarang'] as num?)?.toDouble() ?? 0.0;
-      _mutasiList = List<Map<String, dynamic>>.from(res['data'] ?? []);
+      _totalMasuk = (res['totalMasuk'] as num?)?.toDouble() ?? 0.0;
+      _totalKeluar = (res['totalKeluar'] as num?)?.toDouble() ?? 0.0;
+      final counts = res['counts'];
+      if (counts is Map) {
+        _counts = {
+          'semua': (counts['semua'] as num?)?.toInt() ?? 0,
+          'kredit': (counts['kredit'] as num?)?.toInt() ?? 0,
+          'debit': (counts['debit'] as num?)?.toInt() ?? 0,
+        };
+      }
+      final items = List<Map<String, dynamic>>.from(res['data'] ?? []);
+      _mutasiList = append ? [..._mutasiList, ...items] : items;
+      _page = append ? _page + 1 : 1;
+      _hasMore = res['hasMore'] == true;
     });
   }
 
+  /// Filter tipe di client sebagai cadangan — backend baru sudah memfilter
+  /// via param `tipe`, backend lama tetap berfungsi pada item ter-load.
   List<Map<String, dynamic>> get _filteredMutasiList {
     if (_activeFilter == 'semua') return _mutasiList;
     return _mutasiList.where((item) => item['tipe'] == _activeFilter).toList();
   }
 
-  int get _countSetor => _mutasiList.where((m) => m['tipe'] == 'kredit').length;
-  int get _countTarik => _mutasiList.where((m) => m['tipe'] == 'debit').length;
-
-  double get _totalSetor => _mutasiList
-      .where((m) => m['tipe'] == 'kredit')
-      .fold(0.0, (sum, m) => sum + ((m['nominal'] as num?)?.toDouble() ?? 0.0));
-
-  double get _totalTarik => _mutasiList
-      .where((m) => m['tipe'] == 'debit')
-      .fold(0.0, (sum, m) => sum + ((m['nominal'] as num?)?.toDouble() ?? 0.0));
+  int get _countSetor => (_counts['kredit'] as num?)?.toInt() ?? 0;
+  int get _countTarik => (_counts['debit'] as num?)?.toInt() ?? 0;
+  int get _countSemua => (_counts['semua'] as num?)?.toInt() ?? _mutasiList.length;
 
   String _fmtRp(double v) => formatRupiah(v.abs());
 
@@ -105,8 +138,14 @@ class _RiwayatMutasiScreenState extends State<RiwayatMutasiScreen> {
                     _buildEmptyStateGlobal()
                   else if (filteredList.isEmpty)
                     _buildEmptyStateFiltered()
-                  else
+                  else ...[
                     ...filteredList.map(_buildMutasiCard),
+                    if (_hasMore)
+                      EcoLoadMoreButton(
+                        isLoading: _isLoadingMore,
+                        onPressed: () => _loadMutasi(append: true),
+                      ),
+                  ],
                 ],
               ),
             ),
@@ -198,7 +237,7 @@ class _RiwayatMutasiScreenState extends State<RiwayatMutasiScreen> {
                               style: AppTypography.caption(color: Colors.white70).copyWith(fontSize: 11),
                             ),
                             Text(
-                              '+${_fmtRp(_totalSetor)}',
+                              '+${_fmtRp(_totalMasuk)}',
                               style: AppTypography.caption(color: Colors.white).copyWith(
                                 fontWeight: FontWeight.w700,
                                 fontSize: 13,
@@ -239,7 +278,7 @@ class _RiwayatMutasiScreenState extends State<RiwayatMutasiScreen> {
                               style: AppTypography.caption(color: Colors.white70).copyWith(fontSize: 11),
                             ),
                             Text(
-                              '-${_fmtRp(_totalTarik)}',
+                              '-${_fmtRp(_totalKeluar)}',
                               style: AppTypography.caption(color: Colors.white).copyWith(
                                 fontWeight: FontWeight.w700,
                                 fontSize: 13,
@@ -293,7 +332,7 @@ class _RiwayatMutasiScreenState extends State<RiwayatMutasiScreen> {
               _buildFilterChip(
                 id: 'semua',
                 label: 'Semua',
-                count: _mutasiList.length,
+                count: _countSemua,
                 icon: Icons.receipt_long_rounded,
               ),
               const SizedBox(width: 8),
@@ -339,7 +378,9 @@ class _RiwayatMutasiScreenState extends State<RiwayatMutasiScreen> {
         child: InkWell(
           onTap: () {
             HapticFeedback.lightImpact();
+            if (_activeFilter == id) return;
             setState(() => _activeFilter = id);
+            _loadMutasi();
           },
           borderRadius: BorderRadius.circular(25),
           child: AnimatedContainer(
@@ -468,6 +509,7 @@ class _RiwayatMutasiScreenState extends State<RiwayatMutasiScreen> {
             onPressed: () {
               HapticFeedback.lightImpact();
               setState(() => _activeFilter = 'semua');
+              _loadMutasi();
             },
             icon: const Icon(Icons.refresh_rounded, size: 18),
             label: const Text('Tampilkan Semua Transaksi'),

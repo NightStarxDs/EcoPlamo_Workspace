@@ -1,11 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:qr_flutter/qr_flutter.dart';
 import '../../services/masterdata_service.dart';
 import '../../services/warga_service.dart';
 import '../../theme/app_colors.dart';
 import '../../theme/app_typography.dart';
 import '../../utils/format_rupiah.dart';
 import '../../widgets/eco_illustration.dart';
+import '../../widgets/eco_load_more.dart';
 import '../../widgets/eco_snackbar.dart';
 import '../../utils/kategori_icon.dart';
 
@@ -41,7 +43,7 @@ class _TactileScaleState extends State<_TactileScale> {
 
   @override
   Widget build(BuildContext context) {
-    final reduceMotion = MediaQuery.of(context).disableAnimations;
+    final reduceMotion = MediaQuery.disableAnimationsOf(context);
     return GestureDetector(
       onTapDown: widget.onTap == null ? null : (_) => setState(() => _pressed = true),
       onTapUp: widget.onTap == null ? null : (_) => setState(() => _pressed = false),
@@ -73,6 +75,20 @@ class _AjukanSetoranScreenState extends State<AjukanSetoranScreen> {
   String _riwayatStatusFilter = 'Semua';
   List<Map<String, dynamic>> _katalog = [];
   List<Map<String, dynamic>> _riwayat = [];
+
+  // ── Paginasi riwayat ──
+  int _riwayatPage = 0;
+  bool _riwayatHasMore = false;
+  bool _riwayatLoadingMore = false;
+  int _riwayatTotal = 0;
+  double _riwayatTotalBerat = 0;
+  double _riwayatTotalNilai = 0;
+  Map<String, dynamic> _riwayatCounts = {
+    'menunggu': 0,
+    'disetujui': 0,
+    'ditolak': 0,
+  };
+  static const int _riwayatPerPage = 20;
   final List<_DraftItem> _draftItems = [];
   final TextEditingController _catatanCtrl = TextEditingController();
   final ValueNotifier<int> _calcVersion = ValueNotifier<int>(0);
@@ -114,19 +130,17 @@ class _AjukanSetoranScreenState extends State<AjukanSetoranScreen> {
       _errorMessage = null;
     });
     try {
-      final res = await Future.wait([
-        _masterdataService.getKatalogItems(),
-        _wargaService.getWargaSetoranList(),
-      ]);
+      final katalog = await _masterdataService.getKatalogItems();
       if (!mounted) return;
       setState(() {
-        _katalog = res[0];
-        _riwayat = res[1];
+        _katalog = katalog;
         if (_draftItems.isEmpty && _katalog.isNotEmpty) {
           _draftItems.add(_DraftItem(kategori: _katalog.first));
         }
-        _isLoading = false;
       });
+      await _loadRiwayat();
+      if (!mounted) return;
+      setState(() => _isLoading = false);
     } catch (_) {
       if (!mounted) return;
       setState(() {
@@ -134,6 +148,46 @@ class _AjukanSetoranScreenState extends State<AjukanSetoranScreen> {
         _errorMessage = 'Sinyal terputus. Tarik ke bawah atau coba muat ulang.';
       });
     }
+  }
+
+  /// Muat riwayat pengajuan setoran warga — terpaginasi per status filter.
+  Future<void> _loadRiwayat({bool append = false}) async {
+    if (append) {
+      if (_riwayatLoadingMore || !_riwayatHasMore) return;
+      _riwayatLoadingMore = true;
+    } else {
+      _riwayatPage = 0;
+    }
+    final statusParam =
+        _riwayatStatusFilter == 'Semua' ? null : _riwayatStatusFilter;
+    final res = await _wargaService.getWargaSetoranList(
+      status: statusParam,
+      page: _riwayatPage + 1,
+      perPage: _riwayatPerPage,
+    );
+    if (!mounted) return;
+    setState(() {
+      _riwayatLoadingMore = false;
+      final items = (res['items'] as List? ?? const [])
+          .map((e) => Map<String, dynamic>.from(e as Map))
+          .toList();
+      _riwayat = append ? [..._riwayat, ...items] : items;
+      _riwayatPage += 1;
+      _riwayatHasMore = res['hasMore'] == true;
+      _riwayatTotal = (res['total'] as num?)?.toInt() ?? _riwayat.length;
+      _riwayatTotalBerat =
+          (res['totalBerat'] as num?)?.toDouble() ?? 0;
+      _riwayatTotalNilai =
+          (res['totalNilai'] as num?)?.toDouble() ?? 0;
+      final counts = res['counts'];
+      if (counts is Map) {
+        _riwayatCounts = {
+          'menunggu': (counts['menunggu'] as num?)?.toInt() ?? 0,
+          'disetujui': (counts['disetujui'] as num?)?.toInt() ?? 0,
+          'ditolak': (counts['ditolak'] as num?)?.toInt() ?? 0,
+        };
+      }
+    });
   }
 
   List<Map<String, dynamic>> get _filteredKatalog {
@@ -210,12 +264,8 @@ class _AjukanSetoranScreenState extends State<AjukanSetoranScreen> {
     setState(() => _isSubmitting = false);
 
     final ok = res['success'] == true;
-    showEcoSnack(
-      context,
-      res['message']?.toString() ?? 'Pengajuan diproses.',
-      kind: ok ? EcoSnackKind.success : EcoSnackKind.error,
-    );
     if (ok) {
+      final idSetoran = res['data']?['id_setoran'];
       _catatanCtrl.clear();
       for (final d in _draftItems) {
         d.beratCtrl.dispose();
@@ -223,14 +273,283 @@ class _AjukanSetoranScreenState extends State<AjukanSetoranScreen> {
       _draftItems.clear();
       await _loadInitial();
       setState(() => _activeTab = 1);
+
+      // Tampilkan QR transaksi
+      if (idSetoran != null) {
+        _showQrDialog(idSetoran.toString());
+      }
+    } else {
+      showEcoSnack(
+        context,
+        res['message']?.toString() ?? 'Pengajuan gagal.',
+        kind: EcoSnackKind.error,
+      );
     }
+  }
+
+  void _showQrDialog(String idSetoran) {
+    final qrData = 'SETORAN:$idSetoran';
+    showDialog(
+      context: context,
+      barrierDismissible: false,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: Colors.white,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        title: Column(
+          children: [
+            Container(
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: AppColors.primaryLight,
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: const Icon(Icons.qr_code_2, color: AppColors.primary, size: 32),
+            ),
+            const SizedBox(height: 12),
+            Text('QR Transaksi', style: AppTypography.h3()),
+          ],
+        ),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              'Tunjukkan QR ini ke Pengurus untuk validasi setoran.',
+              style: AppTypography.bodyMedium(),
+              textAlign: TextAlign.center,
+            ),
+            const SizedBox(height: 20),
+            Container(
+              width: 200,
+              height: 200,
+              padding: const EdgeInsets.all(16),
+              decoration: BoxDecoration(
+                color: const Color(0xFFF8FAF8),
+                borderRadius: BorderRadius.circular(16),
+                border: Border.all(color: AppColors.primary.withValues(alpha: 0.3)),
+              ),
+              child: QrImageView(
+                data: qrData,
+                version: QrVersions.auto,
+                size: 168,
+                backgroundColor: Colors.white,
+                eyeStyle: const QrEyeStyle(
+                  eyeShape: QrEyeShape.square,
+                  color: AppColors.primary,
+                ),
+                dataModuleStyle: const QrDataModuleStyle(
+                  dataModuleShape: QrDataModuleShape.square,
+                  color: AppColors.primary,
+                ),
+              ),
+            ),
+            const SizedBox(height: 12),
+            Text(
+              'ID: #$idSetoran',
+              style: AppTypography.caption(),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton.icon(
+            onPressed: () {
+              Clipboard.setData(ClipboardData(text: qrData));
+              HapticFeedback.lightImpact();
+              showEcoSnack(
+                ctx,
+                'QR berhasil disalin.',
+                kind: EcoSnackKind.success,
+              );
+            },
+            icon: const Icon(Icons.copy, size: 18),
+            label: const Text('Salin'),
+          ),
+          ElevatedButton(
+            onPressed: () => Navigator.pop(ctx),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: AppColors.primary,
+              foregroundColor: Colors.white,
+            ),
+            child: const Text('Tutup'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _qrPillButton(String idSetoran) {
+    return Material(
+      color: AppColors.primary.withValues(alpha: 0.1),
+      borderRadius: BorderRadius.circular(20),
+      child: InkWell(
+        onTap: () => _showQrDialog(idSetoran),
+        borderRadius: BorderRadius.circular(20),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Icon(
+                Icons.qr_code_2,
+                size: 18,
+                color: AppColors.primary,
+              ),
+              const SizedBox(width: 4),
+              Text(
+                'QR',
+                style: AppTypography.caption(
+                  color: AppColors.primary,
+                ).copyWith(
+                  fontWeight: FontWeight.w600,
+                  fontSize: 12,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  void _showInfoDialog(Map<String, dynamic> r) {
+    final items = (r['items'] as List?) ?? [];
+    final idSetoran = r['id_setoran'];
+    showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: Colors.white,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        title: Row(
+          children: [
+            const Icon(Icons.info_outline, color: AppColors.primary, size: 24),
+            const SizedBox(width: 8),
+            Text('Detail Pengajuan', style: AppTypography.h3()),
+          ],
+        ),
+        content: SingleChildScrollView(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text('ID: #$idSetoran', style: AppTypography.bodyMedium().copyWith(fontWeight: FontWeight.w600)),
+              const SizedBox(height: 8),
+              Text('Tanggal: ${r['tanggal'] ?? '-'}', style: AppTypography.bodySmall()),
+              const SizedBox(height: 12),
+              const Text('Detail Sampah:', style: TextStyle(fontWeight: FontWeight.bold)),
+              const SizedBox(height: 6),
+              for (final item in items)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 4),
+                  child: Text(
+                    '• ${item['nama_kategori']} - ${item['berat_kg']} Kg - ${formatRupiah(item['subtotal_rp'] ?? 0)}',
+                    style: AppTypography.bodySmall(),
+                  ),
+                ),
+              const SizedBox(height: 8),
+              const Divider(),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Flexible(
+                    child: Text('Total: ${_kgText((r['total_berat_kg'] as num?) ?? 0)}', style: AppTypography.bodyMedium().copyWith(fontWeight: FontWeight.w600), maxLines: 1, overflow: TextOverflow.ellipsis),
+                  ),
+                  const SizedBox(width: 8),
+                  Flexible(
+                    child: Text(formatRupiah(r['total_nilai_rp'] ?? 0), style: AppTypography.h3(color: AppColors.accentGreen), maxLines: 1, overflow: TextOverflow.ellipsis),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: const Text('Tutup'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  void _showEditDialog(Map<String, dynamic> r) {
+    showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: Colors.white,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        title: Row(
+          children: [
+            const Icon(Icons.edit, color: AppColors.prestigeGold, size: 24),
+            const SizedBox(width: 8),
+            Text('Edit Pengajuan', style: AppTypography.h3()),
+          ],
+        ),
+        content: Text(
+          'Fitur edit pengajuan akan segera tersedia. Untuk saat ini, Anda dapat membatalkan pengajuan ini dan membuat pengajuan baru.',
+          style: AppTypography.bodyMedium(),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: const Text('Tutup'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  void _showCancelDialog(dynamic idSetoran) {
+    showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: Colors.white,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        title: Row(
+          children: [
+            const Icon(Icons.warning_amber_rounded, color: AppColors.error, size: 24),
+            const SizedBox(width: 8),
+            Text('Batalkan Pengajuan?', style: AppTypography.h3()),
+          ],
+        ),
+        content: Text(
+          'Apakah Anda yakin ingin membatalkan pengajuan setoran ini? Tindakan ini tidak dapat dibatalkan.',
+          style: AppTypography.bodyMedium(),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: const Text('Tidak'),
+          ),
+          ElevatedButton(
+            onPressed: () {
+              Navigator.pop(ctx);
+              _cancelSetoran(idSetoran);
+            },
+            style: ElevatedButton.styleFrom(
+              backgroundColor: AppColors.error,
+              foregroundColor: Colors.white,
+            ),
+            child: const Text('Ya, Batalkan'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _cancelSetoran(dynamic idSetoran) async {
+    // TODO: Implement cancel endpoint di backend
+    showEcoSnack(
+      context,
+      'Fitur batalkan pengajuan akan segera tersedia.',
+      kind: EcoSnackKind.warning,
+    );
   }
 
   @override
   Widget build(BuildContext context) {
     final pendingCount =
-        _riwayat.where((r) => r['status'] == 'menunggu').length;
-    final reduceMotion = MediaQuery.of(context).disableAnimations;
+        (_riwayatCounts['menunggu'] as num?)?.toInt() ?? 0;
+    final reduceMotion = MediaQuery.disableAnimationsOf(context);
 
     return Scaffold(
       backgroundColor: AppColors.canvasWarm,
@@ -239,6 +558,16 @@ class _AjukanSetoranScreenState extends State<AjukanSetoranScreen> {
         foregroundColor: AppColors.textPrimary,
         elevation: 0,
         scrolledUnderElevation: 0,
+        leading: IconButton(
+          icon: const Icon(Icons.arrow_back_ios_new_rounded, size: 20),
+          onPressed: () {
+            if (Navigator.canPop(context)) {
+              Navigator.pop(context);
+            } else {
+              Navigator.pushReplacementNamed(context, '/warga-dashboard');
+            }
+          },
+        ),
         title: Text('Setor Sampah', style: AppTypography.h2()),
         actions: [
           IconButton(
@@ -317,7 +646,7 @@ class _AjukanSetoranScreenState extends State<AjukanSetoranScreen> {
           onTap();
         },
         child: AnimatedContainer(
-          duration: MediaQuery.of(context).disableAnimations
+          duration: MediaQuery.disableAnimationsOf(context)
               ? Duration.zero
               : _kAnimBase,
           curve: _kAnimCurve,
@@ -395,7 +724,7 @@ class _AjukanSetoranScreenState extends State<AjukanSetoranScreen> {
       );
     }
 
-    final reduceMotion = MediaQuery.of(context).disableAnimations;
+    final reduceMotion = MediaQuery.disableAnimationsOf(context);
 
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 36),
@@ -413,12 +742,17 @@ class _AjukanSetoranScreenState extends State<AjukanSetoranScreen> {
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  Text(
-                    'Estimasi Tambahan Saldo',
-                    style: AppTypography.bodyMedium(
-                      color: Colors.white.withValues(alpha: 0.85),
+                  Flexible(
+                    child: Text(
+                      'Estimasi Tambahan Saldo',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppTypography.bodyMedium(
+                        color: Colors.white.withValues(alpha: 0.85),
+                      ),
                     ),
                   ),
+                  const SizedBox(width: 8),
                   Container(
                     padding:
                         const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
@@ -846,20 +1180,16 @@ class _AjukanSetoranScreenState extends State<AjukanSetoranScreen> {
       ('ditolak', 'Ditolak'),
     ];
 
+    // Backend baru sudah memfilter per status; filter client tetap ada
+    // sebagai cadangan untuk backend lama.
     final filtered = _riwayatStatusFilter == 'Semua'
         ? _riwayat
         : _riwayat
             .where((r) => (r['status']?.toString() ?? 'menunggu') == _riwayatStatusFilter)
             .toList();
 
-    final totalBerat = filtered.fold<double>(
-      0,
-      (sum, e) => sum + ((e['total_berat_kg'] as num?)?.toDouble() ?? 0),
-    );
-    final totalNilai = filtered.fold<double>(
-      0,
-      (sum, e) => sum + ((e['total_nilai_rp'] as num?)?.toDouble() ?? 0),
-    );
+    final totalBerat = _riwayatTotalBerat;
+    final totalNilai = _riwayatTotalNilai;
 
     final labelStatus = _riwayatStatusFilter == 'menunggu'
         ? 'Menunggu Validasi'
@@ -898,7 +1228,9 @@ class _AjukanSetoranScreenState extends State<AjukanSetoranScreen> {
                     ),
                     onSelected: (_) {
                       HapticFeedback.selectionClick();
+                      if (_riwayatStatusFilter == opt.$1) return;
                       setState(() => _riwayatStatusFilter = opt.$1);
+                      _loadRiwayat();
                     },
                   ),
                   const SizedBox(width: 8),
@@ -919,8 +1251,15 @@ class _AjukanSetoranScreenState extends State<AjukanSetoranScreen> {
                   onRefresh: _loadInitial,
                   child: ListView.builder(
                     padding: const EdgeInsets.fromLTRB(16, 6, 16, 32),
-                    itemCount: filtered.length + 1,
+                    itemCount:
+                        filtered.length + 1 + (_riwayatHasMore ? 1 : 0),
                     itemBuilder: (_, idx) {
+                      if (idx > filtered.length) {
+                        return EcoLoadMoreButton(
+                          isLoading: _riwayatLoadingMore,
+                          onPressed: () => _loadRiwayat(append: true),
+                        );
+                      }
                       if (idx == 0) {
                         return Padding(
                           padding: const EdgeInsets.only(bottom: 18),
@@ -944,7 +1283,7 @@ class _AjukanSetoranScreenState extends State<AjukanSetoranScreen> {
                                       ),
                                       const SizedBox(height: 6),
                                       Text(
-                                        '${filtered.length} Pengajuan',
+                                        '$_riwayatTotal Pengajuan',
                                         style: AppTypography.h1(color: Colors.white),
                                       ),
                                       const SizedBox(height: 4),
@@ -989,7 +1328,9 @@ class _AjukanSetoranScreenState extends State<AjukanSetoranScreen> {
                       final status = r['status']?.toString() ?? 'menunggu';
                       final isOk = status == 'disetujui';
                       final isNo = status == 'ditolak';
+                      final isPending = status == 'menunggu';
                       final items = (r['items'] as List?) ?? [];
+                      final idSetoran = r['id_setoran'];
 
                       return Padding(
                         key: ValueKey(r['id_setoran'] ?? idx),
@@ -1050,9 +1391,85 @@ class _AjukanSetoranScreenState extends State<AjukanSetoranScreen> {
                                       ],
                                     ),
                                   ),
-                                  Text(
-                                    '${items.length} jenis',
-                                    style: AppTypography.caption(),
+                                  // Tombol QR pill selalu tampil untuk semua status
+                                  _qrPillButton(idSetoran.toString()),
+                                  const SizedBox(width: 4),
+                                  // Menu titik 3: aksi berbeda untuk pending vs final
+                                  PopupMenuButton<String>(
+                                    icon: const Icon(
+                                      Icons.more_vert_rounded,
+                                      color: AppColors.textSecondary,
+                                      size: 20,
+                                    ),
+                                    padding: EdgeInsets.zero,
+                                    constraints: const BoxConstraints(minWidth: 140),
+                                    shape: RoundedRectangleBorder(
+                                      borderRadius: BorderRadius.circular(14),
+                                    ),
+                                    onSelected: (aksi) {
+                                      if (aksi == 'info') {
+                                        _showInfoDialog(r);
+                                      } else if (aksi == 'edit' && isPending) {
+                                        _showEditDialog(r);
+                                      } else if (aksi == 'batalkan' && isPending) {
+                                        _showCancelDialog(idSetoran);
+                                      }
+                                    },
+                                    itemBuilder: (ctx) => [
+                                      PopupMenuItem(
+                                        value: 'info',
+                                        height: 38,
+                                        child: Row(
+                                          children: [
+                                            const Icon(
+                                              Icons.info_outline,
+                                              size: 16,
+                                              color: AppColors.accentGreen,
+                                            ),
+                                            const SizedBox(width: 10),
+                                            Text('Info Detail', style: AppTypography.bodySmall()),
+                                          ],
+                                        ),
+                                      ),
+                                      if (isPending) ...[
+                                        PopupMenuItem(
+                                          value: 'edit',
+                                          height: 38,
+                                          child: Row(
+                                            children: [
+                                              const Icon(
+                                                Icons.edit_outlined,
+                                                size: 16,
+                                                color: AppColors.prestigeGold,
+                                              ),
+                                              const SizedBox(width: 10),
+                                              Text('Edit Pengajuan', style: AppTypography.bodySmall()),
+                                            ],
+                                          ),
+                                        ),
+                                        const PopupMenuDivider(height: 1),
+                                        PopupMenuItem(
+                                          value: 'batalkan',
+                                          height: 38,
+                                          child: Row(
+                                            children: [
+                                              const Icon(
+                                                Icons.cancel_outlined,
+                                                size: 16,
+                                                color: AppColors.error,
+                                              ),
+                                              const SizedBox(width: 10),
+                                              Text(
+                                                'Batalkan',
+                                                style: AppTypography.bodySmall(
+                                                  color: AppColors.error,
+                                                ),
+                                              ),
+                                            ],
+                                          ),
+                                        ),
+                                      ],
+                                    ],
                                   ),
                                 ],
                               ),
@@ -1100,15 +1517,24 @@ class _AjukanSetoranScreenState extends State<AjukanSetoranScreen> {
                               Row(
                                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                                 children: [
-                                  Text(
-                                    'Total ${_kgText((r['total_berat_kg'] as num?) ?? 0)}',
-                                    style: AppTypography.bodyMedium(
-                                      color: AppColors.textPrimary,
-                                    ).copyWith(fontWeight: FontWeight.w600),
+                                  Flexible(
+                                    child: Text(
+                                      'Total ${_kgText((r['total_berat_kg'] as num?) ?? 0)}',
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: AppTypography.bodyMedium(
+                                        color: AppColors.textPrimary,
+                                      ).copyWith(fontWeight: FontWeight.w600),
+                                    ),
                                   ),
-                                  Text(
-                                    formatRupiah(r['total_nilai_rp'] ?? 0),
-                                    style: AppTypography.h3(color: AppColors.accentGreen),
+                                  const SizedBox(width: 8),
+                                  Flexible(
+                                    child: Text(
+                                      formatRupiah(r['total_nilai_rp'] ?? 0),
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: AppTypography.h3(color: AppColors.accentGreen),
+                                    ),
                                   ),
                                 ],
                               ),

@@ -71,6 +71,8 @@ class _WargaDashboardState extends State<WargaDashboard>
   bool _isLoadingDashboard = false;
   bool _balanceVisible = true;
   bool _isSubmittingPencairan = false;
+  int? _selectedPencairanNominal;
+  final TextEditingController _pencairanNominalCtrl = TextEditingController();
 
   // --- State fields (diisi dari API) ----------------------------------------
   int _saldo = 0;
@@ -87,6 +89,22 @@ class _WargaDashboardState extends State<WargaDashboard>
 
   double get _progress =>
       _minPencairan > 0 ? (_saldo / _minPencairan).clamp(0.0, 1.0) : 0.0;
+
+  static const List<int> _presetStandar = [50000, 100000, 150000];
+
+  /// Chip nominal cepat: preset standar + batas maksimal per warga
+  /// (bila belum termasuk preset), diurutkan naik.
+  List<int> get _nominalChips {
+    final chips = List<int>.from(_presetStandar)
+        .where((v) => _maksimalPerWarga <= 0 || v <= _maksimalPerWarga)
+        .toList();
+    if (_maksimalPerWarga > 0 && !_presetStandar.contains(_maksimalPerWarga)) {
+      chips.add(_maksimalPerWarga);
+    }
+    chips.sort();
+    // Batasi maksimal 4 chip agar muat satu baris
+    return chips.length > 4 ? chips.sublist(chips.length - 4) : chips;
+  }
 
   static const Map<int, Color> _medal = {
     1: AppColors.prestigeGold, // Gold untuk peringkat #1
@@ -353,7 +371,11 @@ class _WargaDashboardState extends State<WargaDashboard>
     if (shouldLogout == true && mounted) {
       await _authService.logout();
       if (!mounted) return;
-      Navigator.pushReplacementNamed(context, '/login');
+      Navigator.pushNamedAndRemoveUntil(
+        context,
+        '/login',
+        (route) => false,
+      );
     }
   }
 
@@ -361,6 +383,7 @@ class _WargaDashboardState extends State<WargaDashboard>
   void dispose() {
     _entranceController.dispose();
     _progressController.dispose();
+    _pencairanNominalCtrl.dispose();
     super.dispose();
   }
 
@@ -383,7 +406,9 @@ class _WargaDashboardState extends State<WargaDashboard>
       }
     }
 
-    void onScanTap() => EcoScanModal.show(context);
+    void onScanTap() {
+      Navigator.pushNamed(context, '/warga/ajukan-setoran');
+    }
 
     // AnnotatedRegion dihapus: AppBar sudah mengatur systemOverlayStyle.light
     // (ikon status bar terang di atas hijau). Wrapper lama menyatakan "dark"
@@ -1899,11 +1924,34 @@ class _WargaDashboardState extends State<WargaDashboard>
                     ),
                   ),
                   const SizedBox(height: 20),
-                  Text('Pencairan Tunai', style: AppTypography.h2()),
-                  const SizedBox(height: 6),
-                  Text(
-                    'Ajukan saldo tabungan ke kas posko',
-                    style: AppTypography.bodyMedium(color: AppColors.textSecondary),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'Pencairan Tunai',
+                              style: AppTypography.h2(),
+                            ),
+                            const SizedBox(height: 6),
+                            Text(
+                              'Ajukan saldo tabungan ke kas posko',
+                              style: AppTypography.bodyMedium(
+                                color: AppColors.textSecondary,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const EcoIllustration(
+                        asset: 'saving-money_wzaa',
+                        size: 64,
+                        fallbackIcon: Icons.savings_outlined,
+                        fallbackColor: AppColors.accentGreen,
+                        semanticsLabel: 'Ilustrasi penarikan tabungan',
+                      ),
+                    ],
                   ),
                   const SizedBox(height: 16),
 
@@ -1994,13 +2042,23 @@ class _WargaDashboardState extends State<WargaDashboard>
                         Row(
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
-                            Text(
-                              '$persen% menuju minimum',
-                              style: AppTypography.caption(color: _onGreen()),
+                            Flexible(
+                              child: Text(
+                                '$persen% dari minimum',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: AppTypography.caption(color: _onGreen()),
+                              ),
                             ),
-                            Text(
-                              'Min. ${formatRupiah(_minPencairan)}',
-                              style: AppTypography.caption(color: _onGreen()),
+                            const SizedBox(width: 8),
+                            Flexible(
+                              child: Text(
+                                'Min. ${formatRupiah(_minPencairan)}',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                textAlign: TextAlign.right,
+                                style: AppTypography.caption(color: _onGreen()),
+                              ),
                             ),
                           ],
                         ),
@@ -2040,11 +2098,15 @@ class _WargaDashboardState extends State<WargaDashboard>
                             size: 18,
                           ),
                           const SizedBox(width: 10),
-                          Text(
-                            'Maks. pencairan: ${formatRupiah(_maksimalPerWarga)} per warga',
-                            style: AppTypography.caption(
-                              color: AppColors.accentGreen,
-                            ).copyWith(fontWeight: FontWeight.w600, fontSize: 13),
+                          Expanded(
+                            child: Text(
+                              'Maks. pencairan: ${formatRupiah(_maksimalPerWarga)} per warga',
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                              style: AppTypography.caption(
+                                color: AppColors.accentGreen,
+                              ).copyWith(fontWeight: FontWeight.w600, fontSize: 13),
+                            ),
                           ),
                         ],
                       ),
@@ -2084,22 +2146,55 @@ class _WargaDashboardState extends State<WargaDashboard>
                   ],
 
                   const SizedBox(height: 16),
-                  Text('Pilihan Cepat Nominal', style: AppTypography.formLabel()),
+                  Text('Nominal Pencairan', style: AppTypography.formLabel()),
                   const SizedBox(height: 8),
                   Row(
                     children: [
-                      for (final v in const [50000, 100000, 150000]) ...[
+                      for (var i = 0;
+                          i < _nominalChips.length;
+                          i++) ...[
                         Expanded(
                           child: _NominalChip(
-                            label: formatRupiah(v),
-                            selected: false,
+                            label: _nominalChips[i] == _maksimalPerWarga &&
+                                    !_presetStandar.contains(_maksimalPerWarga)
+                                ? 'Maks.'
+                                : formatRupiah(_nominalChips[i]),
+                            selected:
+                                _selectedPencairanNominal == _nominalChips[i],
                             enabled: !jadwalTutup && kurang == 0,
-                            onTap: () {},
+                            onTap: () {
+                              setModalState(() {
+                                _selectedPencairanNominal = _nominalChips[i];
+                                _pencairanNominalCtrl.clear();
+                              });
+                            },
                           ),
                         ),
-                        if (v != 150000) const SizedBox(width: 8),
+                        if (i < _nominalChips.length - 1)
+                          const SizedBox(width: 8),
                       ],
                     ],
+                  ),
+                  const SizedBox(height: 12),
+                  TextField(
+                    controller: _pencairanNominalCtrl,
+                    keyboardType: TextInputType.number,
+                    enabled: !jadwalTutup && kurang == 0,
+                    decoration: InputDecoration(
+                      labelText: 'Atau input nominal lain',
+                      hintText: 'Contoh: 75000',
+                      prefixIcon: const Icon(Icons.payments_outlined),
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(14),
+                      ),
+                      filled: true,
+                      fillColor: Colors.white,
+                    ),
+                    onChanged: (value) {
+                      setModalState(() {
+                        _selectedPencairanNominal = null;
+                      });
+                    },
                   ),
                   const SizedBox(height: 16),
 
@@ -2156,79 +2251,102 @@ class _WargaDashboardState extends State<WargaDashboard>
                   const SizedBox(height: 20),
 
                   // ── CTA Ajukan ───────────────────────────────────────────
-                  ElevatedButton.icon(
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: AppColors.accentGreen,
-                      foregroundColor: Colors.white,
-                      minimumSize: const Size(double.infinity, 56),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(28),
-                      ),
-                      elevation: 0,
-                    ),
-                    icon: _isSubmittingPencairan
-                        ? const SizedBox(
-                            width: 20,
-                            height: 20,
-                            child: CircularProgressIndicator(
-                              strokeWidth: 2,
-                              color: Colors.white,
+                  Builder(
+                    builder: (context) {
+                      final nominal = _getPencairanNominal();
+                      final bool canSubmit = !jadwalTutup &&
+                          kurang == 0 &&
+                          !_isSubmittingPencairan &&
+                          nominal != null &&
+                          nominal >= _minPencairan &&
+                          nominal <= _saldo &&
+                          (_maksimalPerWarga == 0 || nominal <= _maksimalPerWarga);
+
+                      return Column(
+                        children: [
+                          ElevatedButton.icon(
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: AppColors.accentGreen,
+                              foregroundColor: Colors.white,
+                              minimumSize: const Size(double.infinity, 56),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(28),
+                              ),
+                              elevation: 0,
                             ),
-                          )
-                        : Icon(
-                            jadwalTutup
-                                ? Icons.event_busy_rounded
-                                : kurang > 0
-                                ? Icons.lock_outline_rounded
-                                : Icons.check_rounded,
-                            size: 20,
+                            icon: _isSubmittingPencairan
+                                ? const SizedBox(
+                                    width: 20,
+                                    height: 20,
+                                    child: CircularProgressIndicator(
+                                      strokeWidth: 2,
+                                      color: Colors.white,
+                                    ),
+                                  )
+                                : Icon(
+                                    jadwalTutup
+                                        ? Icons.event_busy_rounded
+                                        : kurang > 0
+                                        ? Icons.lock_outline_rounded
+                                        : Icons.check_rounded,
+                                    size: 20,
+                                  ),
+                            label: Text(
+                              _isSubmittingPencairan
+                                  ? 'Mengajukan...'
+                                  : nominal != null
+                                  ? 'Ajukan ${formatRupiah(nominal)}'
+                                  : 'Ajukan Pencairan',
+                            ),
+                            onPressed: canSubmit
+                                ? () async {
+                                    setModalState(
+                                      () => _isSubmittingPencairan = true,
+                                    );
+                                    final messenger = ScaffoldMessenger.of(context);
+                                    final result = await _wargaService.ajukanPencairan(
+                                      nominal: nominal.toDouble(),
+                                    );
+                                    setModalState(
+                                      () => _isSubmittingPencairan = false,
+                                    );
+                                    if (!ctx2.mounted) return;
+                                    Navigator.pop(ctx2);
+                                    final success = result['success'] == true;
+                                    showEcoSnackOn(
+                                      messenger,
+                                      result['message'] ??
+                                          (success
+                                              ? 'Pengajuan pencairan berhasil dikirim!'
+                                              : 'Gagal mengajukan pencairan.'),
+                                      kind: success
+                                          ? EcoSnackKind.success
+                                          : EcoSnackKind.error,
+                                    );
+                                    if (success) _loadDashboardData();
+                                  }
+                                : null,
                           ),
-                    label: Text(
-                      _isSubmittingPencairan
-                          ? 'Mengajukan...'
-                          : 'Ajukan Pencairan',
-                    ),
-                    onPressed: (kurang > 0 || jadwalTutup || _isSubmittingPencairan)
-                        ? null
-                        : () async {
-                            setModalState(
-                              () => _isSubmittingPencairan = true,
-                            );
-                            final messenger = ScaffoldMessenger.of(context);
-                            final result = await _wargaService.ajukanPencairan(
-                              nominal: _saldo.toDouble(),
-                            );
-                            setModalState(
-                              () => _isSubmittingPencairan = false,
-                            );
-                            if (!ctx2.mounted) return;
-                            Navigator.pop(ctx2);
-                            final success = result['success'] == true;
-                            showEcoSnackOn(
-                              messenger,
-                              result['message'] ??
-                                  (success
-                                      ? 'Pengajuan pencairan berhasil dikirim!'
-                                      : 'Gagal mengajukan pencairan.'),
-                              kind: success
-                                  ? EcoSnackKind.success
-                                  : EcoSnackKind.error,
-                            );
-                            if (success) _loadDashboardData();
-                          },
+                          if (kurang > 0 || jadwalTutup || nominal == null) ...[
+                            const SizedBox(height: 8),
+                            Center(
+                              child: Text(
+                                !_jadwalAktif
+                                    ? 'Pencairan tidak tersedia - jadwal sedang ditutup'
+                                    : kurang > 0
+                                    ? 'Tombol aktif setelah saldo mencapai ${formatRupiah(_minPencairan)}'
+                                    : nominal == null
+                                    ? 'Pilih nominal atau input jumlah pencairan'
+                                    : 'Nominal harus antara ${formatRupiah(_minPencairan)} dan ${formatRupiah(_saldo)}',
+                                style: AppTypography.caption(),
+                                textAlign: TextAlign.center,
+                              ),
+                            ),
+                          ],
+                        ],
+                      );
+                    },
                   ),
-                  if (kurang > 0 || jadwalTutup) ...[
-                    const SizedBox(height: 8),
-                    Center(
-                      child: Text(
-                        !_jadwalAktif
-                            ? 'Pencairan tidak tersedia - jadwal sedang ditutup'
-                            : 'Tombol aktif setelah saldo mencapai ${formatRupiah(_minPencairan)}',
-                        style: AppTypography.caption(),
-                        textAlign: TextAlign.center,
-                      ),
-                    ),
-                  ],
                 ],
               ),
             ),
@@ -2236,6 +2354,15 @@ class _WargaDashboardState extends State<WargaDashboard>
         ),
       ),
     );
+  }
+
+  int? _getPencairanNominal() {
+    if (_selectedPencairanNominal != null) {
+      return _selectedPencairanNominal;
+    }
+    final text = _pencairanNominalCtrl.text.replaceAll(RegExp(r'[^0-9]'), '');
+    if (text.isEmpty) return null;
+    return int.tryParse(text);
   }
 }
 

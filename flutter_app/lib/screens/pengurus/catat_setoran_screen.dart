@@ -1,13 +1,17 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import '../../services/api_client.dart';
 import '../../services/pengurus_service.dart';
 import '../../theme/app_colors.dart';
 import '../../theme/app_typography.dart';
 import '../../utils/format_rupiah.dart';
+import '../../widgets/eco_action_pair.dart';
 import '../../widgets/eco_illustration.dart';
+import '../../widgets/eco_load_more.dart';
 import '../../widgets/eco_snackbar.dart';
 import '../../utils/kategori_icon.dart';
+import 'catat_setoran_langsung_screen.dart';
 
 const Duration _kAnimBase = Duration(milliseconds: 240);
 const Curve _kAnimCurve = Curves.easeOutCubic;
@@ -40,8 +44,16 @@ class _CatatSetoranScreenState extends State<CatatSetoranScreen> {
   String _activeStatus = 'menunggu';
   String _hunianFilter = 'Semua';
   bool _isLoading = true;
+  bool _isLoadingMore = false;
+  bool _hasMore = false;
+  int _page = 1;
+  int _total = 0;
+  double _totalBerat = 0;
+  double _totalNilai = 0;
   String? _errorMessage;
   List<Map<String, dynamic>> _items = [];
+
+  static const int _perPage = 20;
 
   static const _tabs = [
     ('menunggu', 'Menunggu'),
@@ -49,7 +61,25 @@ class _CatatSetoranScreenState extends State<CatatSetoranScreen> {
     ('ditolak', 'Ditolak'),
   ];
 
-  static const _hunianChips = ['Semua', 'Rumah Biasa', 'Kontrakan'];
+  static const _hunianChips = ['Semua', 'Rumah', 'Ruko', 'Kos', 'Kontrakan'];
+
+  /// Label tampilan untuk nilai `tipe_hunian` mentah dari backend.
+  static String _hunianLabel(String raw) => switch (raw.toLowerCase()) {
+        'rumah' || 'rumah_biasa' => 'Rumah',
+        'ruko' => 'Ruko',
+        'kos' || 'rumah_kos' || 'kos_kontrakan' => 'Kos',
+        'kontrakan' => 'Kontrakan',
+        _ => raw.isEmpty ? '-' : raw,
+      };
+
+  /// Parameter `hunian` untuk backend — chip label → nilai tipe_hunian.
+  String? get _hunianParam => switch (_hunianFilter) {
+        'Rumah' => 'rumah',
+        'Ruko' => 'ruko',
+        'Kos' => 'kos',
+        'Kontrakan' => 'kontrakan',
+        _ => null,
+      };
 
   @override
   void initState() {
@@ -64,53 +94,75 @@ class _CatatSetoranScreenState extends State<CatatSetoranScreen> {
     super.dispose();
   }
 
-  Future<void> _loadData() async {
-    setState(() {
-      _isLoading = true;
-      _errorMessage = null;
-    });
+  Future<void> _loadData({bool append = false}) async {
+    if (append) {
+      if (_isLoadingMore || !_hasMore) return;
+      setState(() => _isLoadingMore = true);
+    } else {
+      setState(() {
+        _isLoading = true;
+        _errorMessage = null;
+        _page = 1;
+      });
+    }
     try {
-      final list = await _pengurusService.getPengurusSetoranList(
+      final res = await _pengurusService.getPengurusSetoranList(
         status: _activeStatus,
         q: _searchCtrl.text,
+        hunian: _hunianParam,
+        page: append ? _page + 1 : 1,
+        perPage: _perPage,
       );
       if (!mounted) return;
+      final items = (res['items'] as List? ?? const [])
+          .map((e) => Map<String, dynamic>.from(e as Map))
+          .toList();
       setState(() {
-        _items = list;
+        _items = append ? [..._items, ...items] : items;
+        _page = append ? _page + 1 : 1;
+        _hasMore = res['hasMore'] == true;
+        _total = (res['total'] as num?)?.toInt() ?? _items.length;
+        _totalBerat = (res['totalBerat'] as num?)?.toDouble() ?? 0;
+        _totalNilai = (res['totalNilai'] as num?)?.toDouble() ?? 0;
         _isLoading = false;
+        _isLoadingMore = false;
       });
-    } catch (_) {
+    } catch (e) {
+      if (!mounted) return;
+      final baseUrl = await ApiClient().getBaseUrl();
       if (!mounted) return;
       setState(() {
         _isLoading = false;
-        _errorMessage = 'Gagal memuat pengajuan setoran. Periksa koneksi Anda.';
+        _isLoadingMore = false;
+        _errorMessage =
+            'Gagal memuat pengajuan setoran ($e).\nServer: $baseUrl';
       });
     }
   }
 
+  /// Filter hunian di client sebagai cadangan — backend baru sudah memfilter
+  /// via param `hunian`, backend lama tetap berfungsi pada item ter-load.
   List<Map<String, dynamic>> get _filteredItems {
     if (_hunianFilter == 'Semua') return _items;
     return _items
-        .where((e) => (e['tipe_hunian']?.toString().toLowerCase() ?? '')
-            .contains(_hunianFilter.toLowerCase()))
+        .where((e) =>
+            _hunianLabel(e['tipe_hunian']?.toString() ?? '') == _hunianFilter)
         .toList();
   }
-
-  double get _totalBeratAntrean => _filteredItems.fold<double>(
-        0,
-        (sum, e) => sum + ((e['total_berat_kg'] as num?)?.toDouble() ?? 0),
-      );
-
-  double get _totalNilaiAntrean => _filteredItems.fold<double>(
-        0,
-        (sum, e) => sum + ((e['total_nilai_rp'] as num?)?.toDouble() ?? 0),
-      );
 
   Future<void> _prosesValidasi(
     Map<String, dynamic> item, {
     required String aksi,
   }) async {
-    final idSetoran = item['id_setoran'] as int;
+    final idSetoran = int.tryParse(item['id_setoran']?.toString() ?? '') ?? 0;
+    if (idSetoran <= 0) {
+      showEcoSnack(
+        context,
+        'ID setoran tidak valid.',
+        kind: EcoSnackKind.error,
+      );
+      return;
+    }
     String? catatan;
 
     if (aksi == 'tolak') {
@@ -180,7 +232,7 @@ class _CatatSetoranScreenState extends State<CatatSetoranScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final reduceMotion = MediaQuery.of(context).disableAnimations;
+    final reduceMotion = MediaQuery.disableAnimationsOf(context);
     final list = _filteredItems;
 
     return Scaffold(
@@ -193,8 +245,21 @@ class _CatatSetoranScreenState extends State<CatatSetoranScreen> {
         title: Text('Validasi Setoran', style: AppTypography.h2()),
         actions: [
           IconButton(
+            tooltip: 'Catat setoran langsung',
+            onPressed: () {
+              HapticFeedback.selectionClick();
+              Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (_) => const CatatSetoranLangsungScreen(),
+                ),
+              );
+            },
+            icon: const Icon(Icons.add_card_rounded),
+          ),
+          IconButton(
             tooltip: 'Muat ulang',
-            onPressed: _loadData,
+            onPressed: () => _loadData(),
             icon: const Icon(Icons.refresh_rounded),
           ),
         ],
@@ -301,6 +366,7 @@ class _CatatSetoranScreenState extends State<CatatSetoranScreen> {
                       onSelected: (_) {
                         HapticFeedback.selectionClick();
                         setState(() => _hunianFilter = h);
+                        _loadData();
                       },
                     ),
                     const SizedBox(width: 8),
@@ -327,17 +393,25 @@ class _CatatSetoranScreenState extends State<CatatSetoranScreen> {
                               : RefreshIndicator(
                                   key: ValueKey('list-$_activeStatus-$_hunianFilter'),
                                   color: AppColors.accentGreen,
-                                  onRefresh: _loadData,
+                                  onRefresh: () => _loadData(),
                                   child: ListView.builder(
                                     padding:
                                         const EdgeInsets.fromLTRB(16, 6, 16, 32),
-                                    itemCount: list.length + 1,
+                                    itemCount: list.length +
+                                        1 +
+                                        (_hasMore ? 1 : 0),
                                     itemBuilder: (_, idx) {
                                       if (idx == 0) {
                                         return Padding(
                                           padding:
                                               const EdgeInsets.only(bottom: 18),
-                                          child: _buildHeroQueueCard(list.length),
+                                          child: _buildHeroQueueCard(),
+                                        );
+                                      }
+                                      if (idx > list.length) {
+                                        return EcoLoadMoreButton(
+                                          isLoading: _isLoadingMore,
+                                          onPressed: () => _loadData(append: true),
                                         );
                                       }
                                       final item = list[idx - 1];
@@ -359,7 +433,7 @@ class _CatatSetoranScreenState extends State<CatatSetoranScreen> {
     );
   }
 
-  Widget _buildHeroQueueCard(int count) {
+  Widget _buildHeroQueueCard() {
     final labelStatus = _activeStatus == 'menunggu'
         ? 'Antrean Pemeriksaan Posko'
         : (_activeStatus == 'disetujui'
@@ -386,12 +460,12 @@ class _CatatSetoranScreenState extends State<CatatSetoranScreen> {
                 ),
                 const SizedBox(height: 6),
                 Text(
-                  '$count Pengajuan',
+                  '$_total Pengajuan',
                   style: AppTypography.h1(color: Colors.white),
                 ),
                 const SizedBox(height: 4),
                 Text(
-                  'Total berat: ${_kgText(_totalBeratAntrean)}',
+                  'Total berat: ${_kgText(_totalBerat)}',
                   style: AppTypography.bodyMedium(
                     color: AppColors.accentLight,
                   ).copyWith(fontWeight: FontWeight.w600),
@@ -416,7 +490,7 @@ class _CatatSetoranScreenState extends State<CatatSetoranScreen> {
               ),
               const SizedBox(height: 2),
               Text(
-                formatRupiah(_totalNilaiAntrean),
+                formatRupiah(_totalNilai),
                 style: AppTypography.h3(color: Colors.white),
               ),
             ],
@@ -490,8 +564,9 @@ class _CatatSetoranScreenState extends State<CatatSetoranScreen> {
     final namaWarga = item['nama_warga']?.toString() ?? 'Warga';
     final initial =
         namaWarga.isNotEmpty ? namaWarga.trim()[0].toUpperCase() : 'W';
-    final hunian = item['tipe_hunian']?.toString() ?? 'Rumah Biasa';
-    final isKontrakan = hunian.toLowerCase().contains('kontrakan');
+    final hunian = _hunianLabel(item['tipe_hunian']?.toString() ?? '');
+    final isKontrakan = const ['kos', 'kontrakan', 'rumah_kos', 'kos_kontrakan']
+        .contains((item['tipe_hunian']?.toString() ?? '').toLowerCase());
     final pintu = item['nomor_hunian']?.toString();
     final hunianTag =
         pintu != null && pintu.isNotEmpty ? '$hunian · Pintu $pintu' : hunian;
@@ -600,55 +675,26 @@ class _CatatSetoranScreenState extends State<CatatSetoranScreen> {
           ],
 
           const SizedBox(height: 14),
-          Row(
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'Total ${_kgText((item['total_berat_kg'] as num?) ?? 0)}',
-                      style: AppTypography.caption(),
-                    ),
-                    Text(
-                      formatRupiah(item['total_nilai_rp'] ?? 0),
-                      style: AppTypography.h3(color: AppColors.accentGreen),
-                    ),
-                  ],
-                ),
+              Text(
+                'Total ${_kgText((item['total_berat_kg'] as num?) ?? 0)}',
+                style: AppTypography.caption(),
               ),
-              if (isPending) ...[
-                SizedBox(
-                  height: 46,
-                  child: TextButton(
-                    style: TextButton.styleFrom(
-                      foregroundColor: AppColors.error,
-                    ),
-                    onPressed: () => _prosesValidasi(item, aksi: 'tolak'),
-                    child: const Text('Tolak'),
-                  ),
-                ),
-                const SizedBox(width: 8),
-                SizedBox(
-                  height: 46,
-                  child: ElevatedButton.icon(
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: AppColors.accentGreen,
-                      foregroundColor: Colors.white,
-                      elevation: 0,
-                      padding: const EdgeInsets.symmetric(horizontal: 18),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(50),
-                      ),
-                    ),
-                    onPressed: () => _prosesValidasi(item, aksi: 'setujui'),
-                    icon: const Icon(Icons.check_rounded, size: 18),
-                    label: const Text('Setujui'),
-                  ),
-                ),
-              ],
+              Text(
+                formatRupiah(item['total_nilai_rp'] ?? 0),
+                style: AppTypography.h3(color: AppColors.accentGreen),
+              ),
             ],
           ),
+          if (isPending) ...[
+            const SizedBox(height: 12),
+            EcoActionPair(
+              onReject: () => _prosesValidasi(item, aksi: 'tolak'),
+              onApprove: () => _prosesValidasi(item, aksi: 'setujui'),
+            ),
+          ],
         ],
       ),
     );

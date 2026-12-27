@@ -9,10 +9,10 @@ import '../../services/realtime_service.dart';
 import '../../theme/app_colors.dart';
 import '../../theme/app_typography.dart';
 import '../../utils/format_rupiah.dart';
-import '../../widgets/eco_bottom_nav.dart';
 import '../../widgets/eco_illustration.dart';
 import '../../widgets/eco_notif_bell.dart';
 import '../../widgets/eco_responsive_body.dart';
+import '../../widgets/eco_scan_modal.dart';
 import '../../widgets/eco_snackbar.dart';
 
 
@@ -341,6 +341,9 @@ class _DlhDashboardState extends State<DlhDashboard>
       body: EcoResponsiveBody(
         currentIndex: _currentNavIndex,
         onTap: onNavTap,
+        onScanTap: () => EcoScanModal.show(context),
+        centerLabel: 'QR',
+        centerIcon: Icons.qr_code_rounded,
         child: RefreshIndicator(
           color: AppColors.primary,
           onRefresh: _loadData,
@@ -374,10 +377,6 @@ class _DlhDashboardState extends State<DlhDashboard>
             ),
           ),
         ),
-      ),
-      bottomNavigationBar: EcoBottomNavBar(
-        currentIndex: _currentNavIndex,
-        onTap: onNavTap,
       ),
     );
   }
