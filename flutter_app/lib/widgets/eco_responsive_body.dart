@@ -10,6 +10,8 @@ class EcoResponsiveBody extends StatelessWidget {
   final int currentIndex;
   final ValueChanged<int> onTap;
   final VoidCallback? onScanTap;
+  final String centerLabel;
+  final IconData centerIcon;
 
   const EcoResponsiveBody({
     super.key,
@@ -17,6 +19,8 @@ class EcoResponsiveBody extends StatelessWidget {
     required this.currentIndex,
     required this.onTap,
     this.onScanTap,
+    this.centerLabel = 'Ajukan',
+    this.centerIcon = Icons.recycling_rounded,
   });
 
   @override
@@ -32,6 +36,8 @@ class EcoResponsiveBody extends StatelessWidget {
               currentIndex: currentIndex,
               onTap: onTap,
               onScanTap: onScanTap,
+              centerLabel: centerLabel,
+              centerIcon: centerIcon,
               extended: extended,
             ),
             Expanded(
@@ -49,32 +55,53 @@ class EcoResponsiveBody extends StatelessWidget {
   }
 }
 
-class _EcoSideNavigation extends StatelessWidget {
+class _EcoSideNavigation extends StatefulWidget {
   final int currentIndex;
   final ValueChanged<int> onTap;
   final VoidCallback? onScanTap;
+  final String centerLabel;
+  final IconData centerIcon;
   final bool extended;
 
   const _EcoSideNavigation({
     required this.currentIndex,
     required this.onTap,
     required this.onScanTap,
+    required this.centerLabel,
+    required this.centerIcon,
     required this.extended,
   });
 
   static const _items = [
-    (Icons.home_outlined, Icons.home, 'Home'),
-    (Icons.menu_book_outlined, Icons.menu_book, 'Katalog'),
-    (Icons.article_outlined, Icons.article, 'Info'),
-    (Icons.person_outline, Icons.person, 'Profile'),
+    (Icons.home_outlined, Icons.home_rounded, 'Home'),
+    (Icons.menu_book_outlined, Icons.menu_book_rounded, 'Katalog'),
+    (Icons.article_outlined, Icons.article_rounded, 'Info'),
+    (Icons.person_outline_rounded, Icons.person_rounded, 'Profile'),
   ];
 
   @override
+  State<_EcoSideNavigation> createState() => _EcoSideNavigationState();
+}
+
+class _EcoSideNavigationState extends State<_EcoSideNavigation> {
+  int? _pressedIndex;
+  bool _centerPressed = false;
+
+  static const Duration _kAnimDuration = Duration(milliseconds: 200);
+  static const Curve _kAnimCurve = Curves.easeOutCubic;
+
+  bool get _reduceMotion =>
+      MediaQuery.maybeOf(context)?.disableAnimations ?? false;
+
+  Duration get _duration => _reduceMotion ? Duration.zero : _kAnimDuration;
+
+  @override
   Widget build(BuildContext context) {
+    final extended = widget.extended;
     return Container(
       width: extended ? 232 : 80,
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: AppColors.figmaSurface,
         border: Border(right: BorderSide(color: AppColors.borderLight)),
       ),
       child: SafeArea(
@@ -105,35 +132,21 @@ class _EcoSideNavigation extends StatelessWidget {
             ),
             const Divider(height: 1),
             const SizedBox(height: 12),
-            for (var index = 0; index < _items.length; index++)
-              _buildItem(index, _items[index]),
+            for (var index = 0; index < _EcoSideNavigation._items.length; index++)
+              _buildItem(index, _EcoSideNavigation._items[index]),
             Padding(
               padding: EdgeInsets.symmetric(
                 vertical: 8,
                 horizontal: extended ? 16 : 12,
               ),
               child: Tooltip(
-                message: 'Scan & QR',
+                message: widget.centerLabel,
                 child: extended
                     ? SizedBox(
                         width: double.infinity,
-                        child: FilledButton.icon(
-                          onPressed: onScanTap ?? () => onTap(2),
-                          icon: const Icon(Icons.qr_code_scanner),
-                          label: const Text('Scan & QR'),
-                          style: FilledButton.styleFrom(
-                            backgroundColor: AppColors.primary,
-                          ),
-                        ),
+                        child: _buildCenterButton(extended: true),
                       )
-                    : IconButton.filled(
-                        onPressed: onScanTap ?? () => onTap(2),
-                        icon: const Icon(Icons.qr_code_scanner),
-                        color: Colors.white,
-                        style: IconButton.styleFrom(
-                          backgroundColor: AppColors.primary,
-                        ),
-                      ),
+                    : _buildCenterButton(extended: false),
               ),
             ),
             const Spacer(),
@@ -143,40 +156,123 @@ class _EcoSideNavigation extends StatelessWidget {
     );
   }
 
+  Widget _buildCenterButton({required bool extended}) {
+    return GestureDetector(
+      onTapDown: (_) => setState(() => _centerPressed = true),
+      onTapUp: (_) {
+        setState(() => _centerPressed = false);
+        if (widget.onScanTap != null) {
+          widget.onScanTap!();
+        } else {
+          widget.onTap(2);
+        }
+      },
+      onTapCancel: () => setState(() => _centerPressed = false),
+      child: AnimatedScale(
+        scale: _centerPressed ? 0.96 : 1.0,
+        duration: _duration,
+        curve: _kAnimCurve,
+        child: extended
+            ? FilledButton.icon(
+                onPressed: null, // GestureDetector handles tap
+                icon: Icon(widget.centerIcon),
+                label: Text(widget.centerLabel),
+                style: FilledButton.styleFrom(
+                  backgroundColor: AppColors.primary,
+                  minimumSize: const Size.fromHeight(48),
+                ),
+              )
+            : IconButton.filled(
+                onPressed: null,
+                icon: Icon(widget.centerIcon),
+                color: Colors.white,
+                style: IconButton.styleFrom(
+                  backgroundColor: AppColors.primary,
+                  minimumSize: const Size(48, 48),
+                ),
+              ),
+      ),
+    );
+  }
+
   Widget _buildItem(int index, (IconData, IconData, String) item) {
-    final selected = currentIndex == index;
+    final selected = widget.currentIndex == index;
+    final isPressed = _pressedIndex == index;
     final color = selected ? AppColors.primary : AppColors.textSecondary;
+    final navIndex = index < 2 ? index : index + 1;
+
     return Padding(
-      padding: EdgeInsets.symmetric(horizontal: extended ? 12 : 8, vertical: 3),
+      padding: EdgeInsets.symmetric(
+        horizontal: widget.extended ? 12 : 8,
+        vertical: 3,
+      ),
       child: Tooltip(
         message: item.$3,
         child: Material(
-          color: selected ? AppColors.primaryLight : Colors.transparent,
+          color: Colors.transparent,
           borderRadius: BorderRadius.circular(12),
           child: InkWell(
-            onTap: () => onTap(index < 2 ? index : index + 1),
+            onTapDown: (_) => setState(() => _pressedIndex = index),
+            onTapUp: (_) {
+              setState(() => _pressedIndex = null);
+              widget.onTap(navIndex);
+            },
+            onTapCancel: () => setState(() => _pressedIndex = null),
             borderRadius: BorderRadius.circular(12),
-            child: SizedBox(
+            child: AnimatedContainer(
+              duration: _duration,
+              curve: _kAnimCurve,
               height: 52,
-              child: Row(
-                mainAxisAlignment: extended
-                    ? MainAxisAlignment.start
-                    : MainAxisAlignment.center,
-                children: [
-                  const SizedBox(width: 14),
-                  Icon(selected ? item.$2 : item.$1, color: color, size: 23),
-                  if (extended) ...[
+              decoration: BoxDecoration(
+                color: selected ? AppColors.primaryLight : Colors.transparent,
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: AnimatedScale(
+                scale: isPressed ? 0.97 : 1.0,
+                duration: _duration,
+                curve: _kAnimCurve,
+                child: Row(
+                  mainAxisAlignment: widget.extended
+                      ? MainAxisAlignment.start
+                      : MainAxisAlignment.center,
+                  children: [
                     const SizedBox(width: 14),
-                    Text(
-                      item.$3,
-                      style: AppTypography.bodyMedium(color: color).copyWith(
-                        fontWeight: selected
-                            ? FontWeight.w700
-                            : FontWeight.w500,
+                    AnimatedSwitcher(
+                      duration: _duration,
+                      switchInCurve: _kAnimCurve,
+                      switchOutCurve: _kAnimCurve,
+                      transitionBuilder: (child, animation) {
+                        return FadeTransition(
+                          opacity: animation,
+                          child: ScaleTransition(
+                            scale: Tween<double>(begin: 0.85, end: 1.0)
+                                .animate(animation),
+                            child: child,
+                          ),
+                        );
+                      },
+                      child: Icon(
+                        selected ? item.$2 : item.$1,
+                        key: ValueKey(selected),
+                        color: color,
+                        size: 23,
                       ),
                     ),
+                    if (widget.extended) ...[
+                      const SizedBox(width: 14),
+                      AnimatedDefaultTextStyle(
+                        duration: _duration,
+                        curve: _kAnimCurve,
+                        style: AppTypography.bodyMedium(color: color).copyWith(
+                          fontWeight: selected
+                              ? FontWeight.w700
+                              : FontWeight.w500,
+                        ),
+                        child: Text(item.$3),
+                      ),
+                    ],
                   ],
-                ],
+                ),
               ),
             ),
           ),
