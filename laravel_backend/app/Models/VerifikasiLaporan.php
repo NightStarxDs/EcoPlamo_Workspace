@@ -19,6 +19,7 @@ class VerifikasiLaporan extends Model
         'tahun',
         'status',
         'tanggal_verifikasi',
+        'tanggal_kirim',
         'total_volume_kg',
         'total_insentif_rp',
         'catatan',
@@ -28,6 +29,7 @@ class VerifikasiLaporan extends Model
         'bulan' => 'integer',
         'tahun' => 'integer',
         'tanggal_verifikasi' => 'datetime',
+        'tanggal_kirim' => 'datetime',
         'total_volume_kg' => 'float',
         'total_insentif_rp' => 'float',
     ];

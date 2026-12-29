@@ -16,8 +16,12 @@ class KatalogController extends Controller
     {
         $query = KategoriSampah::query();
 
+        // ?all=1 hanya untuk pengurus (token Sanctum opsional di route publik)
+        $user = auth('sanctum')->user();
+        $showAll = $request->boolean('all') && $user && $user->role === 'pengurus';
+
         // Jika tidak meminta semua (misal warga), hanya tampilkan yang aktif
-        if (!$request->boolean('all')) {
+        if (!$showAll) {
             $query->where('status', 'aktif');
         }
 

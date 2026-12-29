@@ -145,7 +145,9 @@ class PengurusController extends Controller
             });
         }
 
-        $list = $query->orderByDesc('id_pengguna')->limit(200)->get()->map(function ($w) {
+        $query->orderByDesc('id_pengguna');
+
+        $mapWarga = function ($w) {
             return [
                 'id_pengguna'        => $w->id_pengguna,
                 'nomor_tiket'        => $w->nomor_tiket ?? ('REG-' . str_pad($w->id_pengguna, 4, '0', STR_PAD_LEFT)),
@@ -160,7 +162,7 @@ class PengurusController extends Controller
                 'verified_at'        => $w->verified_at,
                 'created_at'         => $w->user->created_at ? $w->user->created_at->format('d M Y, H:i') : null,
             ];
-        });
+        };
 
         $counts = [
             'menunggu'      => Warga::where('status_verifikasi', 'menunggu')->count(),
@@ -168,10 +170,27 @@ class PengurusController extends Controller
             'ditolak'       => Warga::where('status_verifikasi', 'ditolak')->count(),
         ];
 
+        $meta = null;
+        if ($request->query->has('page')) {
+            $perPage = min(50, max(1, (int) $request->query('per_page', 20)));
+            $page = max(1, (int) $request->query('page'));
+            $paginator = $query->paginate($perPage, ['*'], 'page', $page);
+            $list = collect($paginator->items())->map($mapWarga)->values();
+            $meta = [
+                'page' => $paginator->currentPage(),
+                'per_page' => $paginator->perPage(),
+                'total' => $paginator->total(),
+                'has_more' => $paginator->hasMorePages(),
+            ];
+        } else {
+            $list = $query->limit(200)->get()->map($mapWarga)->values();
+        }
+
         return response()->json([
             'success' => true,
             'counts'  => $counts,
             'data'    => $list,
+            'meta'    => $meta,
         ]);
     }
 
@@ -269,6 +288,13 @@ class PengurusController extends Controller
             ], 404);
         }
 
+        if (($warga->status_verifikasi ?? 'menunggu') === 'terverifikasi') {
+            return response()->json([
+                'success' => false,
+                'message' => 'Warga ini sudah terverifikasi sebelumnya dan tidak dapat ditolak.',
+            ], 422);
+        }
+
         $petugas = $request->user();
 
         $warga->status_verifikasi = 'ditolak';
@@ -276,6 +302,11 @@ class PengurusController extends Controller
         $warga->verified_at = now();
         $warga->verified_by = $petugas ? $petugas->id_pengguna : null;
         $warga->save();
+
+        // Cabut seluruh token aktif agar sesi lama langsung tidak berlaku.
+        if ($warga->user) {
+            $warga->user->tokens()->delete();
+        }
 
         app(NotifikasiService::class)->kirimPersonal(
             $warga->id_pengguna,
@@ -335,6 +366,7 @@ class PengurusController extends Controller
     {
         $status = $request->get('status', 'menunggu');
         $q = trim((string) $request->get('q', ''));
+        $hunian = trim((string) $request->get('hunian', ''));
 
         $query = Setoran::with(['warga.user', 'details.kategori'])
             ->orderByRaw("CASE WHEN status = 'menunggu' THEN 0 ELSE 1 END")
@@ -354,7 +386,21 @@ class PengurusController extends Controller
             });
         }
 
-        $list = $query->limit(200)->get()->map(function ($s) {
+        if ($hunian !== '') {
+            $tipeValues = [];
+            foreach (explode(',', $hunian) as $h) {
+                $tipeValues = array_merge($tipeValues, match (trim($h)) {
+                    'rumah'     => ['rumah', 'rumah_biasa'],
+                    'kos'       => ['kos', 'rumah_kos', 'kos_kontrakan'],
+                    'ruko'      => ['ruko'],
+                    'kontrakan' => ['kontrakan'],
+                    default     => [trim($h)],
+                });
+            }
+            $query->whereHas('warga', fn ($wq) => $wq->whereIn('tipe_hunian', array_values(array_unique($tipeValues))));
+        }
+
+        $mapSetoran = function ($s) {
             $warga = $s->warga;
             $user = $warga?->user;
             return [
@@ -375,15 +421,44 @@ class PengurusController extends Controller
                     ? Carbon::parse($s->tanggal_validasi)->translatedFormat('d M Y, H:i')
                     : null,
                 'items' => $s->details->map(fn ($d) => [
+                    'id_kategori' => $d->id_kategori,
                     'nama_kategori' => $d->kategori?->nama_kategori ?? 'Sampah',
                     'berat_kg' => (float) $d->berat_kg,
                     'harga_saat_setor' => (float) $d->harga_saat_setor,
                     'subtotal_rp' => (float) $d->subtotal_rp,
                 ])->values(),
             ];
-        });
+        };
 
-        return response()->json(['success' => true, 'data' => $list]);
+        $meta = null;
+        $ringkasan = null;
+        if ($request->query->has('page')) {
+            $statQuery = (clone $query)->toBase();
+            $ringkasan = [
+                'total' => (clone $query)->count(),
+                'total_berat_kg' => (float) $statQuery->sum('total_berat_kg'),
+                'total_nilai_rp' => (float) $statQuery->sum('total_nilai_rp'),
+            ];
+            $perPage = min(50, max(1, (int) $request->query('per_page', 20)));
+            $page = max(1, (int) $request->query('page'));
+            $paginator = $query->paginate($perPage, ['*'], 'page', $page);
+            $list = collect($paginator->items())->map($mapSetoran)->values();
+            $meta = [
+                'page' => $paginator->currentPage(),
+                'per_page' => $paginator->perPage(),
+                'total' => $paginator->total(),
+                'has_more' => $paginator->hasMorePages(),
+            ];
+        } else {
+            $list = $query->limit(200)->get()->map($mapSetoran)->values();
+        }
+
+        return response()->json([
+            'success' => true,
+            'data' => $list,
+            'meta' => $meta,
+            'ringkasan' => $ringkasan,
+        ]);
     }
 
     /**
@@ -396,6 +471,9 @@ class PengurusController extends Controller
         $request->validate([
             'aksi' => 'required|in:setujui,tolak',
             'catatan' => 'nullable|string|max:500',
+            'items' => 'nullable|array|min:1',
+            'items.*.id_kategori' => 'required_with:items|exists:kategori_sampah,id_kategori,status,aktif',
+            'items.*.berat_kg' => 'required_with:items|numeric|min:0.1',
         ]);
 
         return DB::transaction(function () use ($request, $user, $id) {
@@ -408,6 +486,43 @@ class PengurusController extends Controller
             }
 
             $setujui = $request->aksi === 'setujui';
+
+            // Pengurus dapat menimbang ulang: items opsional berisi koreksi
+            // berat per kategori. Total & rincian dihitung ulang sebelum saldo
+            // dikreditkan agar nilai yang masuk selalu hasil timbangan posko.
+            if ($setujui && $request->filled('items')) {
+                // Koreksi hanya mengubah berat — harga tetap harga_saat_setor
+                // yang tersimpan saat pengajuan; kategori baru memakai harga kini.
+                $hargaTersimpan = $setoran->details()
+                    ->pluck('harga_saat_setor', 'id_kategori');
+                $totalBerat = 0.0;
+                $totalNilai = 0.0;
+                $detailData = [];
+                foreach ($request->items as $item) {
+                    $kategori = KategoriSampah::findOrFail($item['id_kategori']);
+                    $berat = round((float) $item['berat_kg'], 2);
+                    $harga = $hargaTersimpan->has($kategori->id_kategori)
+                        ? (float) $hargaTersimpan[$kategori->id_kategori]
+                        : (float) $kategori->harga_per_kg;
+                    $subtotal = round($berat * $harga, 2);
+                    $totalBerat += $berat;
+                    $totalNilai += $subtotal;
+                    $detailData[] = [
+                        'id_kategori' => $kategori->id_kategori,
+                        'berat_kg' => $berat,
+                        'harga_saat_setor' => $harga,
+                        'subtotal_rp' => $subtotal,
+                    ];
+                }
+                $setoran->total_berat_kg = round($totalBerat, 2);
+                $setoran->total_nilai_rp = round($totalNilai, 2);
+                $setoran->details()->delete();
+                foreach ($detailData as $d) {
+                    $d['id_setoran'] = $setoran->id_setoran;
+                    DetailSetoran::create($d);
+                }
+            }
+
             $setoran->status = $setujui ? 'disetujui' : 'ditolak';
             $setoran->id_pengurus = $user->id_pengguna;
             $setoran->tanggal_validasi = Carbon::now();
@@ -506,6 +621,8 @@ class PengurusController extends Controller
                 'tanggal' => Carbon::now(),
                 'total_berat_kg' => $totalBerat,
                 'total_nilai_rp' => $totalNilai,
+                'status' => 'disetujui',
+                'tanggal_validasi' => Carbon::now(),
             ]);
 
             foreach ($detailData as $d) {
@@ -528,6 +645,16 @@ class PengurusController extends Controller
                 'nominal' => $totalNilai,
                 'saldo_setelah_mutasi' => $saldoSesudahnya,
             ]);
+
+            $nominalFmt = 'Rp ' . number_format($totalNilai, 0, ',', '.');
+            DB::afterCommit(fn () => app(NotifikasiService::class)->kirimPersonal(
+                (int) $warga->id_pengguna,
+                'setoran',
+                'Setoran Dicatat',
+                "Setoran {$totalBerat} Kg dicatat langsung oleh pengurus dan disetujui. Saldo bertambah {$nominalFmt}.",
+                kirimWhatsapp: true,
+                pengirim: $user->nama_lengkap ?? 'Pengurus Posko'
+            ));
 
             return response()->json([
                 'success' => true,
@@ -555,7 +682,15 @@ class PengurusController extends Controller
             $query->where('status', $status);
         }
 
-        $pencairan = $query->orderByDesc('tanggal_pengajuan')->limit(200)->get()->map(function ($p) {
+        $query->orderByDesc('tanggal_pengajuan');
+
+        $counts = [
+            'menunggu'   => Pencairan::where('status', 'menunggu')->count(),
+            'disetujui'  => Pencairan::where('status', 'disetujui')->count(),
+            'ditolak'    => Pencairan::where('status', 'ditolak')->count(),
+        ];
+
+        $mapPencairan = function ($p) {
             return [
                 'id_pencairan' => $p->id_pencairan,
                 'id_warga' => $p->id_warga,
@@ -570,11 +705,29 @@ class PengurusController extends Controller
                 'tanggal_validasi' => $p->tanggal_validasi ? Carbon::parse($p->tanggal_validasi)->format('d M Y, H:i') : null,
                 'validasi_oleh' => $p->pengurusValidasi && $p->pengurusValidasi->user ? $p->pengurusValidasi->user->nama_lengkap : null,
             ];
-        });
+        };
+
+        $meta = null;
+        if ($request->query->has('page')) {
+            $perPage = min(50, max(1, (int) $request->query('per_page', 20)));
+            $page = max(1, (int) $request->query('page'));
+            $paginator = $query->paginate($perPage, ['*'], 'page', $page);
+            $pencairan = collect($paginator->items())->map($mapPencairan)->values();
+            $meta = [
+                'page' => $paginator->currentPage(),
+                'per_page' => $paginator->perPage(),
+                'total' => $paginator->total(),
+                'has_more' => $paginator->hasMorePages(),
+            ];
+        } else {
+            $pencairan = $query->limit(200)->get()->map($mapPencairan)->values();
+        }
 
         return response()->json([
             'success' => true,
+            'counts' => $counts,
             'data' => $pencairan,
+            'meta' => $meta,
         ]);
     }
 
@@ -729,7 +882,7 @@ class PengurusController extends Controller
      */
     public function getPengaturanPencairan(Request $request)
     {
-        $aturan = PengaturanPencairan::latest('id_pengaturan')->first();
+        $aturan = PengaturanPencairan::current();
 
         // Tanpa baris pengaturan, aturan memang belum ada — kembalikan null
         // agar UI tidak menampilkan angka karangan seolah-olah sudah ditetapkan.
@@ -789,8 +942,9 @@ class PengurusController extends Controller
         $user = $request->user();
 
         $request->validate([
+            'id_pengaturan' => 'nullable|integer|exists:pengaturan_pencairan,id_pengaturan',
             'target_minimal' => 'required|numeric|min:5000',
-            'maksimal_per_warga' => 'nullable|numeric|min:5000',
+            'maksimal_per_warga' => 'nullable|numeric|min:5000|gte:target_minimal',
             'kuota_warga' => 'nullable|integer|min:1',
             'maksimal_total_jadwal' => 'nullable|numeric|min:5000',
             'tanggal_mulai' => 'required|date',
@@ -799,7 +953,9 @@ class PengurusController extends Controller
             'buat_pengumuman_otomatis' => 'nullable|boolean',
         ]);
 
-        $aturan = PengaturanPencairan::create([
+        // Edit jadwal existing → perbarui baris yang id-nya dikirim (kuota &
+        // plafon terpakai tidak reset). Tanpa id → jadwal baru.
+        $atribut = [
             'id_pengurus' => $user->id_pengguna,
             'target_minimal' => $request->target_minimal,
             'maksimal_per_warga' => $request->maksimal_per_warga,
@@ -808,8 +964,15 @@ class PengurusController extends Controller
             'tanggal_mulai' => $request->tanggal_mulai,
             'tanggal_selesai' => $request->tanggal_selesai,
             'catatan_aturan' => $request->catatan_aturan,
-            'created_at' => Carbon::now(),
-        ]);
+        ];
+
+        if ($request->filled('id_pengaturan')) {
+            $aturan = PengaturanPencairan::findOrFail($request->id_pengaturan);
+            $aturan->fill($atribut);
+            $aturan->save();
+        } else {
+            $aturan = PengaturanPencairan::create($atribut + ['created_at' => Carbon::now()]);
+        }
 
         // Jika opsi buat pengumuman otomatis dicentang
         if ($request->boolean('buat_pengumuman_otomatis')) {
@@ -899,8 +1062,6 @@ class PengurusController extends Controller
         $validator = Validator::make($request->all(), [
             'bulan' => 'required|integer|between:1,12',
             'tahun' => 'required|integer|min:2020',
-            'total_volume_kg' => 'nullable|numeric|min:0',
-            'total_insentif_rp' => 'nullable|numeric|min:0',
             'catatan' => 'nullable|string|max:500',
         ]);
 
@@ -921,19 +1082,25 @@ class PengurusController extends Controller
             ->whereMonth('tanggal', $bulan)->whereYear('tanggal', $tahun)
             ->sum('total_nilai_rp'), 2);
 
-        $volumeDilaporkan = $request->filled('total_volume_kg') ? round((float) $request->total_volume_kg, 2) : $sistemBerat;
-        $nilaiDilaporkan = $request->filled('total_insentif_rp') ? round((float) $request->total_insentif_rp, 2) : $sistemNilai;
+        // Total selalu dihitung dari data setoran — input manual dihapus agar
+        // angka laporan, verifikasi DLH, dan rincian kategori tidak pernah
+        // saling bertentangan.
+        $volumeDilaporkan = $sistemBerat;
+        $nilaiDilaporkan = $sistemNilai;
 
         // Kunci baris periode (bila sudah ada) agar dua submit bersamaan
         // tidak sama-sama lolos cek 'diverifikasi'. Index unik (bulan,tahun)
         // menahan insert ganda; pelanggaran diabaikan karena baris telah
         // dibuat request yang menang.
         $sudahDiverifikasi = false;
-        DB::transaction(function () use ($bulan, $tahun, $volumeDilaporkan, $nilaiDilaporkan, $request, &$sudahDiverifikasi) {
+        $prevStatus = null;
+        $gagalSimpan = false;
+        DB::transaction(function () use ($bulan, $tahun, $volumeDilaporkan, $nilaiDilaporkan, $request, &$sudahDiverifikasi, &$prevStatus, &$gagalSimpan) {
             $existing = VerifikasiLaporan::where('bulan', $bulan)
                 ->where('tahun', $tahun)
                 ->lockForUpdate()
                 ->first();
+            $prevStatus = $existing?->status;
             if ($existing && $existing->status === 'diverifikasi') {
                 $sudahDiverifikasi = true;
                 return;
@@ -949,12 +1116,22 @@ class PengurusController extends Controller
                             ? trim((string) $request->catatan)
                             : 'Laporan diajukan oleh pengurus posko untuk pemeriksaan DLH.',
                         'tanggal_verifikasi' => null,
+                        'tanggal_kirim' => Carbon::now(),
                     ]
                 );
             } catch (\Illuminate\Database\QueryException $e) {
-                // unique(bulan,tahun) dilanggar oleh request bersamaan — abaikan.
+                // unique(bulan,tahun) dilanggar oleh request bersamaan —
+                // jangan klaim sukses; laporkan agar klien bisa mencoba lagi.
+                $gagalSimpan = true;
             }
         });
+
+        if ($gagalSimpan) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Laporan gagal disimpan karena permintaan lain sedang memproses periode yang sama. Silakan coba lagi.',
+            ], 409);
+        }
 
         if ($sudahDiverifikasi) {
             return response()->json([
@@ -963,12 +1140,11 @@ class PengurusController extends Controller
             ], 422);
         }
 
-        $existing = VerifikasiLaporan::where('bulan', $bulan)->where('tahun', $tahun)->first();
         $periodeLabel = Carbon::createFromDate($tahun, $bulan, 1)->translatedFormat('F Y');
 
         return response()->json([
             'success' => true,
-            'message' => $existing && $existing->status === 'ditolak'
+            'message' => $prevStatus === 'ditolak'
                 ? "Revisi laporan {$periodeLabel} berhasil dikirim ulang ke DLH."
                 : "Laporan {$periodeLabel} berhasil dikirim ke DLH.",
             'data' => $this->buildLaporanData($bulan, $tahun),

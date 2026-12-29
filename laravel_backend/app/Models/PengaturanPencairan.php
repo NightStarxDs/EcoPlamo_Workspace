@@ -35,6 +35,21 @@ class PengaturanPencairan extends Model
         'created_at' => 'datetime',
     ];
 
+    /**
+     * Aturan yang sedang berlaku: prioritas periode yang mencakup hari ini,
+     * fallback ke record terbaru. Memastikan edit aturan lama tetap dipakai
+     * selama periodenya aktif, bukan selalu ID terbesar.
+     */
+    public static function current()
+    {
+        $today = now()->toDateString();
+        return static::whereDate('tanggal_mulai', '<=', $today)
+            ->whereDate('tanggal_selesai', '>=', $today)
+            ->orderByDesc('id_pengaturan')
+            ->first()
+            ?? static::latest('id_pengaturan')->first();
+    }
+
     public function pengurus()
     {
         return $this->belongsTo(Pengurus::class, 'id_pengurus', 'id_pengguna');

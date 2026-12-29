@@ -24,8 +24,16 @@ class WargaController extends Controller
      */
     private function verificationGate(Warga $warga)
     {
-        if (($warga->status_verifikasi ?? 'menunggu') === 'terverifikasi') {
+        $status = $warga->status_verifikasi ?? 'menunggu';
+        if ($status === 'terverifikasi') {
             return null;
+        }
+        if ($status === 'ditolak') {
+            return response()->json([
+                'success' => false,
+                'code'    => 'rejected',
+                'message' => 'Pendaftaran Anda ditolak oleh pengurus: ' . ($warga->catatan_verifikasi ?? 'Data tidak sesuai.'),
+            ], 403);
         }
         return response()->json([
             'success' => false,
@@ -55,7 +63,7 @@ class WargaController extends Controller
 
         // 1. Saldo & Target Pencairan
         $saldo = (float) $warga->total_saldo;
-        $pengaturan = PengaturanPencairan::latest('id_pengaturan')->first();
+        $pengaturan = PengaturanPencairan::current();
         $minPencairan = $pengaturan ? (float) $pengaturan->target_minimal : 50000;
         $nextRedeem = $pengaturan && $pengaturan->tanggal_selesai 
             ? Carbon::parse($pengaturan->tanggal_selesai)->translatedFormat('d F Y')
@@ -219,12 +227,23 @@ class WargaController extends Controller
             return $gate;
         }
 
-        $list = Setoran::with(['details.kategori'])
-            ->where('id_warga', $warga->id_pengguna)
-            ->orderByDesc('id_setoran')
-            ->limit(200)
-            ->get()
-            ->map(fn ($s) => [
+        $status = $request->query('status');
+
+        $query = Setoran::with(['details.kategori'])
+            ->where('id_warga', $warga->id_pengguna);
+        if ($status && in_array($status, ['menunggu', 'disetujui', 'ditolak'], true)) {
+            $query->where('status', $status);
+        }
+        $query->orderByDesc('id_setoran');
+
+        $counts = [
+            'menunggu'   => Setoran::where('id_warga', $warga->id_pengguna)->where('status', 'menunggu')->count(),
+            'disetujui'  => Setoran::where('id_warga', $warga->id_pengguna)->where('status', 'disetujui')->count(),
+            'ditolak'    => Setoran::where('id_warga', $warga->id_pengguna)->where('status', 'ditolak')->count(),
+        ];
+
+        $mapSetoran = function ($s) {
+            return [
                 'id_setoran' => $s->id_setoran,
                 'tanggal' => Carbon::parse($s->tanggal)->translatedFormat('d M Y'),
                 'total_berat_kg' => (float) $s->total_berat_kg,
@@ -240,9 +259,38 @@ class WargaController extends Controller
                     'harga_saat_setor' => (float) $d->harga_saat_setor,
                     'subtotal_rp' => (float) $d->subtotal_rp,
                 ])->values(),
-            ]);
+            ];
+        };
 
-        return response()->json(['success' => true, 'data' => $list]);
+        $meta = null;
+        $ringkasan = null;
+        if ($request->query->has('page')) {
+            $ringkasan = [
+                'total' => (clone $query)->count(),
+                'total_berat_kg' => (float) (clone $query)->sum('total_berat_kg'),
+                'total_nilai_rp' => (float) (clone $query)->sum('total_nilai_rp'),
+            ];
+            $perPage = min(50, max(1, (int) $request->query('per_page', 20)));
+            $page = max(1, (int) $request->query('page'));
+            $paginator = $query->paginate($perPage, ['*'], 'page', $page);
+            $list = collect($paginator->items())->map($mapSetoran)->values();
+            $meta = [
+                'page' => $paginator->currentPage(),
+                'per_page' => $paginator->perPage(),
+                'total' => $paginator->total(),
+                'has_more' => $paginator->hasMorePages(),
+            ];
+        } else {
+            $list = $query->limit(200)->get()->map($mapSetoran)->values();
+        }
+
+        return response()->json([
+            'success' => true,
+            'counts' => $counts,
+            'data' => $list,
+            'meta' => $meta,
+            'ringkasan' => $ringkasan,
+        ]);
     }
 
     /**
@@ -358,13 +406,19 @@ class WargaController extends Controller
                 ], 422);
             }
 
-            $pengaturan = PengaturanPencairan::latest('id_pengaturan')->first();
+            $pengaturan = PengaturanPencairan::current();
             if (!$pengaturan) {
                 return response()->json([
                     'success' => false,
                     'message' => 'Pengaturan jadwal pencairan belum ditetapkan oleh pengurus.',
                 ], 422);
             }
+
+            // Kunci baris pengaturan agar cek kuota & plafon tidak bisa
+            // dilewati dua request dari warga berbeda secara bersamaan.
+            $pengaturan = PengaturanPencairan::whereKey($pengaturan->id_pengaturan)
+                ->lockForUpdate()
+                ->first();
 
             // Cek periode jadwal pencairan
             $today = Carbon::today();
@@ -479,35 +533,73 @@ class WargaController extends Controller
             return $gate;
         }
 
-        $mutasi = \App\Models\MutasiSaldo::where('id_warga', $warga->id_pengguna)
-            ->with(['setoran.details.kategori', 'pencairan'])
-            ->orderByDesc('id_mutasi')
-            ->limit(200)
-            ->get()
-            ->map(function ($m) {
-                $keterangan = 'Transaksi';
-                if ($m->tipe === 'kredit' && $m->setoran) {
-                    $kategoriNames = $m->setoran->details->map(fn($d) => $d->kategori->nama_kategori ?? 'Sampah')->join(', ');
-                    $keterangan = 'Setoran Sampah (' . ($kategoriNames ?: 'Sampah Daur Ulang') . ')';
-                } elseif ($m->tipe === 'debit' && $m->pencairan) {
-                    $keterangan = 'Pencairan Saldo Tunai (' . ucfirst($m->pencairan->status) . ')';
-                }
+        $tipe = $request->query('tipe');
 
-                return [
-                    'id_mutasi' => $m->id_mutasi,
-                    'tipe' => $m->tipe,
-                    'nominal' => (float) $m->nominal,
-                    'saldo_setelah' => (float) $m->saldo_setelah_mutasi,
-                    'keterangan' => $keterangan,
-                    'tanggal' => Carbon::parse($m->created_at)->translatedFormat('d M Y, H:i'),
-                    'created_at' => $m->created_at,
-                ];
-            });
+        $baseQuery = \App\Models\MutasiSaldo::where('id_warga', $warga->id_pengguna);
+
+        $stats = (clone $baseQuery)
+            ->selectRaw('tipe, COUNT(*) as cnt, COALESCE(SUM(nominal), 0) as total')
+            ->groupBy('tipe')
+            ->get();
+        $counts = ['kredit' => 0, 'debit' => 0];
+        $totals = ['kredit' => 0.0, 'debit' => 0.0];
+        foreach ($stats as $st) {
+            $counts[$st->tipe] = (int) $st->cnt;
+            $totals[$st->tipe] = (float) $st->total;
+        }
+        $counts['semua'] = $counts['kredit'] + $counts['debit'];
+
+        $query = (clone $baseQuery)
+            ->with(['setoran.details.kategori', 'pencairan']);
+        if ($tipe && in_array($tipe, ['kredit', 'debit'], true)) {
+            $query->where('tipe', $tipe);
+        }
+        $query->orderByDesc('id_mutasi');
+
+        $mapMutasi = function ($m) {
+            $keterangan = 'Transaksi';
+            if ($m->tipe === 'kredit' && $m->setoran) {
+                $kategoriNames = $m->setoran->details->map(fn($d) => $d->kategori->nama_kategori ?? 'Sampah')->join(', ');
+                $keterangan = 'Setoran Sampah (' . ($kategoriNames ?: 'Sampah Daur Ulang') . ')';
+            } elseif ($m->tipe === 'debit' && $m->pencairan) {
+                $keterangan = 'Pencairan Saldo Tunai (' . ucfirst($m->pencairan->status) . ')';
+            }
+
+            return [
+                'id_mutasi' => $m->id_mutasi,
+                'tipe' => $m->tipe,
+                'nominal' => (float) $m->nominal,
+                'saldo_setelah' => (float) $m->saldo_setelah_mutasi,
+                'keterangan' => $keterangan,
+                'tanggal' => Carbon::parse($m->created_at)->translatedFormat('d M Y, H:i'),
+                'created_at' => $m->created_at,
+            ];
+        };
+
+        $meta = null;
+        if ($request->query->has('page')) {
+            $perPage = min(50, max(1, (int) $request->query('per_page', 20)));
+            $page = max(1, (int) $request->query('page'));
+            $paginator = $query->paginate($perPage, ['*'], 'page', $page);
+            $mutasi = collect($paginator->items())->map($mapMutasi)->values();
+            $meta = [
+                'page' => $paginator->currentPage(),
+                'per_page' => $paginator->perPage(),
+                'total' => $paginator->total(),
+                'has_more' => $paginator->hasMorePages(),
+            ];
+        } else {
+            $mutasi = $query->limit(200)->get()->map($mapMutasi)->values();
+        }
 
         return response()->json([
             'success' => true,
             'saldo_sekarang' => (float) $warga->total_saldo,
+            'counts' => $counts,
+            'total_masuk' => $totals['kredit'],
+            'total_keluar' => $totals['debit'],
             'data' => $mutasi,
+            'meta' => $meta,
         ]);
     }
 

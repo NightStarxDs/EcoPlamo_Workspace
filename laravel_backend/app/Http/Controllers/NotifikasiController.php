@@ -43,7 +43,9 @@ class NotifikasiController extends Controller
             ];
         });
 
-        $unreadCount = $items->where('is_read', false)->count();
+        // Hitung unread dari seluruh notifikasi (bukan hanya 50 item terambil)
+        // agar konsisten dengan GET /notifikasi/unread-count.
+        $unreadCount = $this->countUnread($user->id_pengguna, $user->role);
 
         return response()->json([
             'success' => true,

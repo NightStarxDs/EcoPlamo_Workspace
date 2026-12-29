@@ -17,8 +17,18 @@ Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:10
 Route::get('/katalog', [KatalogController::class, 'index']);
 
 // Informasi & Pengumuman posko (Public read)
-Route::get('/pengumuman', function () {
-    $pengumuman = \App\Models\Pengumuman::orderByDesc('created_at')->limit(50)->get()->map(function ($p) {
+Route::get('/pengumuman', function (\Illuminate\Http\Request $request) {
+    $q = trim((string) $request->query('q', ''));
+
+    $query = \App\Models\Pengumuman::orderByDesc('created_at');
+    if ($q !== '') {
+        $query->where(function ($w) use ($q) {
+            $w->where('judul', 'like', "%{$q}%")
+              ->orWhere('isi', 'like', "%{$q}%");
+        });
+    }
+
+    $mapItem = function ($p) {
         return [
             'id' => $p->id_pengumuman,
             'judul' => $p->judul,
@@ -27,7 +37,26 @@ Route::get('/pengumuman', function () {
             'tanggal' => \Carbon\Carbon::parse($p->created_at)->translatedFormat('d M Y'),
             'created_at' => $p->created_at,
         ];
-    });
+    };
+
+    if ($request->query->has('page')) {
+        $perPage = min(50, max(1, (int) $request->query('per_page', 20)));
+        $page = max(1, (int) $request->query('page'));
+        $paginator = $query->paginate($perPage, ['*'], 'page', $page);
+
+        return response()->json([
+            'success' => true,
+            'data' => collect($paginator->items())->map($mapItem)->values(),
+            'meta' => [
+                'page' => $paginator->currentPage(),
+                'per_page' => $paginator->perPage(),
+                'total' => $paginator->total(),
+                'has_more' => $paginator->hasMorePages(),
+            ],
+        ]);
+    }
+
+    $pengumuman = $query->limit(50)->get()->map($mapItem);
 
     return response()->json([
         'success' => true,
