@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:icons_d2/icons_d2.dart';
 import '../../services/masterdata_service.dart';
 import '../../services/warga_service.dart';
 import '../../theme/app_colors.dart';
@@ -244,7 +245,7 @@ class _AjukanSetoranScreenState extends State<AjukanSetoranScreen> {
           IconButton(
             tooltip: 'Muat ulang',
             onPressed: _loadInitial,
-            icon: const Icon(Icons.refresh_rounded),
+            icon: SolarIcon(SolarIcons.refreshBold),
           ),
         ],
       ),
@@ -351,7 +352,7 @@ class _AjukanSetoranScreenState extends State<AjukanSetoranScreen> {
                 color: const Color(0xFFFEF2F2),
                 borderRadius: AppRadius.leaf,
               ),
-              child: const Icon(Icons.cloud_off_rounded,
+              child: SolarIcon(SolarIcons.cloudCrossBold,
                   size: 30, color: AppColors.error),
             ),
             const SizedBox(height: 14),
@@ -429,8 +430,8 @@ class _AjukanSetoranScreenState extends State<AjukanSetoranScreen> {
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        const Icon(
-                          Icons.spa_rounded,
+                        SolarIcon(
+                          SolarIcons.leafBold,
                           size: 14,
                           color: AppColors.prestigeGold,
                         ),
@@ -470,8 +471,8 @@ class _AjukanSetoranScreenState extends State<AjukanSetoranScreen> {
               const SizedBox(height: 12),
               Row(
                 children: [
-                  const Icon(
-                    Icons.eco_rounded,
+                  SolarIcon(
+                    SolarIcons.leafBold,
                     size: 16,
                     color: AppColors.accentLight,
                   ),
@@ -527,7 +528,7 @@ class _AjukanSetoranScreenState extends State<AjukanSetoranScreen> {
               ),
             ),
             onPressed: _addDraftRow,
-            icon: const Icon(Icons.add_rounded, size: 20),
+            icon: SolarIcon(SolarIcons.addBold, size: 20),
             label: const Text('Tambah Jenis Sampah'),
           ),
         ),
@@ -570,7 +571,7 @@ class _AjukanSetoranScreenState extends State<AjukanSetoranScreen> {
                 ),
               ),
               onPressed: _isSubmitting ? null : _submitSetoran,
-              icon: const Icon(Icons.send_rounded, size: 20),
+              icon: SolarIcon(SolarIcons.sendSquareBold, size: 20),
               label: Text(
                 _isSubmitting
                     ? 'Mengirim Pengajuan...'
@@ -650,8 +651,8 @@ class _AjukanSetoranScreenState extends State<AjukanSetoranScreen> {
                 IconButton(
                   tooltip: 'Hapus item',
                   onPressed: () => _removeDraftRow(index),
-                  icon: const Icon(
-                    Icons.close_rounded,
+                  icon: SolarIcon(
+                    SolarIcons.closeBold,
                     color: AppColors.textSecondary,
                     size: 20,
                   ),
@@ -752,7 +753,7 @@ class _AjukanSetoranScreenState extends State<AjukanSetoranScreen> {
               ),
               const SizedBox(width: 8),
               _stepButton(
-                icon: Icons.remove_rounded,
+                icon: SolarIcons.minusBold,
                 onTap: () {
                   final next = (item.berat - 0.5).clamp(0.0, 999.0);
                   setState(() {
@@ -766,7 +767,7 @@ class _AjukanSetoranScreenState extends State<AjukanSetoranScreen> {
               ),
               const SizedBox(width: 6),
               _stepButton(
-                icon: Icons.add_rounded,
+                icon: SolarIcons.addBold,
                 onTap: () {
                   final next = (item.berat + 0.5).clamp(0.5, 999.0);
                   setState(() {
@@ -783,7 +784,7 @@ class _AjukanSetoranScreenState extends State<AjukanSetoranScreen> {
     );
   }
 
-  Widget _stepButton({required IconData icon, required VoidCallback onTap}) {
+  Widget _stepButton({required SolarIconData icon, required VoidCallback onTap}) {
     return Material(
       color: AppColors.surfaceCeramic,
       shape: const CircleBorder(),
@@ -796,7 +797,7 @@ class _AjukanSetoranScreenState extends State<AjukanSetoranScreen> {
         child: SizedBox(
           width: 44,
           height: 44,
-          child: Icon(icon, color: AppColors.houseGreen, size: 20),
+          child: SolarIcon(icon, color: AppColors.houseGreen, size: 20),
         ),
       ),
     );
@@ -819,8 +820,8 @@ class _AjukanSetoranScreenState extends State<AjukanSetoranScreen> {
                   color: AppColors.mintWash,
                   borderRadius: AppRadius.leaf,
                 ),
-                child: const Icon(
-                  Icons.spa_rounded,
+                child: SolarIcon(
+                  SolarIcons.leafBold,
                   color: AppColors.accentGreen,
                   size: 36,
                 ),
@@ -1011,12 +1012,12 @@ class _AjukanSetoranScreenState extends State<AjukanSetoranScreen> {
                                         : (isNo
                                             ? const Color(0xFFFEF2F2)
                                             : AppColors.goldLightTint),
-                                    child: Icon(
+                                    child: SolarIcon(
                                       isOk
-                                          ? Icons.check_circle_rounded
+                                          ? SolarIcons.checkCircleBold
                                           : (isNo
-                                              ? Icons.cancel_rounded
-                                              : Icons.hourglass_top_rounded),
+                                              ? SolarIcons.closeCircleBold
+                                              : SolarIcons.clockCircleBold),
                                       size: 20,
                                       color: isOk
                                           ? AppColors.accentGreen
