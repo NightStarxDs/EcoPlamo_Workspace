@@ -26,6 +26,12 @@ class EcoIllustration extends StatelessWidget {
 
   static String assetOf(String file) => '$_dir/$file.svg';
 
+  Widget _fallback() => Icon(
+        fallbackIcon,
+        size: size * 0.6,
+        color: fallbackColor ?? const Color(0xFF10B981),
+      );
+
   @override
   Widget build(BuildContext context) {
     return SvgPicture.asset(
@@ -34,11 +40,8 @@ class EcoIllustration extends StatelessWidget {
       height: size,
       fit: BoxFit.contain,
       semanticsLabel: semanticsLabel,
-      placeholderBuilder: (_) => Icon(
-        fallbackIcon,
-        size: size * 0.6,
-        color: fallbackColor ?? const Color(0xFF10B981),
-      ),
+      placeholderBuilder: (_) => _fallback(),
+      errorBuilder: (_, _, _) => _fallback(),
     );
   }
 }

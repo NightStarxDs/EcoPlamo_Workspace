@@ -85,9 +85,14 @@ class _EcoPrimaryButtonState extends State<EcoPrimaryButton> {
                         widget.icon!,
                         const SizedBox(width: 8),
                       ],
-                      Text(
-                        widget.text,
-                        style: AppTypography.button(color: widget.textColor),
+                      Flexible(
+                        child: Text(
+                          widget.text,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          textAlign: TextAlign.center,
+                          style: AppTypography.button(color: widget.textColor),
+                        ),
                       ),
                     ],
                   ),
