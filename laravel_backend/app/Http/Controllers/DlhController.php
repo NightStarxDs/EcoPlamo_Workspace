@@ -112,6 +112,18 @@ class DlhController extends Controller
             ->sum('total_nilai_rp');
 
         $existing = VerifikasiLaporan::where('bulan', $bulan)->where('tahun', $tahun)->first();
+        if (!$existing) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Laporan periode ini belum dikirim oleh pengurus posko.',
+            ], 422);
+        }
+        if ($existing->status === 'diverifikasi') {
+            return response()->json([
+                'success' => false,
+                'message' => 'Laporan periode ini sudah diverifikasi dan tidak dapat diubah lagi.',
+            ], 422);
+        }
         if ($existing && $existing->total_volume_kg > 0) {
             $totalVolume = (float) $existing->total_volume_kg;
         }
@@ -130,9 +142,13 @@ class DlhController extends Controller
                 'status' => $request->status,
                 'total_volume_kg' => $totalVolume,
                 'total_insentif_rp' => $totalNilaiKonversi,
-                'catatan' => $request->catatan ?? ($request->status === 'ditolak'
-                    ? 'Perlu penyesuaian data laporan oleh pengurus posko.'
-                    : 'Sampah fisik diterima DLH dan dana tunai telah diserahkan kepada pengurus.'),
+                'catatan' => $request->filled('catatan')
+                    ? trim((string) $request->catatan)
+                    : ($request->status === 'menunggu'
+                        ? ($existing?->catatan ?? 'Laporan diajukan oleh pengurus posko untuk pemeriksaan DLH.')
+                        : ($request->status === 'ditolak'
+                            ? 'Perlu penyesuaian data laporan oleh pengurus posko.'
+                            : 'Sampah fisik diterima DLH dan dana tunai telah diserahkan kepada pengurus.')),
                 'tanggal_verifikasi' => $request->status === 'diverifikasi' ? Carbon::now() : null,
             ]
         );
@@ -426,6 +442,22 @@ HTML;
         $totalKategori = KategoriSampah::where('status', 'aktif')->count();
         $totalLaporan = VerifikasiLaporan::count();
 
+        // Snapshot periode: bila laporan bulan ini sudah pernah dikirim,
+        // angka & rincian hanya mencakup setoran/pencairan yang divalidasi
+        // sebelum tanggal_kirim terakhir — agar headline tidak selisih
+        // dengan rincian per jenis akibat setoran yang disetujui belakangan.
+        // tanggal_kirim tidak berubah saat DLH memverifikasi (updated_at berubah).
+        $verifikasiPeriode = null;
+        $cutoffVerifikasi = null;
+        if (!$semuaPeriode) {
+            $verifikasiPeriode = VerifikasiLaporan::where('bulan', $bulan)->where('tahun', $tahun)->first();
+            if ($verifikasiPeriode) {
+                // Baris lama sebelum kolom tanggal_kirim: fallback created_at
+                // (waktu kirim pertama) — lebih stabil daripada updated_at.
+                $cutoffVerifikasi = $verifikasiPeriode->tanggal_kirim ?? $verifikasiPeriode->created_at;
+            }
+        }
+
         $setoranQuery = Setoran::where('status', 'disetujui');
         $pencairanQuery = Pencairan::where('status', 'disetujui');
         $detailQuery = DB::table('detail_setoran')
@@ -437,6 +469,11 @@ HTML;
             $setoranQuery->whereMonth('tanggal', $bulan)->whereYear('tanggal', $tahun);
             $pencairanQuery->whereMonth('tanggal_validasi', $bulan)->whereYear('tanggal_validasi', $tahun);
             $detailQuery->whereMonth('setoran.tanggal', $bulan)->whereYear('setoran.tanggal', $tahun);
+            if ($cutoffVerifikasi) {
+                $setoranQuery->where('tanggal_validasi', '<=', $cutoffVerifikasi);
+                $pencairanQuery->where('tanggal_validasi', '<=', $cutoffVerifikasi);
+                $detailQuery->where('setoran.tanggal_validasi', '<=', $cutoffVerifikasi);
+            }
         }
 
         $rincianKategori = $detailQuery
@@ -473,7 +510,19 @@ HTML;
             ->sum('total_berat_kg');
 
         $verifikasiMenunggu = VerifikasiLaporan::where('status', 'menunggu')->count();
-        $verifikasiPeriode = VerifikasiLaporan::where('bulan', $bulan)->where('tahun', $tahun)->first();
+
+        // Periode yang sudah diverifikasi: angka headline mengikuti total
+        // tersimpan pada verifikasi (bisa berupa total laporan manual pengurus),
+        // bukan hitung ulang — menjaga dashboard, Excel, dan Berita Acara konsisten.
+        if (!$semuaPeriode && $verifikasiPeriode && $verifikasiPeriode->status === 'diverifikasi') {
+            if ((float) $verifikasiPeriode->total_volume_kg > 0) {
+                $totalSampahKg = round((float) $verifikasiPeriode->total_volume_kg, 2);
+            }
+            if ((float) $verifikasiPeriode->total_insentif_rp > 0) {
+                $totalNilaiRp = round((float) $verifikasiPeriode->total_insentif_rp, 2);
+            }
+            $estimasiCo2Reduction = round($totalSampahKg * 1.5, 1);
+        }
 
         // Pengawasan setoran & pengurus pencatat untuk DLH Web
         $riwayatSetoranQuery = Setoran::with(['warga.user', 'pengurus.user'])
