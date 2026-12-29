@@ -3,7 +3,9 @@ import 'screens/auth/login.dart';
 import 'screens/auth/register.dart';
 import 'screens/katalog/katalog_screen.dart';
 import 'screens/warga/warga_dashboard.dart';
+import 'screens/warga/ajukan_setoran_screen.dart';
 import 'screens/pengurus/pengurus_dashboard.dart';
+import 'screens/pengurus/catat_setoran_screen.dart';
 import 'screens/dlh/dlh_dashboard.dart';
 import 'screens/info/info_screen.dart';
 import 'screens/profile/profile_screen.dart';
@@ -33,7 +35,9 @@ class EcoPlamoApp extends StatelessWidget {
         '/login': (context) => const Login(),
         '/register': (context) => const RegisterScreen(),
         '/warga-dashboard': (context) => const WargaDashboard(),
+        '/warga/ajukan-setoran': (context) => const AjukanSetoranScreen(),
         '/pengurus-dashboard': (context) => const PengurusDashboard(),
+        '/pengurus/catat-setoran': (context) => const CatatSetoranScreen(),
         '/dlh-dashboard': (context) => const DlhDashboard(),
         '/katalog': (context) => const KatalogScreen(),
         '/info': (context) => const InfoScreen(),
