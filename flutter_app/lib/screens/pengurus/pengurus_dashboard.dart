@@ -11,6 +11,7 @@ import '../../widgets/eco_illustration.dart';
 import '../../widgets/eco_notif_bell.dart';
 import '../../widgets/eco_responsive_body.dart';
 import '../../widgets/eco_scan_modal.dart';
+import '../../widgets/eco_skeleton.dart';
 import '../../widgets/eco_snackbar.dart';
 import 'catat_setoran_screen.dart';
 import 'kelola_pencairan_screen.dart';

@@ -13,6 +13,7 @@ import '../../widgets/eco_illustration.dart';
 import '../../widgets/eco_notif_bell.dart';
 import '../../widgets/eco_responsive_body.dart';
 import '../../widgets/eco_scan_modal.dart';
+import '../../widgets/eco_skeleton.dart';
 import '../../widgets/eco_snackbar.dart';
 
 
@@ -871,9 +872,18 @@ class _DlhDashboardState extends State<DlhDashboard>
         Container(
           decoration: _flatCardDecoration(),
           child: _isLoading
-              ? const Padding(
-                  padding: EdgeInsets.all(24),
-                  child: Center(child: CircularProgressIndicator()),
+              ? Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: GridView.builder(
+                    gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                      crossAxisCount: 2,
+                      mainAxisSpacing: 16,
+                      crossAxisSpacing: 16,
+                      childAspectRatio: 0.75,
+                    ),
+                    itemCount: 6,
+                    itemBuilder: (context, index) => const EcoSkeletonCard(),
+                  ),
                 )
               : _rincianKategori.isEmpty
                   ? Padding(
