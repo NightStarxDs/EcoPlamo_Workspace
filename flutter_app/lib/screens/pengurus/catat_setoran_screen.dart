@@ -177,7 +177,7 @@ class _CatatSetoranScreenState extends State<CatatSetoranScreen> {
     if (success) _loadData();
   }
 
-  IconData _kategoriIcon(String nama) => kategoriIconFor(nama);
+  SolarIconData _kategoriIcon(String nama) => kategoriIconFor(nama);
 
   @override
   Widget build(BuildContext context) {
@@ -564,7 +564,7 @@ class _CatatSetoranScreenState extends State<CatatSetoranScreen> {
             if (i > 0) const SizedBox(height: 8),
             Row(
               children: [
-                Icon(
+                SolarIcon(
                   _kategoriIcon(
                       details[i]['nama_kategori']?.toString() ?? ''),
                   size: 18,

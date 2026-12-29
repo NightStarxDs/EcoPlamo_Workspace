@@ -803,7 +803,7 @@ class _AjukanSetoranScreenState extends State<AjukanSetoranScreen> {
     );
   }
 
-  IconData _kategoriIcon(String nama) => kategoriIconFor(nama);
+  SolarIconData _kategoriIcon(String nama) => kategoriIconFor(nama);
 
   Widget _buildRiwayatTab() {
     if (_riwayat.isEmpty) {
@@ -1062,7 +1062,7 @@ class _AjukanSetoranScreenState extends State<AjukanSetoranScreen> {
                                 if (i > 0) const SizedBox(height: 8),
                                 Row(
                                   children: [
-                                    Icon(
+                                    SolarIcon(
                                       _kategoriIcon(
                                           items[i]['nama_kategori']?.toString() ?? ''),
                                       size: 18,

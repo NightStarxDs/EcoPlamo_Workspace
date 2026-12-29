@@ -480,7 +480,7 @@ class _CatatSetoranLangsungScreenState
         children: [
           Row(
             children: [
-              Icon(
+              SolarIcon(
                 kategoriIconFor(
                     d.kategori?['nama_kategori']?.toString() ?? ''),
                 color: AppColors.accentGreen,
