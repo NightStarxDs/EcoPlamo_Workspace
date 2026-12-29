@@ -1,7 +1,11 @@
 import 'package:flutter/material.dart';
 import '../theme/app_colors.dart';
 
-/// Skeleton Loading Widget dengan shimmer effect
+/// Skeleton Loading Widget dengan shimmer effect.
+///
+/// Performa: shimmer diimplementasikan sebagai animasi gradient pada
+/// [BoxDecoration] (repaint saja, tanpa saveLayer), bukan ShaderMask —
+/// jauh lebih ringan saat banyak skeleton dirender bersamaan.
 class EcoSkeleton extends StatelessWidget {
   final double? width;
   final double? height;
@@ -16,33 +20,35 @@ class EcoSkeleton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return _ShimmerLoading(
-      child: Container(
-        width: width,
-        height: height,
-        decoration: BoxDecoration(
-          color: AppColors.line.withValues(alpha: 0.3),
-          borderRadius: borderRadius ?? BorderRadius.circular(8),
-        ),
-      ),
+    return _SkeletonBox(
+      width: width,
+      height: height,
+      borderRadius: borderRadius ?? BorderRadius.circular(8),
     );
   }
 }
 
-/// Shimmer effect untuk skeleton loading
-class _ShimmerLoading extends StatefulWidget {
-  final Widget child;
+/// Kotak skeleton beranimasi — gradient sweep kiri→kanan via BoxDecoration.
+class _SkeletonBox extends StatefulWidget {
+  final double? width;
+  final double? height;
+  final BorderRadius borderRadius;
+  final bool circle;
 
-  const _ShimmerLoading({required this.child});
+  const _SkeletonBox({
+    this.width,
+    this.height,
+    this.borderRadius = const BorderRadius.all(Radius.circular(8)),
+    this.circle = false,
+  });
 
   @override
-  State<_ShimmerLoading> createState() => _ShimmerLoadingState();
+  State<_SkeletonBox> createState() => _SkeletonBoxState();
 }
 
-class _ShimmerLoadingState extends State<_ShimmerLoading>
+class _SkeletonBoxState extends State<_SkeletonBox>
     with SingleTickerProviderStateMixin {
-  late AnimationController _controller;
-  late Animation<double> _animation;
+  late final AnimationController _controller;
 
   @override
   void initState() {
@@ -51,17 +57,13 @@ class _ShimmerLoadingState extends State<_ShimmerLoading>
       vsync: this,
       duration: const Duration(milliseconds: 1500),
     );
-    _animation = Tween<double>(begin: -2, end: 2).animate(
-      CurvedAnimation(parent: _controller, curve: Curves.easeInOutSine),
-    );
   }
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    final reduceMotion = MediaQuery.of(context).disableAnimations;
-    if (reduceMotion) {
-      _controller.value = 0.5;
+    if (MediaQuery.of(context).disableAnimations) {
+      _controller.stop();
     } else if (!_controller.isAnimating) {
       _controller.repeat();
     }
@@ -76,32 +78,39 @@ class _ShimmerLoadingState extends State<_ShimmerLoading>
   @override
   Widget build(BuildContext context) {
     final reduceMotion = MediaQuery.of(context).disableAnimations;
-    
-    if (reduceMotion) {
-      return widget.child;
-    }
-    
-    return AnimatedBuilder(
-      animation: _animation,
-      builder: (context, child) {
-        return ShaderMask(
-          blendMode: BlendMode.srcATop,
-          shaderCallback: (bounds) {
-            return LinearGradient(
-              begin: Alignment.centerLeft,
-              end: Alignment.centerRight,
-              colors: [
-                AppColors.line.withValues(alpha: 0.1),
-                AppColors.line.withValues(alpha: 0.4),
-                AppColors.line.withValues(alpha: 0.1),
-              ],
-              stops: [_animation.value - 1, _animation.value, _animation.value + 1],
-            ).createShader(bounds);
-          },
-          child: child,
-        );
-      },
-      child: widget.child,
+
+    return RepaintBoundary(
+      child: AnimatedBuilder(
+        animation: _controller,
+        builder: (context, _) {
+          // Window gradient selebar 0.8 (satuan Alignment) menyapu dari
+          // luar kiri ke luar kanan. Di ujung, box menampilkan warna dasar.
+          final t = reduceMotion ? 0.0 : _controller.value;
+          final beginX = -1.8 + 2.8 * t;
+          return Container(
+            width: widget.width,
+            height: widget.height,
+            decoration: BoxDecoration(
+              shape: widget.circle ? BoxShape.circle : BoxShape.rectangle,
+              borderRadius: widget.circle ? null : widget.borderRadius,
+              color: reduceMotion
+                  ? AppColors.line.withValues(alpha: 0.3)
+                  : null,
+              gradient: reduceMotion
+                  ? null
+                  : LinearGradient(
+                      begin: Alignment(beginX, 0),
+                      end: Alignment(beginX + 0.8, 0),
+                      colors: [
+                        AppColors.line.withValues(alpha: 0.15),
+                        AppColors.line.withValues(alpha: 0.45),
+                        AppColors.line.withValues(alpha: 0.15),
+                      ],
+                    ),
+            ),
+          );
+        },
+      ),
     );
   }
 }
@@ -141,15 +150,10 @@ class EcoSkeletonAvatar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return _ShimmerLoading(
-      child: Container(
-        width: size,
-        height: size,
-        decoration: BoxDecoration(
-          color: AppColors.line.withValues(alpha: 0.3),
-          shape: BoxShape.circle,
-        ),
-      ),
+    return _SkeletonBox(
+      width: size,
+      height: size,
+      circle: true,
     );
   }
 }
