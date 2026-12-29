@@ -17,7 +17,9 @@ import '../../widgets/eco_snackbar.dart';
 // ─────────────────────────────────────────────────────────────────────────────
 
 class VerifikasiWargaScreen extends StatefulWidget {
-  const VerifikasiWargaScreen({super.key});
+  final String? initialSearch;
+
+  const VerifikasiWargaScreen({super.key, this.initialSearch});
 
   @override
   State<VerifikasiWargaScreen> createState() => _VerifikasiWargaScreenState();
@@ -48,6 +50,10 @@ class _VerifikasiWargaScreenState extends State<VerifikasiWargaScreen>
   void initState() {
     super.initState();
     _tabCtrl = TabController(length: _tabs.length, vsync: this);
+    final initial = widget.initialSearch?.trim();
+    if (initial != null && initial.isNotEmpty) {
+      _searchCtrl.text = initial;
+    }
     _tabCtrl.addListener(() {
       if (!_tabCtrl.indexIsChanging) _loadData();
     });
