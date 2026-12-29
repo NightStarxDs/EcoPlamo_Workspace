@@ -6,6 +6,7 @@ import '../../theme/app_typography.dart';
 import '../../utils/format_rupiah.dart';
 import '../../widgets/eco_illustration.dart';
 import '../../widgets/eco_load_more.dart';
+import '../../widgets/eco_skeleton.dart';
 
 /// ──────────────────────────────────────────────────────────────────────────
 ///  Layar Riwayat Mutasi Saldo (Buku Kas / Ledger Transaksi Warga)
@@ -115,7 +116,18 @@ class _RiwayatMutasiScreenState extends State<RiwayatMutasiScreen> {
     ],
   ),
       body: _isLoading
-          ? const Center(child: CircularProgressIndicator(color: AppColors.accentGreen))
+          ? Padding(
+              padding: const EdgeInsets.all(16),
+              child: Column(
+                children: [
+                  const EcoSkeletonCard(),
+                  const SizedBox(height: 16),
+                  const EcoSkeletonCard(),
+                  const SizedBox(height: 16),
+                  const EcoSkeletonCard(),
+                ],
+              ),
+            )
           : RefreshIndicator(
               color: AppColors.accentGreen,
               onRefresh: _loadMutasi,
