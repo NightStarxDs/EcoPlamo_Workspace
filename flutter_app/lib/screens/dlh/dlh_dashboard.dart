@@ -13,6 +13,7 @@ import '../../widgets/eco_illustration.dart';
 import '../../widgets/eco_notif_bell.dart';
 import '../../widgets/eco_responsive_body.dart';
 import '../../widgets/eco_scan_modal.dart';
+import '../../widgets/eco_skeleton.dart';
 import '../../widgets/eco_snackbar.dart';
 
 
@@ -871,9 +872,13 @@ class _DlhDashboardState extends State<DlhDashboard>
         Container(
           decoration: _flatCardDecoration(),
           child: _isLoading
-              ? const Padding(
-                  padding: EdgeInsets.all(24),
-                  child: Center(child: CircularProgressIndicator()),
+              ? ListView.separated(
+                  shrinkWrap: true,
+                  physics: const NeverScrollableScrollPhysics(),
+                  itemCount: 5,
+                  separatorBuilder: (_, _) =>
+                      const Divider(height: 1, color: AppColors.line),
+                  itemBuilder: (context, index) => const _SkeletonKategoriRow(),
                 )
               : _rincianKategori.isEmpty
                   ? Padding(
@@ -1139,6 +1144,47 @@ class _DlhDashboardState extends State<DlhDashboard>
                 color: AppColors.textSecondary),
           ],
         ),
+      ),
+    );
+  }
+}
+
+/// Skeleton baris rincian kategori — meniru [_DlhDashboardState._kategoriRow]:
+/// kotak ikon 40 + dua baris teks kiri + dua baris teks kanan.
+class _SkeletonKategoriRow extends StatelessWidget {
+  const _SkeletonKategoriRow();
+
+  @override
+  Widget build(BuildContext context) {
+    return const Padding(
+      padding: EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+      child: Row(
+        children: [
+          EcoSkeleton(
+            width: 40,
+            height: 40,
+            borderRadius: BorderRadius.all(Radius.circular(12)),
+          ),
+          SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                EcoSkeleton(height: 14, width: 140),
+                SizedBox(height: 6),
+                EcoSkeleton(height: 12, width: 110),
+              ],
+            ),
+          ),
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              EcoSkeleton(height: 14, width: 60),
+              SizedBox(height: 6),
+              EcoSkeleton(height: 12, width: 80),
+            ],
+          ),
+        ],
       ),
     );
   }

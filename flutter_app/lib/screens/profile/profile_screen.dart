@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../../services/api_client.dart';
 import '../../services/auth_service.dart';
+import '../../services/motion_service.dart';
 import '../../services/warga_service.dart';
 import '../../theme/app_colors.dart';
 import '../../theme/app_typography.dart';
@@ -11,6 +12,7 @@ import '../../widgets/eco_button.dart';
 import '../../widgets/eco_illustration.dart';
 import '../../widgets/eco_responsive_body.dart';
 import '../../widgets/eco_scan_modal.dart';
+import '../../widgets/eco_skeleton.dart';
 import '../../widgets/eco_snackbar.dart';
 import '../../widgets/eco_text_field.dart';
 
@@ -744,10 +746,138 @@ class _ProfileScreenState extends State<ProfileScreen> {
   @override
   Widget build(BuildContext context) {
     if (_isLoading) {
-      return const Scaffold(
+      return Scaffold(
         backgroundColor: AppColors.canvasWarm,
-        body: Center(
-          child: CircularProgressIndicator(color: AppColors.accentGreen),
+        body: EcoResponsiveBody(
+          currentIndex: 4,
+          onTap: _onNavTap,
+          onScanTap: _onCenterTap,
+          centerLabel: _centerLabel,
+          centerIcon: _centerIcon,
+          child: SingleChildScrollView(
+            physics: const NeverScrollableScrollPhysics(),
+            child: Column(
+              children: [
+                // Header gradien — meniru header profil yang asli
+                Container(
+                  width: double.infinity,
+                  padding: EdgeInsets.only(
+                    top: MediaQuery.paddingOf(context).top + 20,
+                    bottom: 28,
+                    left: 20,
+                    right: 20,
+                  ),
+                  decoration: const BoxDecoration(
+                    gradient: AppColors.heroGradient,
+                    borderRadius: BorderRadius.vertical(
+                      bottom: Radius.circular(28),
+                    ),
+                  ),
+                  child: Column(
+                    children: [
+                      Align(
+                        alignment: Alignment.centerRight,
+                        child: Container(
+                          width: 90,
+                          height: 20,
+                          decoration: BoxDecoration(
+                            color: Colors.white.withValues(alpha: 0.3),
+                            borderRadius: BorderRadius.circular(10),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 16),
+                      Container(
+                        width: 84,
+                        height: 84,
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          color: Colors.white.withValues(alpha: 0.25),
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+                      Container(
+                        width: 140,
+                        height: 20,
+                        decoration: BoxDecoration(
+                          color: Colors.white.withValues(alpha: 0.3),
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      Container(
+                        width: 180,
+                        height: 14,
+                        decoration: BoxDecoration(
+                          color: Colors.white.withValues(alpha: 0.2),
+                          borderRadius: BorderRadius.circular(7),
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+                      Container(
+                        width: 170,
+                        height: 26,
+                        decoration: BoxDecoration(
+                          color: Colors.white.withValues(alpha: 0.18),
+                          borderRadius: BorderRadius.circular(20),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 16),
+                // Kartu ringkasan saldo/identitas
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 20),
+                  child: Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.all(18),
+                    decoration: BoxDecoration(
+                      color: AppColors.surface,
+                      borderRadius: BorderRadius.circular(20),
+                    ),
+                    child: const Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        EcoSkeleton(height: 12, width: 110),
+                        SizedBox(height: 8),
+                        EcoSkeleton(height: 20, width: 160),
+                      ],
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 16),
+                // Baris menu pengaturan
+                for (var i = 0; i < 3; i++) ...[
+                  Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 20,
+                      vertical: 10,
+                    ),
+                    child: Row(
+                      children: [
+                        const EcoSkeleton(
+                          width: 40,
+                          height: 40,
+                          borderRadius: BorderRadius.all(Radius.circular(12)),
+                        ),
+                        const SizedBox(width: 12),
+                        const Expanded(
+                          child: EcoSkeleton(height: 14, width: double.infinity),
+                        ),
+                        const SizedBox(width: 8),
+                        EcoSkeleton(
+                          height: 14,
+                          width: 16,
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ),
         ),
       );
     }
@@ -1126,6 +1256,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                 onTap: () => EcoScanModal.show(context),
                               ),
                             ],
+                            _buildDivider(),
+                            _buildMotionToggle(),
                           ],
                         ),
                       ),
@@ -1353,6 +1485,58 @@ class _ProfileScreenState extends State<ProfileScreen> {
           ),
         ),
       ),
+    );
+  }
+
+  Widget _buildMotionToggle() {
+    return ValueListenableBuilder<bool>(
+      valueListenable: MotionService().reduceMotion,
+      builder: (context, reduceMotion, _) {
+        return Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+          child: Row(
+            children: [
+              Container(
+                width: 40,
+                height: 40,
+                decoration: BoxDecoration(
+                  color: AppColors.mintWash,
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: const Icon(
+                  Icons.animation_rounded,
+                  color: AppColors.accentGreen,
+                  size: 22,
+                ),
+              ),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Kurangi Animasi',
+                      style: AppTypography.bodyMedium().copyWith(
+                        fontWeight: FontWeight.w600,
+                        color: AppColors.textPrimary,
+                      ),
+                    ),
+                    Text(
+                      'Matikan efek gerak untuk kenyamanan',
+                      style: AppTypography.caption(color: AppColors.textMuted),
+                    ),
+                  ],
+                ),
+              ),
+              Switch.adaptive(
+                value: reduceMotion,
+                activeTrackColor: AppColors.accentGreen,
+                onChanged: (v) => MotionService().setReduceMotion(v),
+              ),
+            ],
+          ),
+        );
+      },
     );
   }
 

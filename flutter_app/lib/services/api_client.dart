@@ -112,7 +112,10 @@ class ApiClient {
       final url = customUrl.trim();
       // Di mobile (Android/iOS), custom URL http:// diabaikan untuk keamanan
       // dan diganti dengan default HTTPS production
-      if (!kIsWeb && (Platform.isAndroid || Platform.isIOS) && url.startsWith('http://')) {
+      if (!kIsWeb &&
+          (defaultTargetPlatform == TargetPlatform.android ||
+              defaultTargetPlatform == TargetPlatform.iOS) &&
+          url.startsWith('http://')) {
         return getDefaultBaseUrl();
       }
       return url;
@@ -165,11 +168,7 @@ class ApiClient {
     return {
       'Content-Type': 'application/json',
       'Accept': 'application/json',
-<<<<<<< Updated upstream
-      'User-Agent': 'EcoPlamoApp/1.0 (Flutter)',
-=======
       if (!kIsWeb) 'User-Agent': 'EcoPlamoApp/1.0 (Flutter)',
->>>>>>> Stashed changes
       if (token != null) 'Authorization': 'Bearer $token',
     };
   }

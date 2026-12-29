@@ -8,10 +8,11 @@ import '../../theme/app_colors.dart';
 import '../../theme/app_typography.dart';
 import '../../widgets/eco_bottom_nav.dart';
 import '../../widgets/eco_illustration.dart';
-import '../../utils/kategori_icon.dart';
 import '../../widgets/eco_responsive_body.dart';
+import '../../widgets/eco_skeleton.dart';
 import '../../widgets/eco_scan_modal.dart';
 import '../../widgets/eco_snackbar.dart';
+import '../../utils/kategori_icon.dart';
 
 /// Pilihan urutan di tombol filter.
 enum _Urutan { bawaan, termurah, termahal }
@@ -1009,10 +1010,12 @@ class _KatalogScreenState extends State<KatalogScreen> {
   List<Widget> _buildIsi(bool reduceMotion) {
     if (_isLoading) {
       return [
-        const SliverFillRemaining(
-          hasScrollBody: false,
-          child: Center(
-            child: CircularProgressIndicator(color: AppColors.accentGreen),
+        SliverPadding(
+          padding: EdgeInsets.fromLTRB(16, 4, 16, _isPengurus ? 88 : 24),
+          sliver: SliverList.separated(
+            itemCount: 6,
+            separatorBuilder: (_, _) => const SizedBox(height: 10),
+            itemBuilder: (context, index) => const _SkeletonKartu(),
           ),
         ),
       ];
@@ -1385,6 +1388,46 @@ class _KatalogScreenState extends State<KatalogScreen> {
             ],
           ],
         ),
+      ),
+    );
+  }
+}
+
+/// Skeleton kartu katalog — meniru layout [_KatalogScreenState._buildKartu]:
+/// avatar bulat 44 di kiri + tiga baris teks di kanan.
+class _SkeletonKartu extends StatelessWidget {
+  const _SkeletonKartu();
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: AppColors.line),
+      ),
+      child: const Row(
+        children: [
+          EcoSkeleton(
+            width: 44,
+            height: 44,
+            borderRadius: BorderRadius.all(Radius.circular(22)),
+          ),
+          SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                EcoSkeleton(height: 14, width: 140),
+                SizedBox(height: 6),
+                EcoSkeleton(height: 12, width: double.infinity),
+                SizedBox(height: 8),
+                EcoSkeleton(height: 14, width: 90),
+              ],
+            ),
+          ),
+        ],
       ),
     );
   }
