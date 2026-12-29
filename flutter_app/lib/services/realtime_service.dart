@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 import 'package:web_socket_channel/web_socket_channel.dart';
 
@@ -22,17 +23,33 @@ class RealtimeService {
   // Harus sinkron dengan REVERB_APP_KEY / REVERB_PORT di backend .env.
   static const _appKey = 'ecoplamo-key';
   static const _reverbPort = 8080;
+  static const _maxRetries = 2;
 
   WebSocketChannel? _channel;
   StreamSubscription? _sub;
   Timer? _reconnectTimer;
   bool _connecting = false;
   bool _disposed = false;
+  int _retryCount = 0;
+
+  bool _isLocalHost(String host) {
+    final h = host.toLowerCase();
+    return h == '127.0.0.1' ||
+        h == 'localhost' ||
+        h == '10.0.2.2' ||
+        h.startsWith('192.168.') ||
+        h.startsWith('10.');
+  }
 
   /// Idempotent — aman dipanggil dari setiap dashboard.
   Future<void> ensureConnected() async {
+    // Reverb tidak tersedia di shared hosting & web — skip koneksi
+    if (kIsWeb) return;
     if (_disposed || _channel != null || _connecting) return;
     final api = ApiClient();
+    final baseUrl = await api.getBaseUrl();
+    final host = Uri.tryParse(baseUrl)?.host ?? '';
+    if (host.isEmpty || !_isLocalHost(host)) return;
     final token = await api.getToken();
     if (token == null || token.isEmpty) return;
     final role = await AuthService().getUserRole();
@@ -73,6 +90,7 @@ class RealtimeService {
     }
     final event = msg['event']?.toString();
     if (event == 'pusher:connection_established') {
+      _retryCount = 0;
       final data = jsonDecode(msg['data'] as String);
       _subscribe(token, role, data['socket_id'] as String);
     } else if (event == 'pusher:ping') {
@@ -120,14 +138,16 @@ class RealtimeService {
 
   void _scheduleReconnect() {
     _channel = null;
-    if (_disposed) return;
+    if (_disposed || _retryCount >= _maxRetries) return;
+    _retryCount++;
     _reconnectTimer?.cancel();
-    _reconnectTimer = Timer(const Duration(seconds: 5), ensureConnected);
+    _reconnectTimer = Timer(const Duration(seconds: 10), ensureConnected);
   }
 
   /// Putuskan koneksi (dipanggil saat logout / token dicabut).
   void disconnect() {
     _disposed = true;
+    _retryCount = 0;
     _reconnectTimer?.cancel();
     _sub?.cancel();
     _channel?.sink.close();
@@ -135,5 +155,8 @@ class RealtimeService {
   }
 
   /// Login lagi setelah logout — izinkan koneksi baru.
-  void reset() => _disposed = false;
+  void reset() {
+    _disposed = false;
+    _retryCount = 0;
+  }
 }
