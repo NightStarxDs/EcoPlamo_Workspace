@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:icons_d2/icons_d2.dart';
 import '../../services/warga_service.dart';
 import '../../theme/app_colors.dart';
 import '../../theme/app_typography.dart';
@@ -145,7 +146,7 @@ class _RiwayatMutasiScreenState extends State<RiwayatMutasiScreen>
     systemOverlayStyle: SystemUiOverlayStyle.dark, // 4. Ubah ikon baterai/jam status bar jadi gelap
     actions: [
       IconButton(
-        icon: const Icon(Icons.refresh_rounded),
+        icon: SolarIcon(SolarIcons.refreshBold),
         tooltip: 'Segarkan',
         onPressed: _loadMutasi,
       ),
@@ -232,7 +233,7 @@ class _RiwayatMutasiScreenState extends State<RiwayatMutasiScreen>
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    const Icon(Icons.savings_outlined, size: 14, color: Colors.white),
+                    SolarIcon(SolarIcons.walletMoneyBold, size: 14, color: Colors.white),
                     const SizedBox(width: 4),
                     Text(
                       'Tabungan',
@@ -268,8 +269,8 @@ class _RiwayatMutasiScreenState extends State<RiwayatMutasiScreen>
                           color: Colors.white.withValues(alpha: 0.2),
                           shape: BoxShape.circle,
                         ),
-                        child: const Icon(
-                          Icons.arrow_downward_rounded,
+                        child: SolarIcon(
+                          SolarIcons.arrowDownBold,
                           size: 16,
                           color: AppColors.accentGreen,
                         ),
@@ -309,8 +310,8 @@ class _RiwayatMutasiScreenState extends State<RiwayatMutasiScreen>
                           color: Colors.white.withValues(alpha: 0.2),
                           shape: BoxShape.circle,
                         ),
-                        child: const Icon(
-                          Icons.arrow_upward_rounded,
+                        child: SolarIcon(
+                          SolarIcons.arrowUpBold,
                           size: 16,
                           color: AppColors.error,
                         ),
@@ -380,14 +381,14 @@ class _RiwayatMutasiScreenState extends State<RiwayatMutasiScreen>
                 id: 'semua',
                 label: 'Semua',
                 count: _countSemua,
-                icon: Icons.receipt_long_rounded,
+                icon: SolarIcons.documentTextBold,
               ),
               const SizedBox(width: 8),
               _buildFilterChip(
                 id: 'kredit',
                 label: 'Setor Sampah',
                 count: _countSetor,
-                icon: Icons.arrow_downward_rounded,
+                icon: SolarIcons.arrowDownBold,
                 selectedColor: AppColors.accentGreen,
               ),
               const SizedBox(width: 10),
@@ -395,7 +396,7 @@ class _RiwayatMutasiScreenState extends State<RiwayatMutasiScreen>
                 id: 'debit',
                 label: 'Tarik Tunai',
                 count: _countTarik,
-                icon: Icons.arrow_upward_rounded,
+                icon: SolarIcons.arrowUpBold,
                 selectedColor: AppColors.error,
               ),
             ],
@@ -409,7 +410,7 @@ class _RiwayatMutasiScreenState extends State<RiwayatMutasiScreen>
     required String id,
     required String label,
     required int count,
-    required IconData icon,
+    required SolarIconData icon,
     Color? selectedColor,
   }) {
     final isSelected = _activeFilter == id;
@@ -443,7 +444,7 @@ class _RiwayatMutasiScreenState extends State<RiwayatMutasiScreen>
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Icon(
+                SolarIcon(
                   icon,
                   size: 18,
                   color: isSelected ? themeColor : AppColors.textSecondary,
@@ -490,7 +491,7 @@ class _RiwayatMutasiScreenState extends State<RiwayatMutasiScreen>
           const EcoIllustration(
             asset: 'wallet_diag',
             size: 110,
-            fallbackIcon: Icons.receipt_long_rounded,
+            fallbackIcon: SolarIcons.documentTextBold,
           ),
           const SizedBox(height: 20),
           Text('Belum Ada Mutasi', style: AppTypography.h3()),
@@ -531,8 +532,8 @@ class _RiwayatMutasiScreenState extends State<RiwayatMutasiScreen>
               color: color.withValues(alpha: 0.1),
               shape: BoxShape.circle,
             ),
-            child: Icon(
-              isKredit ? Icons.delete_outline_rounded : Icons.account_balance_wallet_outlined,
+            child: SolarIcon(
+              isKredit ? SolarIcons.arrowDownBold : SolarIcons.arrowUpBold,
               size: 36,
               color: color,
             ),
@@ -558,7 +559,7 @@ class _RiwayatMutasiScreenState extends State<RiwayatMutasiScreen>
               setState(() => _activeFilter = 'semua');
               _loadMutasi();
             },
-            icon: const Icon(Icons.refresh_rounded, size: 18),
+            icon: SolarIcon(SolarIcons.refreshBold, size: 18),
             label: const Text('Tampilkan Semua Transaksi'),
             style: TextButton.styleFrom(
               foregroundColor: AppColors.accentGreen,
@@ -615,8 +616,8 @@ class _RiwayatMutasiScreenState extends State<RiwayatMutasiScreen>
               color: accentColor.withValues(alpha: 0.12),
               borderRadius: BorderRadius.circular(14),
             ),
-            child: Icon(
-              isKredit ? Icons.arrow_downward_rounded : Icons.arrow_upward_rounded,
+            child: SolarIcon(
+              isKredit ? SolarIcons.arrowDownBold : SolarIcons.arrowUpBold,
               color: accentColor,
               size: 24,
             ),
