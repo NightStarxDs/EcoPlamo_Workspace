@@ -14,6 +14,7 @@ class ExampleTest extends TestCase
     {
         $response = $this->get('/');
 
-        $response->assertStatus(200);
+        // Root mengarahkan ke landing page statis (public/landing/).
+        $response->assertRedirect('/landing/');
     }
 }

@@ -124,6 +124,8 @@ class MoneyFlowTest extends TestCase
 
         $setoran = Setoran::where('id_warga', $warga->id_pengguna)->first();
         $this->assertNotNull($setoran);
+        $this->assertEquals('disetujui', $setoran->status);
+        $this->assertNotNull($setoran->tanggal_validasi);
         $this->assertEquals(10000.0, (float) $setoran->total_nilai_rp);
         $this->assertEquals(10000.0, (float) $warga->fresh()->total_saldo);
         $this->assertDatabaseHas('detail_setoran', [

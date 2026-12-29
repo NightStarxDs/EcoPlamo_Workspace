@@ -17,9 +17,32 @@ class AuthController extends Controller
      */
     public function register(Request $request)
     {
+        // Warga yang ditolak pengurus boleh mendaftar ulang dengan nomor
+        // WhatsApp yang sama — akunnya di-reset ke status 'menunggu'.
+        $noWhatsappNorm = preg_replace('/[^0-9]/', '', (string) $request->no_whatsapp);
+        $existingUser = User::with('warga')->where('no_whatsapp', $request->no_whatsapp)
+            ->when($noWhatsappNorm !== (string) $request->no_whatsapp, fn ($q) => $q->orWhere('no_whatsapp', $noWhatsappNorm))
+            ->first();
+        $bisaDaftarUlang = $existingUser
+            && $existingUser->role === 'warga'
+            && $existingUser->warga
+            && $existingUser->warga->status_verifikasi === 'ditolak';
+
+        if ($existingUser && !$bisaDaftarUlang) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Nomor WhatsApp sudah digunakan.',
+                'errors'  => ['no_whatsapp' => ['Nomor WhatsApp sudah digunakan.']],
+            ], 422);
+        }
+
+        $uniqueRule = $bisaDaftarUlang
+            ? \Illuminate\Validation\Rule::unique('users', 'no_whatsapp')->ignore($existingUser->id_pengguna)
+            : 'unique:users,no_whatsapp';
+
         $validator = Validator::make($request->all(), [
             'nama_lengkap' => 'required|string|max:100',
-            'no_whatsapp' => ['required', 'regex:/^08[0-9]{8,11}$/', 'unique:users,no_whatsapp'],
+            'no_whatsapp' => ['required', 'regex:/^08[0-9]{8,11}$/', $uniqueRule],
             'tipe_hunian' => 'required|in:rumah,ruko,kos,kontrakan',
             'alamat' => 'required|string|max:255',
             'nama_bangunan' => 'nullable|string|max:120',
@@ -49,16 +72,9 @@ class AuthController extends Controller
 
         // Simpan ke tabel users dan warga sekaligus.
         // Jika salah satu gagal, keduanya dibatalkan.
-        $user = DB::transaction(function () use ($request) {
-            $user = User::create([
-                'nama_lengkap' => $request->nama_lengkap,
-                'no_whatsapp' => $request->no_whatsapp,
-                'password' => $request->password, // otomatis di-hash (casts di model User)
-                'role' => 'warga', // registrasi mandiri selalu sebagai warga
-            ]);
-
-            $nomorTiket = 'REG-' . date('Ymd') . '-' . str_pad($user->id_pengguna, 4, '0', STR_PAD_LEFT);
-
+        // Warga 'ditolak' yang mendaftar ulang: akun yang sama di-reset,
+        // token lamanya dicabut, dan tiket registrasi baru diterbitkan.
+        $user = DB::transaction(function () use ($request, $bisaDaftarUlang, $existingUser) {
             $namaBangunan = $request->tipe_hunian === 'rumah'
                 ? null
                 : ($request->filled('nama_bangunan') ? trim((string) $request->nama_bangunan) : null);
@@ -68,6 +84,42 @@ class AuthController extends Controller
             $nomorHunian = $request->filled('nomor_hunian')
                 ? trim((string) $request->nomor_hunian)
                 : $nomorUnit;
+
+            if ($bisaDaftarUlang) {
+                $user = $existingUser;
+                $user->nama_lengkap = $request->nama_lengkap;
+                $user->password = $request->password;
+                $user->save();
+                $user->tokens()->delete();
+
+                $warga = $user->warga;
+                $nomorTiket = 'REG-' . date('Ymd') . '-' . str_pad($user->id_pengguna, 4, '0', STR_PAD_LEFT);
+                $warga->fill([
+                    'tipe_hunian' => $request->tipe_hunian,
+                    'alamat' => $request->alamat,
+                    'nama_bangunan' => $namaBangunan,
+                    'nomor_unit' => $nomorUnit,
+                    'nomor_hunian' => $nomorHunian,
+                    'status_verifikasi' => 'menunggu',
+                    'nomor_tiket' => $nomorTiket,
+                    'uang_pendaftaran' => 10000.00,
+                    'status_pembayaran' => 'belum_lunas',
+                    'catatan_verifikasi' => null,
+                    'verified_at' => null,
+                    'verified_by' => null,
+                ])->save();
+
+                return $user;
+            }
+
+            $user = User::create([
+                'nama_lengkap' => $request->nama_lengkap,
+                'no_whatsapp' => $request->no_whatsapp,
+                'password' => $request->password, // otomatis di-hash (casts di model User)
+                'role' => 'warga', // registrasi mandiri selalu sebagai warga
+            ]);
+
+            $nomorTiket = 'REG-' . date('Ymd') . '-' . str_pad($user->id_pengguna, 4, '0', STR_PAD_LEFT);
 
             Warga::create([
                 'id_pengguna' => $user->id_pengguna,
