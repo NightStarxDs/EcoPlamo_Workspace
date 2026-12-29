@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:icons_d2/icons_d2.dart';
 import 'package:flutter/services.dart';
 import '../../services/auth_service.dart';
 import '../../services/notifikasi_service.dart';
@@ -334,8 +335,8 @@ class _WargaDashboardState extends State<WargaDashboard>
                 color: AppColors.error.withValues(alpha: 0.1),
                 borderRadius: BorderRadius.circular(12),
               ),
-              child: const Icon(
-                Icons.logout_rounded,
+              child: const SolarIcon(
+                SolarIcons.logoutBold,
                 color: AppColors.error,
                 size: 22,
               ),
@@ -514,8 +515,8 @@ class _WargaDashboardState extends State<WargaDashboard>
                     width: 1.5,
                   ),
                 ),
-                child: const Icon(
-                  Icons.hourglass_top_rounded,
+                child: const SolarIcon(
+                  SolarIcons.hourglassBold,
                   color: AppColors.prestigeGold,
                   size: 30,
                 ),
@@ -593,7 +594,7 @@ class _WargaDashboardState extends State<WargaDashboard>
                       (route) => false,
                     );
                   },
-                  icon: const Icon(Icons.logout_rounded, size: 18),
+                  icon: const SolarIcon(SolarIcons.logoutBold, size: 18),
                   label: const Text('Keluar'),
                   style: OutlinedButton.styleFrom(
                     foregroundColor: AppColors.error,
@@ -640,7 +641,7 @@ class _WargaDashboardState extends State<WargaDashboard>
           excludeFromSemantics:
               true, // dekoratif; judul "Eco Plamo" sudah dibaca
           errorBuilder: (_, _, _) =>
-              const Icon(Icons.eco_rounded, color: Colors.white, size: 28),
+              const SolarIcon(SolarIcons.leafBold, color: Colors.white, size: 28),
         ),
       ),
       titleSpacing: 6,
@@ -676,8 +677,8 @@ class _WargaDashboardState extends State<WargaDashboard>
                   width: 1.5,
                 ),
               ),
-              child: const Icon(
-                Icons.person_rounded,
+              child: const SolarIcon(
+                SolarIcons.userBold,
                 color: Colors.white,
                 size: 20,
               ),
@@ -701,8 +702,8 @@ class _WargaDashboardState extends State<WargaDashboard>
                 value: 'profile',
                 child: Row(
                   children: [
-                    const Icon(
-                      Icons.person_outline_rounded,
+                    const SolarIcon(
+                      SolarIcons.userBold,
                       color: AppColors.accentGreen,
                       size: 20,
                     ),
@@ -721,8 +722,8 @@ class _WargaDashboardState extends State<WargaDashboard>
                 value: 'logout',
                 child: Row(
                   children: [
-                    const Icon(
-                      Icons.logout_rounded,
+                    const SolarIcon(
+                      SolarIcons.logoutBold,
                       color: AppColors.error,
                       size: 20,
                     ),
@@ -788,8 +789,8 @@ class _WargaDashboardState extends State<WargaDashboard>
                     Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        const Icon(
-                          Icons.home_outlined,
+                        const SolarIcon(
+                          SolarIcons.homeBold,
                           size: 18,
                           color: AppColors.accentGreen,
                         ),
@@ -812,7 +813,7 @@ class _WargaDashboardState extends State<WargaDashboard>
           const EcoIllustration(
             asset: 'eco-conscious_oqny',
             size: 72,
-            fallbackIcon: Icons.eco_rounded,
+            fallbackIcon: SolarIcons.leafBold,
           ),
         ],
       ),
@@ -848,13 +849,13 @@ class _WargaDashboardState extends State<WargaDashboard>
             spacing: 8,
             children: [
               _pocketBadge(
-                icon: Icons.workspace_premium_rounded,
+                icon: SolarIcons.crownBold,
                 iconColor:
                     AppColors.prestigeGold, // Gold untuk tier/rewards
                 label: 'Peringkat ${_kontribusiData['peringkat'] ?? '#1'}',
               ),
               _pocketBadge(
-                icon: Icons.recycling_rounded,
+                icon: SolarIcons.refreshSquareBold,
                 iconColor: _onGreen(0.9),
                 label:
                     '${((_kontribusiData['total_sampah_kg'] as num?) ?? 0).toStringAsFixed(1)} Kg terkumpul',
@@ -902,10 +903,10 @@ class _WargaDashboardState extends State<WargaDashboard>
                       ),
                     ),
                     const SizedBox(width: 10),
-                    Icon(
+                    SolarIcon(
                       _balanceVisible
-                          ? Icons.visibility_outlined
-                          : Icons.visibility_off_outlined,
+                          ? SolarIcons.eyeBold
+                          : SolarIcons.eyeClosedBold,
                       color: _onGreen(0.9),
                       size: 20,
                     ),
@@ -957,8 +958,8 @@ class _WargaDashboardState extends State<WargaDashboard>
           // Tanggal Redeem
           Row(
             children: [
-              Icon(
-                Icons.calendar_today_outlined,
+              SolarIcon(
+                SolarIcons.calendarBold,
                 size: 16,
                 color: _onGreen(0.9),
               ),
@@ -989,7 +990,7 @@ class _WargaDashboardState extends State<WargaDashboard>
   }
 
   Widget _pocketBadge({
-    required IconData icon,
+    required SolarIconData icon,
     required Color iconColor,
     required String label,
   }) {
@@ -1002,7 +1003,7 @@ class _WargaDashboardState extends State<WargaDashboard>
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(icon, size: 16, color: iconColor),
+          SolarIcon(icon, size: 16, color: iconColor),
           const SizedBox(width: 6),
           Flexible(
             child: Text(
@@ -1046,8 +1047,8 @@ class _WargaDashboardState extends State<WargaDashboard>
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Icon(
-                    Icons.hourglass_empty_rounded,
+                  const SolarIcon(
+                    SolarIcons.hourglassBold,
                     color: AppColors.warningDark,
                     size: 22,
                   ),
@@ -1077,14 +1078,14 @@ class _WargaDashboardState extends State<WargaDashboard>
                 ),
                 elevation: 0,
               ),
-              icon: Icon(
+              icon: SolarIcon(
                 pending
-                    ? Icons.hourglass_empty_rounded
+                    ? SolarIcons.hourglassBold
                     : !_jadwalAktif
-                        ? Icons.event_busy_rounded
+                        ? SolarIcons.calendarMarkBold
                         : (_minPencairan > _saldo)
-                        ? Icons.lock_outline_rounded
-                        : Icons.account_balance_wallet_outlined,
+                        ? SolarIcons.lockKeyholeBold
+                        : SolarIcons.walletMoneyBold,
                 size: 22,
               ),
               label: Text(
@@ -1119,7 +1120,7 @@ class _WargaDashboardState extends State<WargaDashboard>
                 ),
                 backgroundColor: Colors.transparent,
               ),
-              icon: const Icon(Icons.recycling_rounded, size: 22),
+              icon: const SolarIcon(SolarIcons.refreshSquareBold, size: 22),
               label: const Text('Ajukan Setor Sampah'),
               onPressed: () {
                 HapticFeedback.lightImpact();
@@ -1137,7 +1138,7 @@ class _WargaDashboardState extends State<WargaDashboard>
             children: [
               Expanded(
                 child: _secondaryAction(
-                  icon: Icons.qr_code_rounded,
+                  icon: SolarIcons.qrCodeBold,
                   label: 'QR Warga',
                   onPressed: () {
                     HapticFeedback.mediumImpact();
@@ -1148,7 +1149,7 @@ class _WargaDashboardState extends State<WargaDashboard>
               const SizedBox(width: 12),
               Expanded(
                 child: _secondaryAction(
-                  icon: Icons.receipt_long_rounded,
+                  icon: SolarIcons.billBold,
                   label: 'Riwayat',
                   onPressed: () {
                     HapticFeedback.lightImpact();
@@ -1169,7 +1170,7 @@ class _WargaDashboardState extends State<WargaDashboard>
   }
 
   Widget _secondaryAction({
-    required IconData icon,
+    required SolarIconData icon,
     required String label,
     required VoidCallback onPressed,
   }) {
@@ -1182,7 +1183,7 @@ class _WargaDashboardState extends State<WargaDashboard>
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(28)),
         textStyle: AppTypography.button().copyWith(fontSize: 15, fontWeight: FontWeight.w600),
       ),
-      icon: Icon(icon, size: 22),
+      icon: SolarIcon(icon, size: 22),
       label: Text(label),
       onPressed: onPressed,
     );
@@ -1234,8 +1235,8 @@ class _WargaDashboardState extends State<WargaDashboard>
                         color: AppColors.mintWash,
                         borderRadius: BorderRadius.circular(12),
                       ),
-                      child: const Icon(
-                        Icons.qr_code_2_rounded,
+                      child: const SolarIcon(
+                        SolarIcons.qrCodeBold,
                         color: AppColors.accentGreen,
                         size: 26,
                       ),
@@ -1372,7 +1373,7 @@ class _WargaDashboardState extends State<WargaDashboard>
     String? subtitle,
     Widget? trailing,
     TextStyle? style,
-    IconData? icon,
+    SolarIconData? icon,
   }) {
     return Padding(
       padding: const EdgeInsets.fromLTRB(20, 0, 20, 14),
@@ -1387,7 +1388,7 @@ class _WargaDashboardState extends State<WargaDashboard>
                 color: AppColors.mintWash,
                 borderRadius: BorderRadius.circular(10),
               ),
-              child: Icon(icon, color: AppColors.accentGreen, size: 20),
+              child: SolarIcon(icon, color: AppColors.accentGreen, size: 20),
             ),
             const SizedBox(width: 14),
           ],
@@ -1427,28 +1428,28 @@ class _WargaDashboardState extends State<WargaDashboard>
 
     final items = [
       _KontribusiItem(
-        icon: Icons.delete_outline_rounded,
+        icon: SolarIcons.trashBinTrashBold,
         title: 'Total Sampah',
         value: totalKg,
         unit: 'Kilogram',
         accent: AppColors.accentGreen,
       ),
       _KontribusiItem(
-        icon: Icons.payments_outlined,
+        icon: SolarIcons.card2Bold,
         title: 'Total Dicairkan',
         value: formatRupiah(totalCair),
         unit: 'Keseluruhan',
         accent: AppColors.infoDark,
       ),
       _KontribusiItem(
-        icon: Icons.swap_horiz_rounded,
+        icon: SolarIcons.transferHorizontalBold,
         title: 'Jumlah Setoran',
         value: '$totalSetor',
         unit: 'Transaksi',
         accent: AppColors.accentDark,
       ),
       _KontribusiItem(
-        icon: Icons.emoji_events_outlined,
+        icon: SolarIcons.medalStarBold,
         title: 'Peringkat Saat Ini',
         value: rank,
         unit: 'Bulan Ini',
@@ -1466,7 +1467,7 @@ class _WargaDashboardState extends State<WargaDashboard>
       children: [
         _sectionHeader(
           'Kontribusi Kamu',
-          icon: Icons.volunteer_activism_rounded,
+          icon: SolarIcons.handHeartBold,
           trailing: Container(
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
             decoration: BoxDecoration(
@@ -1513,7 +1514,7 @@ class _WargaDashboardState extends State<WargaDashboard>
                               color: item.accent.withValues(alpha: 0.12),
                               borderRadius: BorderRadius.circular(8),
                             ),
-                            child: Icon(
+                            child: SolarIcon(
                               item.icon,
                               color: item.accent,
                               size: 18,
@@ -1597,7 +1598,7 @@ class _WargaDashboardState extends State<WargaDashboard>
                         const EcoIllustration(
                           asset: 'plants_md5c',
                           size: 90,
-                          fallbackIcon: Icons.eco_rounded,
+                          fallbackIcon: SolarIcons.leafBold,
                         ),
                         const SizedBox(height: 8),
                         Text(
@@ -1630,7 +1631,7 @@ class _WargaDashboardState extends State<WargaDashboard>
                                         .withValues(alpha: 0.12),
                                     borderRadius: BorderRadius.circular(12),
                                   ),
-                                  child: Icon(
+                                  child: SolarIcon(
                                     activities[i].icon,
                                     color: activities[i].color,
                                     size: 22,
@@ -1947,7 +1948,7 @@ class _WargaDashboardState extends State<WargaDashboard>
                       const EcoIllustration(
                         asset: 'saving-money_wzaa',
                         size: 64,
-                        fallbackIcon: Icons.savings_outlined,
+                        fallbackIcon: SolarIcons.moneyBagBold,
                         fallbackColor: AppColors.accentGreen,
                         semanticsLabel: 'Ilustrasi penarikan tabungan',
                       ),
@@ -1968,8 +1969,8 @@ class _WargaDashboardState extends State<WargaDashboard>
                       ),
                       child: Row(
                         children: [
-                          const Icon(
-                            Icons.event_busy_rounded,
+                          const SolarIcon(
+                            SolarIcons.calendarMarkBold,
                             color: AppColors.error,
                             size: 22,
                           ),
@@ -2005,8 +2006,8 @@ class _WargaDashboardState extends State<WargaDashboard>
                           children: [
                             Row(
                               children: [
-                                Icon(
-                                  Icons.wallet_outlined,
+                                SolarIcon(
+                                  SolarIcons.walletBold,
                                   color: _onGreen(),
                                   size: 16,
                                 ),
@@ -2092,8 +2093,8 @@ class _WargaDashboardState extends State<WargaDashboard>
                       ),
                       child: Row(
                         children: [
-                          const Icon(
-                            Icons.account_balance_wallet_outlined,
+                          const SolarIcon(
+                            SolarIcons.walletMoneyBold,
                             color: AppColors.accentGreen,
                             size: 18,
                           ),
@@ -2126,8 +2127,8 @@ class _WargaDashboardState extends State<WargaDashboard>
                       ),
                       child: Row(
                         children: [
-                          const Icon(
-                            Icons.warning_rounded,
+                          const SolarIcon(
+                            SolarIcons.dangerCircleBold,
                             color: AppColors.warningDark,
                             size: 22,
                           ),
@@ -2183,7 +2184,7 @@ class _WargaDashboardState extends State<WargaDashboard>
                     decoration: InputDecoration(
                       labelText: 'Atau input nominal lain',
                       hintText: 'Contoh: 75000',
-                      prefixIcon: const Icon(Icons.payments_outlined),
+                      prefixIcon: const SolarIcon(SolarIcons.card2Bold),
                       border: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(14),
                       ),
@@ -2217,8 +2218,8 @@ class _WargaDashboardState extends State<WargaDashboard>
                             color: AppColors.mintWash,
                             borderRadius: BorderRadius.circular(12),
                           ),
-                          child: const Icon(
-                            Icons.account_balance_rounded,
+                          child: const SolarIcon(
+                            SolarIcons.banknoteBold,
                             color: AppColors.accentGreen,
                             size: 20,
                           ),
@@ -2241,8 +2242,8 @@ class _WargaDashboardState extends State<WargaDashboard>
                             ],
                           ),
                         ),
-                        const Icon(
-                          Icons.chevron_right_rounded,
+                        const SolarIcon(
+                          SolarIcons.arrowRightBold,
                           color: AppColors.textSecondary,
                         ),
                       ],
@@ -2283,12 +2284,12 @@ class _WargaDashboardState extends State<WargaDashboard>
                                       color: Colors.white,
                                     ),
                                   )
-                                : Icon(
+                                : SolarIcon(
                                     jadwalTutup
-                                        ? Icons.event_busy_rounded
+                                        ? SolarIcons.calendarMarkBold
                                         : kurang > 0
-                                        ? Icons.lock_outline_rounded
-                                        : Icons.check_rounded,
+                                        ? SolarIcons.lockKeyholeBold
+                                        : SolarIcons.checkBold,
                                     size: 20,
                                   ),
                             label: Text(
@@ -2421,7 +2422,7 @@ class _NominalChip extends StatelessWidget {
                 children: [
                   // Ikon centang: status terpilih tidak bergantung pada warna saja.
                   if (selected) ...[
-                    Icon(Icons.check_rounded, size: 18, color: fg),
+                    SolarIcon(SolarIcons.checkBold, size: 18, color: fg),
                     const SizedBox(width: 6),
                   ],
                   Flexible(
@@ -2450,7 +2451,7 @@ class _NominalChip extends StatelessWidget {
 // =============================================================================
 
 class _KontribusiItem {
-  final IconData icon;
+  final SolarIconData icon;
   final String title;
   final String value;
   final String unit;
@@ -2470,7 +2471,7 @@ class _AktivitasData {
   final String weight;
   final String date;
   final String nominal;
-  final IconData icon;
+  final SolarIconData icon;
   final Color color;
 
   const _AktivitasData({
