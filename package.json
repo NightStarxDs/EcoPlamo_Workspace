@@ -1,0 +1,27 @@
+{
+  "name": "ecoplamo_workspace",
+  "version": "1.0.0",
+  "description": "Eco Plamo adalah aplikasi mobile tata kelola bank sampah untuk mendigitalisasi proses pencatatan setoran limbah, kalkulasi saldo otomatis, dan pencairan insentif tunai warga. Proyek Project-Based Learning (PBL) Politeknik Negeri Batam.",
+  "main": ".tmp_gen_erd.js",
+  "directories": {
+    "doc": "docs"
+  },
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/NightStarxDs/EcoPlamo_Workspace.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "bugs": {
+    "url": "https://github.com/NightStarxDs/EcoPlamo_Workspace/issues"
+  },
+  "homepage": "https://github.com/NightStarxDs/EcoPlamo_Workspace#readme",
+  "dependencies": {
+    "playwright": "^1.66.1"
+  }
+}
