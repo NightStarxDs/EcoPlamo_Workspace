@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:icons_d2/icons_d2.dart';
 import '../../services/pengurus_service.dart';
 import '../../theme/app_colors.dart';
 import '../../theme/app_typography.dart';
@@ -228,10 +229,10 @@ class _VerifikasiWargaScreenState extends State<VerifikasiWargaScreen>
         decoration: InputDecoration(
           hintText: 'Cari nama, nomor tiket, atau alamat…',
           hintStyle: AppTypography.bodyMedium(color: AppColors.textSecondary),
-          prefixIcon: const Icon(Icons.search_rounded, color: AppColors.primary),
+          prefixIcon: SolarIcon(SolarIcons.magnifierBold, color: AppColors.primary),
           suffixIcon: _searchCtrl.text.isNotEmpty
               ? IconButton(
-                  icon: const Icon(Icons.clear_rounded, size: 18),
+                  icon: SolarIcon(SolarIcons.closeBold, size: 18),
                   onPressed: () {
                     _searchCtrl.clear();
                     _loadData();
@@ -340,8 +341,8 @@ class _WargaCard extends StatelessWidget {
                     color: AppColors.primaryLight,
                     shape: BoxShape.circle,
                   ),
-                  child: const Icon(
-                    Icons.person_rounded,
+                  child: SolarIcon(
+                    SolarIcons.userBold,
                     color: AppColors.primary,
                     size: 24,
                   ),
@@ -380,22 +381,22 @@ class _WargaCard extends StatelessWidget {
             child: Column(
               children: [
                 _InfoRow(
-                  icon: Icons.location_on_outlined,
+                  icon: SolarIcons.mapPointBold,
                   label: 'Alamat',
                   value: warga['alamat'] as String? ?? '-',
                 ),
                 _InfoRow(
-                  icon: Icons.phone_android_rounded,
+                  icon: SolarIcons.smartphoneBold,
                   label: 'WhatsApp',
                   value: warga['no_whatsapp'] as String? ?? '-',
                 ),
                 _InfoRow(
-                  icon: Icons.home_outlined,
+                  icon: SolarIcons.homeBold,
                   label: 'Tipe Hunian',
                   value: _fmtHunian(tipeHunian),
                 ),
                 _InfoRow(
-                  icon: Icons.payments_outlined,
+                  icon: SolarIcons.walletMoneyBold,
                   label: 'Biaya Pendaftaran',
                   value: formatRupiah(biaya),
                   valueColor: pembayaran == 'lunas'
@@ -404,13 +405,13 @@ class _WargaCard extends StatelessWidget {
                 ),
                 if (warga['created_at'] != null)
                   _InfoRow(
-                    icon: Icons.calendar_today_outlined,
+                    icon: SolarIcons.calendarBold,
                     label: 'Daftar',
                     value: warga['created_at'] as String,
                   ),
                 if (catatan != null && catatan.isNotEmpty)
                   _InfoRow(
-                    icon: Icons.notes_rounded,
+                    icon: SolarIcons.notesBold,
                     label: 'Catatan',
                     value: catatan,
                   ),
@@ -451,7 +452,7 @@ class _WargaCard extends StatelessWidget {
                                 borderRadius: BorderRadius.circular(10),
                               ),
                             ),
-                            icon: const Icon(Icons.close_rounded, size: 18),
+                            icon: SolarIcon(SolarIcons.closeBold, size: 18),
                             label: Text(
                               'Tolak',
                               style: AppTypography.button(color: AppColors.error),
@@ -473,7 +474,7 @@ class _WargaCard extends StatelessWidget {
                               ),
                               elevation: 0,
                             ),
-                            icon: const Icon(Icons.check_rounded, size: 18),
+                            icon: SolarIcon(SolarIcons.checkBold, size: 18),
                             label: Text(
                               'Setujui & Konfirmasi',
                               style: AppTypography.button(color: Colors.white),
@@ -515,7 +516,7 @@ class _InfoRow extends StatelessWidget {
     required this.value,
     this.valueColor,
   });
-  final IconData icon;
+  final SolarIconData icon;
   final String label;
   final String value;
   final Color? valueColor;
@@ -527,7 +528,7 @@ class _InfoRow extends StatelessWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(icon, size: 16, color: AppColors.textSecondary),
+          SolarIcon(icon, size: 16, color: AppColors.textSecondary),
           const SizedBox(width: 8),
           SizedBox(
             width: 90,
@@ -691,7 +692,7 @@ class _SetujuiDialogState extends State<_SetujuiDialog> {
               color: AppColors.primaryLight,
               borderRadius: BorderRadius.circular(8),
             ),
-            child: const Icon(Icons.check_circle_outline_rounded,
+            child: SolarIcon(SolarIcons.checkCircleBold,
                 color: AppColors.primary, size: 22),
           ),
           const SizedBox(width: 12),
@@ -727,7 +728,7 @@ class _SetujuiDialogState extends State<_SetujuiDialog> {
                 ),
                 child: Row(
                   children: [
-                    const Icon(Icons.person_rounded,
+                    SolarIcon(SolarIcons.userBold,
                         color: AppColors.primary, size: 20),
                     const SizedBox(width: 10),
                     Expanded(
@@ -848,7 +849,7 @@ class _SetujuiDialogState extends State<_SetujuiDialog> {
               });
             }
           },
-          icon: const Icon(Icons.check_rounded, size: 18),
+          icon: SolarIcon(SolarIcons.checkBold, size: 18),
           label: Text('Setujui', style: AppTypography.button(color: Colors.white)),
         ),
       ],
@@ -888,7 +889,7 @@ class _TolakDialogState extends State<_TolakDialog> {
               color: AppColors.error.withValues(alpha: 0.1),
               borderRadius: BorderRadius.circular(8),
             ),
-            child: const Icon(Icons.cancel_outlined,
+            child: SolarIcon(SolarIcons.closeCircleBold,
                 color: AppColors.error, size: 22),
           ),
           const SizedBox(width: 12),
@@ -923,7 +924,7 @@ class _TolakDialogState extends State<_TolakDialog> {
               ),
               child: Row(
                 children: [
-                  const Icon(Icons.person_rounded,
+                  SolarIcon(SolarIcons.userBold,
                       color: AppColors.textSecondary, size: 20),
                   const SizedBox(width: 10),
                   Expanded(
@@ -1011,7 +1012,7 @@ class _TolakDialogState extends State<_TolakDialog> {
               Navigator.pop(context, _alasanCtrl.text.trim());
             }
           },
-          icon: const Icon(Icons.close_rounded, size: 18),
+          icon: SolarIcon(SolarIcons.closeBold, size: 18),
           label: Text('Tolak', style: AppTypography.button(color: Colors.white)),
         ),
       ],
