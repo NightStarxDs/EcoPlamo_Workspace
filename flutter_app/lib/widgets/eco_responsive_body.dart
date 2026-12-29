@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:icons_d2/icons_d2.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_typography.dart';
 import 'eco_bottom_nav.dart';
@@ -12,7 +11,7 @@ class EcoResponsiveBody extends StatelessWidget {
   final ValueChanged<int> onTap;
   final VoidCallback? onScanTap;
   final String centerLabel;
-  final SolarIconData centerIcon;
+  final IconData centerIcon;
 
   const EcoResponsiveBody({
     super.key,
@@ -21,7 +20,7 @@ class EcoResponsiveBody extends StatelessWidget {
     required this.onTap,
     this.onScanTap,
     this.centerLabel = 'Ajukan',
-    this.centerIcon = SolarIcons.leafBold,
+    this.centerIcon = Icons.recycling_rounded,
   });
 
   @override
@@ -61,7 +60,7 @@ class _EcoSideNavigation extends StatefulWidget {
   final ValueChanged<int> onTap;
   final VoidCallback? onScanTap;
   final String centerLabel;
-  final SolarIconData centerIcon;
+  final IconData centerIcon;
   final bool extended;
 
   const _EcoSideNavigation({
@@ -74,10 +73,10 @@ class _EcoSideNavigation extends StatefulWidget {
   });
 
   static const _items = [
-    (SolarIcons.homeBold, SolarIcons.homeBold, 'Home'),
-    (SolarIcons.bookBold, SolarIcons.bookBold, 'Katalog'),
-    (SolarIcons.documentTextBold, SolarIcons.documentTextBold, 'Info'),
-    (SolarIcons.userBold, SolarIcons.userBold, 'Profile'),
+    (Icons.home_outlined, Icons.home_rounded, 'Home'),
+    (Icons.menu_book_outlined, Icons.menu_book_rounded, 'Katalog'),
+    (Icons.article_outlined, Icons.article_rounded, 'Info'),
+    (Icons.person_outline_rounded, Icons.person_rounded, 'Profile'),
   ];
 
   @override
@@ -176,7 +175,7 @@ class _EcoSideNavigationState extends State<_EcoSideNavigation> {
         child: extended
             ? FilledButton.icon(
                 onPressed: null, // GestureDetector handles tap
-                icon: SolarIcon(widget.centerIcon),
+                icon: Icon(widget.centerIcon),
                 label: Text(widget.centerLabel),
                 style: FilledButton.styleFrom(
                   backgroundColor: AppColors.primary,
@@ -185,7 +184,7 @@ class _EcoSideNavigationState extends State<_EcoSideNavigation> {
               )
             : IconButton.filled(
                 onPressed: null,
-                icon: SolarIcon(widget.centerIcon),
+                icon: Icon(widget.centerIcon),
                 color: Colors.white,
                 style: IconButton.styleFrom(
                   backgroundColor: AppColors.primary,
@@ -196,7 +195,7 @@ class _EcoSideNavigationState extends State<_EcoSideNavigation> {
     );
   }
 
-  Widget _buildItem(int index, (SolarIconData, SolarIconData, String) item) {
+  Widget _buildItem(int index, (IconData, IconData, String) item) {
     final selected = widget.currentIndex == index;
     final isPressed = _pressedIndex == index;
     final color = selected ? AppColors.primary : AppColors.textSecondary;
@@ -252,7 +251,7 @@ class _EcoSideNavigationState extends State<_EcoSideNavigation> {
                           ),
                         );
                       },
-                      child: SolarIcon(
+                      child: Icon(
                         selected ? item.$2 : item.$1,
                         key: ValueKey(selected),
                         color: color,

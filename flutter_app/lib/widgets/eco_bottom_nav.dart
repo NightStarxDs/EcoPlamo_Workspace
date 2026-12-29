@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:icons_d2/icons_d2.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_typography.dart';
 
@@ -19,7 +18,7 @@ class EcoBottomNavBar extends StatefulWidget {
   final ValueChanged<int> onTap;
   final VoidCallback? onScanTap;
   final String centerLabel;
-  final SolarIconData centerIcon;
+  final IconData centerIcon;
 
   const EcoBottomNavBar({
     super.key,
@@ -27,7 +26,7 @@ class EcoBottomNavBar extends StatefulWidget {
     required this.onTap,
     this.onScanTap,
     this.centerLabel = 'Ajukan',
-    this.centerIcon = SolarIcons.leafBold,
+    this.centerIcon = Icons.recycling_rounded,
   });
 
   @override
@@ -70,24 +69,24 @@ class _EcoBottomNavBarState extends State<EcoBottomNavBar> {
           child: Row(
             mainAxisAlignment: MainAxisAlignment.spaceAround,
             children: [
-              _buildNavItem(0, SolarIcons.homeBold, SolarIcons.homeBold, 'Home'),
+              _buildNavItem(0, Icons.home_outlined, Icons.home_rounded, 'Home'),
               _buildNavItem(
                 1,
-                SolarIcons.bookBold,
-                SolarIcons.bookBold,
+                Icons.menu_book_outlined,
+                Icons.menu_book_rounded,
                 'Katalog',
               ),
               _buildCenterScanButton(),
               _buildNavItem(
                 3,
-                SolarIcons.documentTextBold,
-                SolarIcons.documentTextBold,
+                Icons.article_outlined,
+                Icons.article_rounded,
                 'Info',
               ),
               _buildNavItem(
                 4,
-                SolarIcons.userBold,
-                SolarIcons.userBold,
+                Icons.person_outline_rounded,
+                Icons.person_rounded,
                 'Profile',
               ),
             ],
@@ -99,8 +98,8 @@ class _EcoBottomNavBarState extends State<EcoBottomNavBar> {
 
   Widget _buildNavItem(
     int index,
-    SolarIconData outlineIcon,
-    SolarIconData filledIcon,
+    IconData outlineIcon,
+    IconData filledIcon,
     String label,
   ) {
     final bool isActive = widget.currentIndex == index;
@@ -141,7 +140,7 @@ class _EcoBottomNavBarState extends State<EcoBottomNavBar> {
                       ),
                     );
                   },
-                  child: SolarIcon(
+                  child: Icon(
                     isActive ? filledIcon : outlineIcon,
                     key: ValueKey(isActive),
                     color: color,
@@ -234,7 +233,7 @@ class _EcoBottomNavBarState extends State<EcoBottomNavBar> {
                     ),
                   ],
                 ),
-                child: SolarIcon(
+                child: Icon(
                   widget.centerIcon,
                   color: Colors.white,
                   size: _compact ? 23 : 26,
