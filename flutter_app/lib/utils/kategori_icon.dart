@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:icons_d2/icons_d2.dart';
 import '../theme/app_colors.dart';
 
 /// Resolver ikon kategori sampah terpusat.
@@ -11,83 +12,82 @@ import '../theme/app_colors.dart';
 ///
 /// Daftar nama icon harus sinkron dengan backend — jika menambah icon baru
 /// di `getCategoryIcon`, daftarkan juga di [_iconByName] di sini.
-IconData kategoriIconFor(String? raw) {
+SolarIconData kategoriIconFor(String? raw) {
   final s = (raw ?? '').trim().toLowerCase();
-  if (s.isEmpty) return Icons.compost;
+  if (s.isEmpty) return SolarIcons.leafBold;
 
   // 1. Nama icon Material persis dari backend
-  const byName = <String, IconData>{
-    'local_cafe_outlined': Icons.local_cafe_outlined,
-    'circle_outlined': Icons.circle_outlined,
-    'local_drink_outlined': Icons.local_drink_outlined,
-    'delete_sweep_outlined': Icons.delete_sweep_outlined,
-    'shopping_bag_outlined': Icons.shopping_bag_outlined,
-    'production_quantity_limits_outlined':
-        Icons.production_quantity_limits_outlined,
-    'album_outlined': Icons.album_outlined,
-    'local_bar_outlined': Icons.local_bar_outlined,
-    'liquor_outlined': Icons.liquor_outlined,
-    'soup_kitchen': Icons.soup_kitchen,
-    'hardware_outlined': Icons.hardware_outlined,
-    'inventory_2_outlined': Icons.inventory_2_outlined,
-    'menu_book_outlined': Icons.menu_book_outlined,
-    'newspaper_outlined': Icons.newspaper_outlined,
-    'article_outlined': Icons.article_outlined,
-    'grid_on_outlined': Icons.grid_on_outlined,
-    'oil_barrel_outlined': Icons.oil_barrel_outlined,
-    'battery_alert_outlined': Icons.battery_alert_outlined,
-    'warning_amber_rounded': Icons.warning_amber_rounded,
-    'compost': Icons.compost,
-    'water_drop_outlined': Icons.water_drop_outlined,
-    'recycling_rounded': Icons.recycling_rounded,
-    'delete_outline_rounded': Icons.delete_outline_rounded,
-    'oil_barrel_rounded': Icons.oil_barrel_rounded,
+  const byName = <String, SolarIconData>{
+    'local_cafe_outlined': SolarIcons.cupBold,
+    'circle_outlined': SolarIcons.circleDotBold,
+    'local_drink_outlined': SolarIcons.bottleBold,
+    'delete_sweep_outlined': SolarIcons.broomBold,
+    'shopping_bag_outlined': SolarIcons.bagBold,
+    'production_quantity_limits_outlined': SolarIcons.boxBold,
+    'album_outlined': SolarIcons.albumBold,
+    'local_bar_outlined': SolarIcons.bottleBold,
+    'liquor_outlined': SolarIcons.bottleBold,
+    'soup_kitchen': SolarIcons.chefHatBold,
+    'hardware_outlined': SolarIcons.toolboxBold,
+    'inventory_2_outlined': SolarIcons.boxBold,
+    'menu_book_outlined': SolarIcons.bookBold,
+    'newspaper_outlined': SolarIcons.documentTextBold,
+    'article_outlined': SolarIcons.documentBold,
+    'grid_on_outlined': SolarIcons.grid2x2Bold,
+    'oil_barrel_outlined': SolarIcons.dropperBold,
+    'battery_alert_outlined': SolarIcons.batteryLowBold,
+    'warning_amber_rounded': SolarIcons.dangerTriangleBold,
+    'compost': SolarIcons.leafBold,
+    'water_drop_outlined': SolarIcons.waterdropBold,
+    'recycling_rounded': SolarIcons.leafBold,
+    'delete_outline_rounded': SolarIcons.trashBinTrashBold,
+    'oil_barrel_rounded': SolarIcons.dropperBold,
   };
   final exact = byName[s];
   if (exact != null) return exact;
 
   // 2. Keyword nama kategori (urutan: spesifik → generik)
-  if (s.contains('gelas')) return Icons.local_cafe_outlined;
-  if (s.contains('tutup')) return Icons.local_drink_outlined;
-  if (s.contains('botol')) return Icons.local_drink_outlined;
-  if (s.contains('ember')) return Icons.delete_sweep_outlined;
+  if (s.contains('gelas')) return SolarIcons.cupBold;
+  if (s.contains('tutup')) return SolarIcons.bottleBold;
+  if (s.contains('botol')) return SolarIcons.bottleBold;
+  if (s.contains('ember')) return SolarIcons.broomBold;
   if (s.contains('asoy') ||
       s.contains('kantong') ||
       s.contains('kresek')) {
-    return Icons.shopping_bag_outlined;
+    return SolarIcons.bagBold;
   }
-  if (s.contains('hdpe')) return Icons.production_quantity_limits_outlined;
+  if (s.contains('hdpe')) return SolarIcons.boxBold;
   if (s.contains('kaset') || s.contains(' cd') || s.contains('cd ')) {
-    return Icons.album_outlined;
+    return SolarIcons.albumBold;
   }
   if (s.contains('kaleng') || s.contains('alka')) {
-    return Icons.local_bar_outlined;
+    return SolarIcons.bottleBold;
   }
   if (s.contains('alum') || s.contains('panci') || s.contains('dapur')) {
-    return Icons.soup_kitchen;
+    return SolarIcons.chefHatBold;
   }
-  if (s.contains('besi')) return Icons.hardware_outlined;
+  if (s.contains('besi')) return SolarIcons.toolboxBold;
   if (s.contains('kardus') || s.contains('dus')) {
-    return Icons.inventory_2_outlined;
+    return SolarIcons.boxBold;
   }
-  if (s.contains('buku')) return Icons.menu_book_outlined;
-  if (s.contains('koran')) return Icons.newspaper_outlined;
+  if (s.contains('buku')) return SolarIcons.bookBold;
+  if (s.contains('koran')) return SolarIcons.documentTextBold;
   if (s.contains('hvs') ||
       s.contains('kertas') ||
       s.contains('majalah')) {
-    return Icons.article_outlined;
+    return SolarIcons.documentBold;
   }
-  if (s.contains('telur')) return Icons.grid_on_outlined;
+  if (s.contains('telur')) return SolarIcons.grid2x2Bold;
   if (s.contains('minyak') || s.contains('jelantah')) {
-    return Icons.oil_barrel_outlined;
+    return SolarIcons.dropperBold;
   }
-  if (s.contains('aki')) return Icons.battery_alert_outlined;
+  if (s.contains('aki')) return SolarIcons.batteryLowBold;
   if (s.contains('berbahaya') || s.contains('b3')) {
-    return Icons.warning_amber_rounded;
+    return SolarIcons.dangerTriangleBold;
   }
-  if (s.contains('plastik')) return Icons.shopping_bag_outlined;
-  if (s.contains('logam')) return Icons.hardware_outlined;
-  return Icons.compost;
+  if (s.contains('plastik')) return SolarIcons.bagBold;
+  if (s.contains('logam')) return SolarIcons.toolboxBold;
+  return SolarIcons.leafBold;
 }
 
 /// Warna identitas material — disamakan dengan katalog (`_kodeColor`):
