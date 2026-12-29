@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:icons_d2/icons_d2.dart';
 import 'package:flutter/services.dart';
 import '../../models/katalog_item.dart';
 import '../../services/auth_service.dart';
@@ -150,8 +151,8 @@ class _KatalogScreenState extends State<KatalogScreen> {
   }
 
   /// Ikon spesifik per item — resolver bersama `kategoriIconFor`.
-  IconData _kategoriIcon(KatalogItem item) {
-    if (_isBerbahaya(item)) return Icons.battery_alert_rounded;
+  SolarIconData _kategoriIcon(KatalogItem item) {
+    if (_isBerbahaya(item)) return SolarIcons.batteryLowBold;
     return kategoriIconFor(item.nama);
   }
 
@@ -239,8 +240,8 @@ class _KatalogScreenState extends State<KatalogScreen> {
                         color: AppColors.primaryLight,
                         borderRadius: BorderRadius.circular(12),
                       ),
-                      child: Icon(
-                        isEdit ? Icons.edit_note_rounded : Icons.add_circle_outline_rounded,
+                      child: SolarIcon(
+                        isEdit ? SolarIcons.pen2Bold : SolarIcons.addCircleBold,
                         color: AppColors.brandEmerald,
                         size: 24,
                       ),
@@ -571,7 +572,7 @@ class _KatalogScreenState extends State<KatalogScreen> {
           fit: BoxFit.contain,
           excludeFromSemantics: true,
           errorBuilder: (_, _, _) =>
-              const Icon(Icons.eco_rounded, color: Colors.white, size: 28),
+              SolarIcon(SolarIcons.leafBold, color: Colors.white, size: 28),
         ),
       ),
       titleSpacing: 6,
@@ -594,7 +595,7 @@ class _KatalogScreenState extends State<KatalogScreen> {
       actions: [
         IconButton(
           tooltip: 'Segarkan',
-          icon: const Icon(Icons.refresh_rounded, color: Colors.white, size: 22),
+          icon: SolarIcon(SolarIcons.refreshBold, color: Colors.white, size: 22),
           onPressed: _loadKatalog,
         ),
       ],
@@ -612,8 +613,8 @@ class _KatalogScreenState extends State<KatalogScreen> {
         Widget opsi(_Urutan nilai, String label) {
           return ListTile(
             title: Text(label, style: AppTypography.bodyLarge()),
-            trailing: Icon(
-              _urutan == nilai ? Icons.check_circle_rounded : Icons.circle_outlined,
+            trailing: SolarIcon(
+              _urutan == nilai ? SolarIcons.checkCircleBold : SolarIcons.circleDotBold,
               color: _urutan == nilai ? AppColors.brandEmerald : AppColors.border,
             ),
             onTap: () {
@@ -659,7 +660,7 @@ class _KatalogScreenState extends State<KatalogScreen> {
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(50), // Starbucks signature full-pill
               ),
-              icon: const Icon(Icons.add_rounded, size: 22),
+              icon: SolarIcon(SolarIcons.addBold, size: 22),
               label: Text(
                 'Tambah Sampah',
                 style: AppTypography.button(color: Colors.white).copyWith(
@@ -677,8 +678,8 @@ class _KatalogScreenState extends State<KatalogScreen> {
             ? 'Scan'
             : (_isDlh ? 'QR' : 'Ajukan'),
         centerIcon: _isPengurus
-            ? Icons.qr_code_scanner
-            : (_isDlh ? Icons.qr_code_rounded : Icons.recycling_rounded),
+            ? SolarIcons.scannerBold
+            : (_isDlh ? SolarIcons.qrCodeBold : SolarIcons.leafBold),
         child: Column(
           children: [
             Expanded(
@@ -724,8 +725,8 @@ class _KatalogScreenState extends State<KatalogScreen> {
             ? 'Scan'
             : (_isDlh ? 'QR' : 'Ajukan'),
         centerIcon: _isPengurus
-            ? Icons.qr_code_scanner
-            : (_isDlh ? Icons.qr_code_rounded : Icons.recycling_rounded),
+            ? SolarIcons.scannerBold
+            : (_isDlh ? SolarIcons.qrCodeBold : SolarIcons.leafBold),
       ),
     );
   }
@@ -804,8 +805,8 @@ class _KatalogScreenState extends State<KatalogScreen> {
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        const Icon(
-                          Icons.spa_rounded,
+                        SolarIcon(
+                          SolarIcons.moneyBagBold,
                           size: 14,
                           color: AppColors.prestigeGold,
                         ),
@@ -863,8 +864,8 @@ class _KatalogScreenState extends State<KatalogScreen> {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Icon(
-            Icons.warning_amber_rounded,
+          SolarIcon(
+            SolarIcons.dangerTriangleBold,
             color: AppColors.error,
             size: 20,
           ),
@@ -899,15 +900,15 @@ class _KatalogScreenState extends State<KatalogScreen> {
               decoration: InputDecoration(
                 hintText: 'Cari jenis atau kode sampah (misal: Kardus, P1)...',
                 hintStyle: AppTypography.caption(color: AppColors.textHint),
-                prefixIcon: const Icon(
-                  Icons.search_rounded,
+                prefixIcon: SolarIcon(
+                  SolarIcons.magnifierBold,
                   color: AppColors.textSecondary,
                   size: 20,
                 ),
                 suffixIcon: _keyword.isEmpty
                     ? null
                     : IconButton(
-                        icon: const Icon(Icons.close_rounded, size: 18),
+                        icon: SolarIcon(SolarIcons.closeBold, size: 18),
                         onPressed: () {
                           _searchController.clear();
                           setState(() => _keyword = '');
@@ -938,7 +939,7 @@ class _KatalogScreenState extends State<KatalogScreen> {
                 child: Stack(
                   alignment: Alignment.center,
                   children: [
-                    const Icon(Icons.tune_rounded, color: AppColors.textPrimary, size: 20),
+                    SolarIcon(SolarIcons.settingsBold, color: AppColors.textPrimary, size: 20),
                     if (_urutan != _Urutan.bawaan)
                       Positioned(
                         top: 9,
@@ -1033,7 +1034,7 @@ class _KatalogScreenState extends State<KatalogScreen> {
         SliverFillRemaining(
           hasScrollBody: false,
           child: _buildPesan(
-            icon: Icons.wifi_off_rounded,
+            icon: SolarIcons.wiFiNoneBold,
             judul: 'Gagal memuat katalog',
             keterangan: _errorMessage!,
             tombolUlang: true,
@@ -1049,7 +1050,7 @@ class _KatalogScreenState extends State<KatalogScreen> {
           hasScrollBody: false,
           child: _buildPesan(
             illustration: _items.isEmpty ? 'no-data_ig65' : 'file-search_cbur',
-            icon: Icons.search_off_rounded,
+            icon: SolarIcons.magnifierBold,
             judul: _items.isEmpty
                 ? 'Katalog masih kosong'
                 : 'Jenis sampah tidak ditemukan',
@@ -1153,8 +1154,8 @@ class _KatalogScreenState extends State<KatalogScreen> {
                               child: Row(
                                 mainAxisSize: MainAxisSize.min,
                                 children: [
-                                  const Icon(
-                                    Icons.warning_amber_rounded,
+                                  SolarIcon(
+                                    SolarIcons.dangerTriangleBold,
                                     size: 11,
                                     color: AppColors.error,
                                   ),
@@ -1226,8 +1227,8 @@ class _KatalogScreenState extends State<KatalogScreen> {
                 if (_isPengurus) ...[
                   const SizedBox(width: 4),
                   PopupMenuButton<String>(
-                    icon: const Icon(
-                      Icons.more_vert_rounded,
+                    icon: SolarIcon(
+                      SolarIcons.menuDotsBold,
                       color: AppColors.textSecondary,
                       size: 20,
                     ),
@@ -1251,8 +1252,8 @@ class _KatalogScreenState extends State<KatalogScreen> {
                         height: 38,
                         child: Row(
                           children: [
-                            const Icon(
-                              Icons.edit_outlined,
+                            SolarIcon(
+                              SolarIcons.pen2Bold,
                               size: 16,
                               color: AppColors.textPrimary,
                             ),
@@ -1266,10 +1267,10 @@ class _KatalogScreenState extends State<KatalogScreen> {
                         height: 38,
                         child: Row(
                           children: [
-                            Icon(
+                            SolarIcon(
                               isNonaktif
-                                  ? Icons.visibility_outlined
-                                  : Icons.visibility_off_outlined,
+                                  ? SolarIcons.eyeBold
+                                  : SolarIcons.eyeClosedBold,
                               size: 16,
                               color: isNonaktif
                                   ? AppColors.brandEmerald
@@ -1293,8 +1294,8 @@ class _KatalogScreenState extends State<KatalogScreen> {
                         height: 38,
                         child: Row(
                           children: [
-                            const Icon(
-                              Icons.delete_outline_rounded,
+                            SolarIcon(
+                              SolarIcons.trashBinTrashBold,
                               size: 16,
                               color: AppColors.figmaError,
                             ),
@@ -1326,7 +1327,7 @@ class _KatalogScreenState extends State<KatalogScreen> {
       backgroundColor: isBerbahaya
           ? const Color(0xFFFEE2E2)
           : kodeColor.withValues(alpha: 0.12),
-      child: Icon(
+      child: SolarIcon(
         _kategoriIcon(item),
         color: kodeColor,
         size: 22,
@@ -1350,7 +1351,7 @@ class _KatalogScreenState extends State<KatalogScreen> {
   }
 
   Widget _buildPesan({
-    IconData? icon,
+    SolarIconData? icon,
     String? illustration,
     required String judul,
     required String keterangan,
@@ -1366,11 +1367,11 @@ class _KatalogScreenState extends State<KatalogScreen> {
               EcoIllustration(
                 asset: illustration,
                 size: 120,
-                fallbackIcon: icon ?? Icons.image_outlined,
+                fallbackIcon: icon ?? SolarIcons.galleryWideBold,
                 fallbackColor: AppColors.textMuted,
               )
             else
-              Icon(icon ?? Icons.image_outlined,
+              SolarIcon(icon ?? SolarIcons.galleryWideBold,
                   size: 52, color: AppColors.textMuted),
             const SizedBox(height: 12),
             Text(judul, style: AppTypography.h3(), textAlign: TextAlign.center),

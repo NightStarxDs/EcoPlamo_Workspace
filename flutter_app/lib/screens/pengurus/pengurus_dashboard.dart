@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:icons_d2/icons_d2.dart';
 import 'package:flutter/services.dart';
 import '../../services/auth_service.dart';
 import '../../services/notifikasi_service.dart';
@@ -11,7 +12,6 @@ import '../../widgets/eco_illustration.dart';
 import '../../widgets/eco_notif_bell.dart';
 import '../../widgets/eco_responsive_body.dart';
 import '../../widgets/eco_scan_modal.dart';
-import '../../widgets/eco_skeleton.dart';
 import '../../widgets/eco_snackbar.dart';
 import 'catat_setoran_screen.dart';
 import 'kelola_pencairan_screen.dart';
@@ -186,8 +186,8 @@ class _PengurusDashboardState extends State<PengurusDashboard>
                 color: AppColors.error.withValues(alpha: 0.1),
                 borderRadius: BorderRadius.circular(8),
               ),
-              child: const Icon(
-                Icons.logout_rounded,
+              child: const SolarIcon(
+                SolarIcons.logoutBold,
                 color: AppColors.error,
                 size: 20,
               ),
@@ -273,7 +273,7 @@ class _PengurusDashboardState extends State<PengurusDashboard>
         onTap: onNavTap,
         onScanTap: onScanTap,
         centerLabel: 'Scan',
-        centerIcon: Icons.qr_code_scanner,
+        centerIcon: SolarIcons.scannerBold,
         child: RefreshIndicator(
           color: AppColors.accentGreen,
           onRefresh: _loadUserData,
@@ -307,7 +307,7 @@ class _PengurusDashboardState extends State<PengurusDashboard>
         onTap: onNavTap,
         onScanTap: onScanTap,
         centerLabel: 'Scan',
-        centerIcon: Icons.qr_code_scanner,
+        centerIcon: SolarIcons.scannerBold,
       ),
     );
   }
@@ -339,7 +339,7 @@ class _PengurusDashboardState extends State<PengurusDashboard>
           fit: BoxFit.contain,
           excludeFromSemantics: true, // dekoratif; judul sudah dibaca
           errorBuilder: (_, _, _) =>
-              const Icon(Icons.eco_rounded, color: Colors.white, size: 28),
+              const SolarIcon(SolarIcons.leafBold, color: Colors.white, size: 28),
         ),
       ),
       titleSpacing: 6,
@@ -371,8 +371,8 @@ class _PengurusDashboardState extends State<PengurusDashboard>
                   width: 1.5,
                 ),
               ),
-              child: const Icon(
-                Icons.person_rounded,
+              child: const SolarIcon(
+                SolarIcons.userBold,
                 color: Colors.white,
                 size: 20,
               ),
@@ -399,8 +399,8 @@ class _PengurusDashboardState extends State<PengurusDashboard>
                 value: 'logout',
                 child: Row(
                   children: [
-                    const Icon(
-                      Icons.logout_rounded,
+                    const SolarIcon(
+                      SolarIcons.logoutBold,
                       color: AppColors.error,
                       size: 20,
                     ),
@@ -448,8 +448,8 @@ class _PengurusDashboardState extends State<PengurusDashboard>
           const SizedBox(height: 8),
           Row(
             children: [
-              const Icon(
-                Icons.work_rounded,
+              const SolarIcon(
+                SolarIcons.caseBold,
                 size: 16,
                 color: AppColors.accentGreen,
               ),
@@ -514,13 +514,13 @@ class _PengurusDashboardState extends State<PengurusDashboard>
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 _statBadge(
-                  icon: Icons.people_rounded,
+                  icon: SolarIcons.usersGroupRoundedBold,
                   label: 'Warga Terdaftar',
                   value: warga,
                 ),
                 const SizedBox(width: 12),
                 _statBadge(
-                  icon: Icons.delete_outline_rounded,
+                  icon: SolarIcons.trashBinTrashBold,
                   label: 'Total Sampah',
                   value: kg,
                 ),
@@ -533,7 +533,7 @@ class _PengurusDashboardState extends State<PengurusDashboard>
   }
 
   Widget _statBadge({
-    required IconData icon,
+    required SolarIconData icon,
     required String label,
     required String value,
   }) {
@@ -550,7 +550,7 @@ class _PengurusDashboardState extends State<PengurusDashboard>
           ),
           child: Column(
             children: [
-              Icon(icon, size: 20, color: Colors.white),
+              SolarIcon(icon, size: 20, color: Colors.white),
               const SizedBox(height: 6),
               FittedBox(
                 fit: BoxFit.scaleDown,
@@ -586,7 +586,7 @@ class _PengurusDashboardState extends State<PengurusDashboard>
         children: [
           _sectionHeader(
             'Manajemen Saldo & Pencairan',
-            icon: Icons.tune_rounded,
+            icon: SolarIcons.tuningSquareBold,
           ),
           // Row 1: Pengaturan Pencairan + Validasi Pencairan
           IntrinsicHeight(
@@ -594,7 +594,7 @@ class _PengurusDashboardState extends State<PengurusDashboard>
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 _manageTile(
-                  icon: Icons.tune_rounded,
+                  icon: SolarIcons.tuningSquareBold,
                   label: 'Aturan Pencairan',
                   onPressed: () {
                     HapticFeedback.lightImpact();
@@ -603,7 +603,7 @@ class _PengurusDashboardState extends State<PengurusDashboard>
                 ),
                 const SizedBox(width: 12),
                 _manageTile(
-                  icon: Icons.account_balance_wallet_rounded,
+                  icon: SolarIcons.walletMoneyBold,
                   label: 'Validasi Pencairan',
                   badge: _pencairanMenunggu,
                   onPressed: () {
@@ -626,7 +626,7 @@ class _PengurusDashboardState extends State<PengurusDashboard>
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 _manageTile(
-                  icon: Icons.campaign_rounded,
+                  icon: SolarIcons.flagBold,
                   label: 'Pengumuman Posko',
                   onPressed: () {
                     HapticFeedback.lightImpact();
@@ -638,7 +638,7 @@ class _PengurusDashboardState extends State<PengurusDashboard>
                 ),
                 const SizedBox(width: 12),
                 _manageTile(
-                  icon: Icons.how_to_reg_rounded,
+                  icon: SolarIcons.userCheckBold,
                   label: 'Verifikasi Warga',
                   badge: _wargaMenungguVerifikasi,
                   onPressed: () {
@@ -661,7 +661,7 @@ class _PengurusDashboardState extends State<PengurusDashboard>
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 _manageTile(
-                  icon: Icons.fact_check_rounded,
+                  icon: SolarIcons.shieldCheckBold,
                   label: 'Validasi Setoran',
                   badge: _setoranMenunggu,
                   onPressed: () {
@@ -671,7 +671,7 @@ class _PengurusDashboardState extends State<PengurusDashboard>
                 ),
                 const SizedBox(width: 12),
                 _manageTile(
-                  icon: Icons.assessment_rounded,
+                  icon: SolarIcons.clipboardListBold,
                   label: 'Laporan & Ekspor',
                   onPressed: () {
                     HapticFeedback.lightImpact();
@@ -696,7 +696,7 @@ class _PengurusDashboardState extends State<PengurusDashboard>
   ///  • Label panjang ("Pengaturan Pencairan") tidak muat di tombol setengah lebar.
   /// Tile: batas 3.3:1, tinggi >= 96dp, teks 14sp textPrimary (≈16:1).
   Widget _manageTile({
-    required IconData icon,
+    required SolarIconData icon,
     required String label,
     required VoidCallback onPressed,
     int badge = 0,
@@ -740,7 +740,7 @@ class _PengurusDashboardState extends State<PengurusDashboard>
                                 color: AppColors.mintWash,
                                 borderRadius: BorderRadius.circular(12),
                               ),
-                              child: Icon(
+                              child: SolarIcon(
                                 icon,
                                 color: AppColors.accentGreen,
                                 size: 22,
@@ -755,8 +755,8 @@ class _PengurusDashboardState extends State<PengurusDashboard>
                                 ).copyWith(fontWeight: FontWeight.w600),
                               ),
                             ),
-                            const Icon(
-                              Icons.chevron_right_rounded,
+                            const SolarIcon(
+                              SolarIcons.arrowRightBold,
                               color: AppColors.textSecondary,
                               size: 22,
                             ),
@@ -772,7 +772,7 @@ class _PengurusDashboardState extends State<PengurusDashboard>
                                 color: AppColors.mintWash,
                                 borderRadius: BorderRadius.circular(12),
                               ),
-                              child: Icon(
+                              child: SolarIcon(
                                 icon,
                                 color: AppColors.accentGreen,
                                 size: 22,
@@ -822,7 +822,7 @@ class _PengurusDashboardState extends State<PengurusDashboard>
     );
   }
 
-  Widget _sectionHeader(String title, {IconData? icon}) {
+  Widget _sectionHeader(String title, {SolarIconData? icon}) {
     return Padding(
       padding: const EdgeInsets.only(bottom: 12),
       child: Row(
@@ -836,7 +836,7 @@ class _PengurusDashboardState extends State<PengurusDashboard>
                 color: AppColors.mintWash,
                 borderRadius: BorderRadius.circular(10),
               ),
-              child: Icon(icon, color: AppColors.accentGreen, size: 18),
+              child: SolarIcon(icon, color: AppColors.accentGreen, size: 18),
             ),
             const SizedBox(width: 12),
           ],
@@ -860,7 +860,7 @@ class _PengurusDashboardState extends State<PengurusDashboard>
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          _sectionHeader('Aktivitas Terkini', icon: Icons.history_rounded),
+          _sectionHeader('Aktivitas Terkini', icon: SolarIcons.historyBold),
           Container(
             decoration: _cardDecoration(),
             child: _aktivitas.isEmpty
@@ -871,7 +871,7 @@ class _PengurusDashboardState extends State<PengurusDashboard>
                         const EcoIllustration(
                           asset: 'no-data_ig65',
                           size: 80,
-                          fallbackIcon: Icons.history_rounded,
+                          fallbackIcon: SolarIcons.historyBold,
                         ),
                         const SizedBox(height: 8),
                         Text(
@@ -889,8 +889,8 @@ class _PengurusDashboardState extends State<PengurusDashboard>
                       for (int i = 0; i < _aktivitas.length; i++) ...[
                         _activityItem(
                           icon: _aktivitas[i]['icon'] == 'person_add'
-                              ? Icons.person_add
-                              : Icons.delete_outline_rounded,
+                              ? SolarIcons.userPlusBold
+                              : SolarIcons.trashBinTrashBold,
                           title: _aktivitas[i]['title'] ?? 'Aktivitas',
                           value:
                               _aktivitas[i]['description'] ??
@@ -915,7 +915,7 @@ class _PengurusDashboardState extends State<PengurusDashboard>
   }
 
   Widget _activityItem({
-    required IconData icon,
+    required SolarIconData icon,
     required String title,
     required String value,
     required String time,
@@ -933,7 +933,7 @@ class _PengurusDashboardState extends State<PengurusDashboard>
                 color: AppColors.mintWash,
                 borderRadius: BorderRadius.circular(14),
               ),
-              child: Icon(icon, color: AppColors.accentGreen, size: 22),
+              child: SolarIcon(icon, color: AppColors.accentGreen, size: 22),
             ),
             const SizedBox(width: 12),
             Expanded(
@@ -982,7 +982,7 @@ class _PengurusDashboardState extends State<PengurusDashboard>
           // dari dua bagian lain (prinsip kesamaan/konsistensi Gestalt).
           _sectionHeader(
             'Statistik Kategori Sampah',
-            icon: Icons.bar_chart_rounded,
+            icon: SolarIcons.chartSquareBold,
           ),
           Container(
             width: double.infinity,
@@ -994,7 +994,7 @@ class _PengurusDashboardState extends State<PengurusDashboard>
                       const EcoIllustration(
                         asset: 'no-data_ig65',
                         size: 80,
-                        fallbackIcon: Icons.bar_chart_rounded,
+                        fallbackIcon: SolarIcons.chartSquareBold,
                       ),
                       const SizedBox(height: 8),
                       Text(

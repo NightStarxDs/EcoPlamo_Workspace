@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:icons_d2/icons_d2.dart';
 import 'package:flutter/services.dart';
 import '../../services/api_client.dart';
 import '../../services/auth_service.dart';
@@ -122,9 +123,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
       ? 'Scan'
       : (_isDlh ? 'QR' : 'Ajukan');
 
-  IconData get _centerIcon => _isPengurus
-      ? Icons.qr_code_scanner
-      : (_isDlh ? Icons.qr_code_rounded : Icons.recycling_rounded);
+  SolarIconData get _centerIcon => _isPengurus
+      ? SolarIcons.scannerBold
+      : (_isDlh ? SolarIcons.qrCodeBold : SolarIcons.refreshSquareBold);
 
   Future<void> _handleLogout() async {
     final shouldLogout = await showDialog<bool>(
@@ -140,8 +141,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 color: AppColors.error.withValues(alpha: 0.1),
                 borderRadius: BorderRadius.circular(8),
               ),
-              child: const Icon(
-                Icons.logout_rounded,
+              child: const SolarIcon(
+                SolarIcons.logoutBold,
                 color: AppColors.error,
                 size: 20,
               ),
@@ -236,11 +237,11 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       const EcoIllustration(
                         asset: 'personal-settings_8xv3',
                         size: 44,
-                        fallbackIcon: Icons.manage_accounts_outlined,
+                        fallbackIcon: SolarIcons.usersGroupRoundedBold,
                         fallbackColor: AppColors.accentGreen,
                       ),
                       IconButton(
-                        icon: const Icon(Icons.close_rounded),
+                        icon: const SolarIcon(SolarIcons.closeBold),
                         onPressed: () => Navigator.pop(ctx),
                       ),
                     ],
@@ -271,8 +272,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     label: 'Nama Lengkap',
                     hintText: 'Masukkan nama lengkap',
                     controller: namaController,
-                    prefixIcon: const Icon(
-                      Icons.person_outline_rounded,
+                    prefixIcon: const SolarIcon(
+                      SolarIcons.userBold,
                       color: AppColors.textHint,
                     ),
                     isRequired: true,
@@ -284,8 +285,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       label: 'Alamat (Blok & No. Rumah)',
                       hintText: 'Contoh: Blok A2 / No. 14',
                       controller: alamatController,
-                      prefixIcon: const Icon(
-                        Icons.home_outlined,
+                      prefixIcon: const SolarIcon(
+                        SolarIcons.homeBold,
                         color: AppColors.textHint,
                       ),
                       isRequired: false,
@@ -388,7 +389,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         style: AppTypography.h2().copyWith(fontSize: 19),
                       ),
                       IconButton(
-                        icon: const Icon(Icons.close_rounded),
+                        icon: const SolarIcon(SolarIcons.closeBold),
                         onPressed: () => Navigator.pop(ctx),
                       ),
                     ],
@@ -420,8 +421,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     hintText: 'Masukkan kata sandi lama',
                     obscureText: true,
                     controller: curController,
-                    prefixIcon: const Icon(
-                      Icons.lock_outline_rounded,
+                    prefixIcon: const SolarIcon(
+                      SolarIcons.lockKeyholeBold,
                       color: AppColors.textHint,
                     ),
                     isRequired: true,
@@ -433,8 +434,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     hintText: 'Minimal 8 karakter',
                     obscureText: true,
                     controller: newController,
-                    prefixIcon: const Icon(
-                      Icons.vpn_key_outlined,
+                    prefixIcon: const SolarIcon(
+                      SolarIcons.keyBold,
                       color: AppColors.textHint,
                     ),
                     isRequired: true,
@@ -446,8 +447,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     hintText: 'Ulangi kata sandi baru',
                     obscureText: true,
                     controller: confirmController,
-                    prefixIcon: const Icon(
-                      Icons.check_circle_outline_rounded,
+                    prefixIcon: const SolarIcon(
+                      SolarIcons.checkCircleBold,
                       color: AppColors.textHint,
                     ),
                     isRequired: true,
@@ -552,7 +553,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     style: AppTypography.h2().copyWith(fontSize: 18),
                   ),
                   IconButton(
-                    icon: const Icon(Icons.close_rounded),
+                    icon: const SolarIcon(SolarIcons.closeBold),
                     onPressed: () => Navigator.pop(ctx),
                   ),
                 ],
@@ -667,7 +668,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
               decoration: InputDecoration(
                 labelText: 'Base URL API',
                 hintText: 'https://ecoplamo.my.id/api',
-                prefixIcon: const Icon(Icons.link),
+                prefixIcon: const SolarIcon(SolarIcons.linkBold),
                 border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(14),
                 ),
@@ -835,8 +836,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
                           ),
                           if (_isWarga)
                             IconButton(
-                              icon: const Icon(
-                                Icons.qr_code_rounded,
+                              icon: const SolarIcon(
+                                SolarIcons.qrCodeBold,
                                 color: Colors.white,
                               ),
                               tooltip: 'QR Code Saya',
@@ -878,8 +879,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                   width: 2,
                                 ),
                               ),
-                              child: const Icon(
-                                Icons.edit_rounded,
+                              child: const SolarIcon(
+                                SolarIcons.penBold,
                                 size: 14,
                                 color: Colors.white,
                               ),
@@ -920,10 +921,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                 ),
                               ),
                               const SizedBox(width: 6),
-                              Icon(
+                              SolarIcon(
                                 _contactVisible
-                                    ? Icons.visibility_outlined
-                                    : Icons.visibility_off_outlined,
+                                    ? SolarIcons.eyeBold
+                                    : SolarIcons.eyeClosedBold,
                                 color: Colors.white.withValues(alpha: 0.85),
                                 size: 16,
                               ),
@@ -944,8 +945,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         child: Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            const Icon(
-                              Icons.verified_user_rounded,
+                            const SolarIcon(
+                              SolarIcons.shieldUserBold,
                               color: Color(0xFF5EE3A0),
                               size: 14,
                             ),
@@ -1036,10 +1037,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                         onTap: _toggleBalance,
                                         child: Padding(
                                           padding: const EdgeInsets.all(6),
-                                          child: Icon(
+                                          child: SolarIcon(
                                             _balanceVisible
-                                                ? Icons.visibility_outlined
-                                                : Icons.visibility_off_outlined,
+                                                ? SolarIcons.eyeBold
+                                                : SolarIcons.eyeClosedBold,
                                             color: AppColors.textMuted,
                                             size: 18,
                                           ),
@@ -1123,7 +1124,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         child: Column(
                           children: [
                             _buildMenuItem(
-                              icon: Icons.person_outline_rounded,
+                              icon: SolarIcons.userBold,
                               title: 'Edit Data Profil',
                               subtitle: _isWarga
                                   ? 'Perbarui nama lengkap dan blok rumah'
@@ -1132,7 +1133,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                             ),
                             _buildDivider(),
                             _buildMenuItem(
-                              icon: Icons.lock_outline_rounded,
+                              icon: SolarIcons.lockKeyholeBold,
                               title: 'Keamanan & Kata Sandi',
                               subtitle: 'Ubah kata sandi akun Eco Plamo',
                               onTap: _showChangePasswordSheet,
@@ -1140,7 +1141,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                             if (_isWarga) ...[
                               _buildDivider(),
                               _buildMenuItem(
-                                icon: Icons.qr_code_2_rounded,
+                                icon: SolarIcons.qrCodeBold,
                                 title: 'Tampilkan QR Code Saya',
                                 subtitle:
                                     'ID Warga digital untuk penimbangan posko',
@@ -1182,7 +1183,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         child: Column(
                           children: [
                             _buildMenuItem(
-                              icon: Icons.menu_book_outlined,
+                              icon: SolarIcons.book2Bold,
                               title: 'Katalog Harga Sampah',
                               subtitle:
                                   'Daftar harga kategori sampah terupdate',
@@ -1193,7 +1194,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                             ),
                             _buildDivider(),
                             _buildMenuItem(
-                              icon: Icons.campaign_outlined,
+                              icon: SolarIcons.flagBold,
                               title: 'Informasi & Pengumuman',
                               subtitle: 'Kabar dan agenda penimbangan posko',
                               onTap: () => Navigator.pushNamed(
@@ -1203,7 +1204,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                             ),
                             _buildDivider(),
                             _buildMenuItem(
-                              icon: Icons.help_outline_rounded,
+                              icon: SolarIcons.helpBold,
                               title: 'Pusat Bantuan & FAQ',
                               subtitle: 'Panduan memilah dan jadwal posko',
                               onTap: _showFaqSheet,
@@ -1243,7 +1244,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                           ],
                         ),
                         child: _buildMenuItem(
-                          icon: Icons.dns_outlined,
+                          icon: SolarIcons.serverBold,
                           title: 'Server / API',
                           subtitle: 'Ubah alamat server backend',
                           onTap: _showServerSettingsSheet,
@@ -1263,8 +1264,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     height: 52,
                     child: OutlinedButton.icon(
                       onPressed: _handleLogout,
-                      icon: const Icon(
-                        Icons.logout_rounded,
+                      icon: const SolarIcon(
+                        SolarIcons.logoutBold,
                         color: AppColors.error,
                         size: 20,
                       ),
@@ -1292,7 +1293,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       EcoIllustration(
                         asset: 'welcome-aboard_y4e9',
                         size: 96,
-                        fallbackIcon: Icons.eco_outlined,
+                        fallbackIcon: SolarIcons.leafBold,
                         semanticsLabel: 'Ilustrasi Eco Plamo',
                       ),
                       const SizedBox(height: 8),
@@ -1323,7 +1324,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
   }
 
   Widget _buildMenuItem({
-    required IconData icon,
+    required SolarIconData icon,
     required String title,
     required String subtitle,
     required VoidCallback onTap,
@@ -1344,7 +1345,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   color: AppColors.mintWash,
                   borderRadius: BorderRadius.circular(12),
                 ),
-                child: Icon(icon, color: AppColors.accentGreen, size: 22),
+                child: SolarIcon(icon, color: AppColors.accentGreen, size: 22),
               ),
               const SizedBox(width: 14),
               Expanded(
@@ -1365,8 +1366,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   ],
                 ),
               ),
-              const Icon(
-                Icons.chevron_right_rounded,
+              const SolarIcon(
+                SolarIcons.arrowRightBold,
                 color: AppColors.textHint,
                 size: 22,
               ),
