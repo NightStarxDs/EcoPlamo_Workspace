@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 import 'api_client.dart';
 
@@ -161,6 +162,62 @@ class PengurusService {
     }
   }
 
+  /// GET /api/pengurus/warga-list — daftar warga untuk catat setoran langsung.
+  Future<List<Map<String, dynamic>>> getWargaList() async {
+    try {
+      final baseUrl = await _api.getBaseUrl();
+      final headers = await _api.authHeaders();
+      final response = await http
+          .get(Uri.parse('$baseUrl/pengurus/warga-list'), headers: headers)
+          .timeout(const Duration(seconds: 10));
+      _api.checkAuth(response);
+      if (response.statusCode == 200) {
+        final data = jsonDecode(response.body);
+        final list = data['data'];
+        if (list is List) {
+          return list.map((e) => Map<String, dynamic>.from(e)).toList();
+        }
+      }
+      return [];
+    } catch (e) {
+      debugPrint('GetWargaList exception: $e');
+      return [];
+    }
+  }
+
+  /// POST /api/pengurus/setoran — catat setoran langsung (sudah "Disetujui",
+  /// saldo warga langsung bertambah). Dipakai saat warga datang ke posko.
+  Future<Map<String, dynamic>> catatSetoran({
+    required int idWarga,
+    required List<Map<String, dynamic>> items,
+  }) async {
+    try {
+      final baseUrl = await _api.getBaseUrl();
+      final headers = await _api.authHeaders();
+      final response = await http
+          .post(
+            Uri.parse('$baseUrl/pengurus/setoran'),
+            headers: headers,
+            body: jsonEncode({
+              'id_warga': idWarga,
+              'items': items,
+            }),
+          )
+          .timeout(const Duration(seconds: 12));
+      _api.checkAuth(response);
+      final data = jsonDecode(response.body) as Map<String, dynamic>;
+      final ok = data['success'] == true;
+      return {
+        'success': ok,
+        'message': data['message'] ??
+            (ok ? 'Setoran berhasil dicatat.' : 'Gagal mencatat setoran.'),
+        'data': data['data'],
+      };
+    } catch (e) {
+      return {'success': false, 'message': 'Koneksi gagal: $e'};
+    }
+  }
+
   /// POST /api/pengurus/setoran/{id}/validasi — setujui atau tolak setoran warga
   Future<Map<String, dynamic>> validasiSetoran({
     required int idSetoran,
@@ -197,25 +254,41 @@ class PengurusService {
 
   // ── Pencairan Saldo ─────────────────────────────────────────────────────────
 
-  /// GET /api/pencairan
-  Future<List<Map<String, dynamic>>> getPencairanList() async {
+  /// GET /api/pengurus/pencairan?status=&page=&per_page=
+  /// Mengembalikan {'items': [...], 'hasMore': bool, 'counts': {...}}.
+  Future<Map<String, dynamic>> getPencairanList({
+    String? status,
+    int page = 1,
+    int perPage = 20,
+  }) async {
     try {
       final baseUrl = await _api.getBaseUrl();
       final headers = await _api.authHeaders();
+      final uri = Uri.parse('$baseUrl/pengurus/pencairan').replace(
+        queryParameters: {
+          if (status != null && status.isNotEmpty) 'status': status,
+          'page': page.toString(),
+          'per_page': perPage.toString(),
+        },
+      );
       final response = await http
-          .get(Uri.parse('$baseUrl/pengurus/pencairan'), headers: headers)
+          .get(uri, headers: headers)
           .timeout(const Duration(seconds: 10));
       _api.checkAuth(response);
       if (response.statusCode == 200) {
-        final data = jsonDecode(response.body);
-        final list = data['data'] ?? data;
-        if (list is List) {
-          return list.map((e) => Map<String, dynamic>.from(e)).toList();
-        }
+        final data = jsonDecode(response.body) as Map<String, dynamic>;
+        final meta = data['meta'] as Map<String, dynamic>?;
+        return {
+          'items': (data['data'] as List? ?? const [])
+              .map((e) => Map<String, dynamic>.from(e as Map))
+              .toList(),
+          'hasMore': meta?['has_more'] == true,
+          'counts': data['counts'] ?? {},
+        };
       }
-      return [];
+      return {'items': <Map<String, dynamic>>[], 'hasMore': false, 'counts': {}};
     } catch (_) {
-      return [];
+      return {'items': <Map<String, dynamic>>[], 'hasMore': false, 'counts': {}};
     }
   }
 
@@ -278,6 +351,7 @@ class PengurusService {
 
   /// POST /api/pengurus/pengaturan-pencairan
   Future<Map<String, dynamic>> simpanPengaturanPencairan({
+    int? idPengaturan,
     required double targetMinimal,
     required String tanggalMulai,
     required String tanggalSelesai,
@@ -295,6 +369,7 @@ class PengurusService {
             Uri.parse('$baseUrl/pengurus/pengaturan-pencairan'),
             headers: headers,
             body: jsonEncode({
+              if (idPengaturan != null) 'id_pengaturan': idPengaturan,
               'target_minimal': targetMinimal,
               'tanggal_mulai': tanggalMulai,
               'tanggal_selesai': tanggalSelesai,
