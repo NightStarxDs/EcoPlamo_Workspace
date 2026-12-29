@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:icons_d2/icons_d2.dart';
 import '../theme/app_colors.dart';
 
 enum EcoSnackKind { success, error, warning, info }
@@ -39,10 +40,10 @@ void showEcoSnackOn(
   Duration duration = const Duration(seconds: 3),
 }) {
   final (icon, color) = switch (kind) {
-    EcoSnackKind.success => (Icons.check_circle_rounded, AppColors.success),
-    EcoSnackKind.error => (Icons.error_rounded, AppColors.error),
-    EcoSnackKind.warning => (Icons.warning_amber_rounded, AppColors.warning),
-    EcoSnackKind.info => (Icons.info_rounded, AppColors.info),
+    EcoSnackKind.success => (SolarIcons.checkCircleBold, AppColors.success),
+    EcoSnackKind.error => (SolarIcons.dangerCircleBold, AppColors.error),
+    EcoSnackKind.warning => (SolarIcons.dangerTriangleBold, AppColors.warning),
+    EcoSnackKind.info => (SolarIcons.infoCircleBold, AppColors.info),
   };
 
   messenger
@@ -64,7 +65,7 @@ void showEcoSnackOn(
                 color: color.withValues(alpha: 0.12),
                 shape: BoxShape.circle,
               ),
-              child: Icon(icon, size: 20, color: color),
+              child: SolarIcon(icon, size: 20, color: color),
             ),
             const SizedBox(width: 12),
             Expanded(

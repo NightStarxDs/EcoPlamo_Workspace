@@ -117,7 +117,7 @@ class _EcoSideNavigationState extends State<_EcoSideNavigation> {
               child: extended
                   ? Row(
                       children: [
-                        const Icon(Icons.eco_rounded, color: AppColors.primary),
+                        const SolarIcon(SolarIcons.leafBold, color: AppColors.primary),
                         const SizedBox(width: 10),
                         Text(
                           'Eco Plamo',
@@ -125,8 +125,8 @@ class _EcoSideNavigationState extends State<_EcoSideNavigation> {
                         ),
                       ],
                     )
-                  : const Icon(
-                      Icons.eco_rounded,
+                  : const SolarIcon(
+                      SolarIcons.leafBold,
                       color: AppColors.primary,
                       size: 28,
                     ),

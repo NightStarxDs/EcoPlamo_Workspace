@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
+import 'package:icons_d2/icons_d2.dart';
 import '../services/auth_service.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_typography.dart';
@@ -105,7 +106,7 @@ class _EcoScanModalState extends State<EcoScanModal> {
                   ),
                 ),
                 IconButton(
-                  icon: const Icon(Icons.close_rounded, color: AppColors.textSecondary),
+                  icon: SolarIcon(SolarIcons.closeBold, color: AppColors.textSecondary),
                   onPressed: () => Navigator.pop(context),
                 ),
               ],
@@ -214,10 +215,10 @@ class _EcoScanModalState extends State<EcoScanModal> {
                           ),
                         ),
                         const SizedBox(width: 6),
-                        Icon(
+                        SolarIcon(
                           _contactVisible
-                              ? Icons.visibility_outlined
-                              : Icons.visibility_off_outlined,
+                              ? SolarIcons.eyeBold
+                              : SolarIcons.eyeClosedBold,
                           color: AppColors.textSecondary,
                           size: 16,
                         ),
@@ -250,7 +251,7 @@ class _EcoScanModalState extends State<EcoScanModal> {
           Row(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              const Icon(Icons.qr_code_scanner, size: 16, color: AppColors.primary),
+              SolarIcon(SolarIcons.scannerBold, size: 16, color: AppColors.primary),
               const SizedBox(width: 6),
               Flexible(
                 child: Text(
@@ -271,7 +272,7 @@ class _EcoScanModalState extends State<EcoScanModal> {
                 kind: EcoSnackKind.success,
               );
             },
-            icon: const Icon(Icons.copy_rounded, size: 18),
+            icon: SolarIcon(SolarIcons.copyBold, size: 18),
             label: const Text('Salin ID Warga'),
             style: OutlinedButton.styleFrom(
               foregroundColor: AppColors.primary,
@@ -512,8 +513,8 @@ class _ScannerSheetState extends State<_ScannerSheet> {
                   child: Text('Scan QR', style: AppTypography.h2()),
                 ),
                 IconButton(
-                  icon: const Icon(
-                    Icons.close_rounded,
+                  icon: SolarIcon(
+                    SolarIcons.closeBold,
                     color: AppColors.textSecondary,
                   ),
                   onPressed: () => Navigator.pop(context),
@@ -532,7 +533,7 @@ class _ScannerSheetState extends State<_ScannerSheet> {
                           const EcoIllustration(
                             asset: 'qr-code-scan_bewe',
                             size: 110,
-                            fallbackIcon: Icons.qr_code_scanner_rounded,
+                            fallbackIcon: SolarIcons.scannerBold,
                             fallbackColor: AppColors.textSecondary,
                             semanticsLabel: 'Ilustrasi pemindai QR code',
                           ),
@@ -584,10 +585,10 @@ class _ScannerSheetState extends State<_ScannerSheet> {
                                   onPressed: torchUnavailable
                                       ? null
                                       : _controller.toggleTorch,
-                                  icon: Icon(
+                                  icon: SolarIcon(
                                     torchOn
-                                        ? Icons.flash_on_rounded
-                                        : Icons.flash_off_rounded,
+                                        ? SolarIcons.flashlightOnBold
+                                        : SolarIcons.flashlightBold,
                                   ),
                                   style: IconButton.styleFrom(
                                     backgroundColor: Colors.black45,

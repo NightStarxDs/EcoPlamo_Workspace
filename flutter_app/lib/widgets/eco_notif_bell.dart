@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:icons_d2/icons_d2.dart';
 import '../screens/info/info_detail_screen.dart';
 import '../services/notifikasi_service.dart';
 import '../theme/app_colors.dart';
@@ -29,8 +30,8 @@ class EcoNotifBell extends StatelessWidget {
           icon: Stack(
             clipBehavior: Clip.none,
             children: [
-              Icon(
-                Icons.notifications_none_rounded,
+              SolarIcon(
+                SolarIcons.bellBold,
                 color: Colors.white,
                 size: iconSize,
               ),
@@ -160,15 +161,15 @@ class _NotifikasiSheetState extends State<_NotifikasiSheet> {
     await _service.tandaiSemuaDibaca();
   }
 
-  IconData _kategoriIcon(String kategori) {
+  SolarIconData _kategoriIcon(String kategori) {
     final k = kategori.toLowerCase();
-    if (k.contains('setoran')) return Icons.recycling_rounded;
+    if (k.contains('setoran')) return SolarIcons.refreshSquareBold;
     if (k.contains('pencairan') || k.contains('kas')) {
-      return Icons.payments_outlined;
+      return SolarIcons.card2Bold;
     }
-    if (k.contains('verifikasi')) return Icons.verified_user_outlined;
-    if (k.contains('aturan')) return Icons.rule_rounded;
-    return Icons.campaign_outlined;
+    if (k.contains('verifikasi')) return SolarIcons.shieldUserBold;
+    if (k.contains('aturan')) return SolarIcons.rulerBold;
+    return SolarIcons.flagBold;
   }
 
   @override
@@ -198,8 +199,8 @@ class _NotifikasiSheetState extends State<_NotifikasiSheet> {
                 ),
                 child: Row(
                   children: [
-                    const Icon(
-                      Icons.notifications_active_outlined,
+                    const SolarIcon(
+                      SolarIcons.bellBold,
                       color: Colors.white,
                       size: 22,
                     ),
@@ -236,7 +237,7 @@ class _NotifikasiSheetState extends State<_NotifikasiSheet> {
                     IconButton(
                       tooltip: 'Tutup',
                       onPressed: () => Navigator.pop(context),
-                      icon: const Icon(Icons.close_rounded, color: Colors.white),
+                      icon: const SolarIcon(SolarIcons.closeBold, color: Colors.white),
                     ),
                   ],
                 ),
@@ -304,7 +305,7 @@ class _NotifikasiSheetState extends State<_NotifikasiSheet> {
                                     asset: 'notifications_uvwd',
                                     size: 88,
                                     fallbackIcon:
-                                        Icons.notifications_off_outlined,
+                                        SolarIcons.bellOffBold,
                                     fallbackColor: AppColors.textMuted,
                                     semanticsLabel:
                                         'Belum ada notifikasi',
@@ -370,7 +371,7 @@ class _NotifikasiSheetState extends State<_NotifikasiSheet> {
                                             backgroundColor: isBroadcast
                                                 ? AppColors.goldLightTint
                                                 : AppColors.mintWash,
-                                            child: Icon(
+                                            child: SolarIcon(
                                               _kategoriIcon(kategori),
                                               size: 18,
                                               color: isBroadcast
