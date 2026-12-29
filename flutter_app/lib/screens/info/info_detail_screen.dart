@@ -1,5 +1,6 @@
 ﻿import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:icons_d2/icons_d2.dart';
 import '../../theme/app_colors.dart';
 import '../../theme/app_typography.dart';
 import '../../widgets/eco_button.dart';
@@ -20,23 +21,23 @@ class InfoDetailScreen extends StatelessWidget {
 
     Color badgeBg;
     Color badgeColor;
-    IconData heroIcon;
+    SolarIconData heroIcon;
 
     switch (kategori) {
       case 'Agenda':
         badgeBg = const Color(0xFFEFF6FF);
         badgeColor = const Color(0xFF1D4ED8);
-        heroIcon = Icons.event_note_rounded;
+        heroIcon = SolarIcons.calendarBold;
         break;
       case 'Edukasi':
         badgeBg = const Color(0xFFECFDF5);
         badgeColor = const Color(0xFF047857);
-        heroIcon = Icons.school_rounded;
+        heroIcon = SolarIcons.book2Bold;
         break;
       default:
         badgeBg = AppColors.primaryLight;
         badgeColor = AppColors.primary;
-        heroIcon = Icons.campaign_rounded;
+        heroIcon = SolarIcons.bellBold;
     }
 
     return Scaffold(
@@ -51,13 +52,13 @@ class InfoDetailScreen extends StatelessWidget {
           style: AppTypography.h3(),
         ),
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back_ios_new_rounded, size: 20),
+          icon: SolarIcon(SolarIcons.arrowLeftBold, size: 20),
           onPressed: () => Navigator.pop(context),
         ),
         actions: [
           IconButton(
             tooltip: 'Bagikan',
-            icon: const Icon(Icons.share_outlined, color: AppColors.primary),
+            icon: SolarIcon(SolarIcons.shareBold, color: AppColors.primary),
             onPressed: () {
               Clipboard.setData(ClipboardData(text: '$judul\n\n$isi\n\n— Posko Eco Plamo'));
               HapticFeedback.lightImpact();
@@ -94,7 +95,7 @@ class InfoDetailScreen extends StatelessWidget {
                   Positioned(
                     right: -20,
                     bottom: -30,
-                    child: Icon(
+                    child: SolarIcon(
                       heroIcon,
                       size: 160,
                       color: Colors.white.withValues(alpha: 0.12),
@@ -108,7 +109,7 @@ class InfoDetailScreen extends StatelessWidget {
                       shape: BoxShape.circle,
                       border: Border.all(color: Colors.white.withValues(alpha: 0.4), width: 2),
                     ),
-                    child: Icon(
+                    child: SolarIcon(
                       heroIcon,
                       size: 40,
                       color: Colors.white,
@@ -144,7 +145,7 @@ class InfoDetailScreen extends StatelessWidget {
                         ),
                       ),
                       const SizedBox(width: 10),
-                      Icon(Icons.calendar_today_rounded, size: 14, color: AppColors.textMuted),
+                      SolarIcon(SolarIcons.calendarBold, size: 14, color: AppColors.textMuted),
                       const SizedBox(width: 4),
                       Text(
                         tanggal,
@@ -180,8 +181,8 @@ class InfoDetailScreen extends StatelessWidget {
                             color: AppColors.primaryLight,
                             shape: BoxShape.circle,
                           ),
-                          child: const Icon(
-                            Icons.admin_panel_settings_rounded,
+                          child: SolarIcon(
+                            SolarIcons.settingsBold,
                             color: AppColors.primary,
                             size: 20,
                           ),
@@ -233,9 +234,9 @@ class InfoDetailScreen extends StatelessWidget {
                     child: Row(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        const Icon(
-                          Icons.lightbulb_outline_rounded,
-                          color: Color(0xFF16A34A),
+                        SolarIcon(
+                          SolarIcons.lightbulbBold,
+                          color: const Color(0xFF16A34A),
                           size: 22,
                         ),
                         const SizedBox(width: 12),
