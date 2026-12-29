@@ -24,6 +24,20 @@ class EcoPlamoApp extends StatelessWidget {
   final String initialRoute;
   const EcoPlamoApp({super.key, this.initialRoute = '/splash'});
 
+  static final Map<String, WidgetBuilder> _routeBuilders = {
+    '/splash': (context) => const SplashScreen(),
+    '/login': (context) => const Login(),
+    '/register': (context) => const RegisterScreen(),
+    '/warga-dashboard': (context) => const WargaDashboard(),
+    '/warga/ajukan-setoran': (context) => const AjukanSetoranScreen(),
+    '/pengurus-dashboard': (context) => const PengurusDashboard(),
+    '/pengurus/catat-setoran': (context) => const CatatSetoranScreen(),
+    '/dlh-dashboard': (context) => const DlhDashboard(),
+    '/katalog': (context) => const KatalogScreen(),
+    '/info': (context) => const InfoScreen(),
+    '/profile': (context) => const ProfileScreen(),
+  };
+
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
@@ -46,18 +60,32 @@ class EcoPlamoApp extends StatelessWidget {
           },
         );
       },
-      routes: {
-        '/splash': (context) => const SplashScreen(),
-        '/login': (context) => const Login(),
-        '/register': (context) => const RegisterScreen(),
-        '/warga-dashboard': (context) => const WargaDashboard(),
-        '/warga/ajukan-setoran': (context) => const AjukanSetoranScreen(),
-        '/pengurus-dashboard': (context) => const PengurusDashboard(),
-        '/pengurus/catat-setoran': (context) => const CatatSetoranScreen(),
-        '/dlh-dashboard': (context) => const DlhDashboard(),
-        '/katalog': (context) => const KatalogScreen(),
-        '/info': (context) => const InfoScreen(),
-        '/profile': (context) => const ProfileScreen(),
+      onGenerateRoute: (settings) {
+        final builder = _routeBuilders[settings.name];
+        if (builder == null) return null;
+        return PageRouteBuilder(
+          settings: settings,
+          transitionDuration: const Duration(milliseconds: 280),
+          reverseTransitionDuration: const Duration(milliseconds: 220),
+          pageBuilder: (context, _, _) => builder(context),
+          transitionsBuilder: (context, animation, secondaryAnimation, child) {
+            if (MediaQuery.disableAnimationsOf(context)) return child;
+            final curved = CurvedAnimation(
+              parent: animation,
+              curve: Curves.easeOutCubic,
+            );
+            return FadeTransition(
+              opacity: curved,
+              child: SlideTransition(
+                position: Tween<Offset>(
+                  begin: const Offset(0, 0.03),
+                  end: Offset.zero,
+                ).animate(curved),
+                child: child,
+              ),
+            );
+          },
+        );
       },
     );
   }
