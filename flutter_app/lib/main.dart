@@ -10,11 +10,13 @@ import 'screens/dlh/dlh_dashboard.dart';
 import 'screens/info/info_screen.dart';
 import 'screens/profile/profile_screen.dart';
 import 'screens/splash_screen.dart';
+import 'services/motion_service.dart';
 import 'theme/app_theme.dart';
 import 'app_navigator.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  await MotionService().init();
   runApp(const EcoPlamoApp());
 }
 
@@ -30,6 +32,20 @@ class EcoPlamoApp extends StatelessWidget {
       debugShowCheckedModeBanner: false,
       theme: AppTheme.lightTheme,
       initialRoute: initialRoute,
+      builder: (context, child) {
+        return ValueListenableBuilder<bool>(
+          valueListenable: MotionService().reduceMotion,
+          builder: (context, reduceMotion, _) {
+            final mq = MediaQuery.of(context);
+            return MediaQuery(
+              data: mq.copyWith(
+                disableAnimations: mq.disableAnimations || reduceMotion,
+              ),
+              child: child ?? const SizedBox.shrink(),
+            );
+          },
+        );
+      },
       routes: {
         '/splash': (context) => const SplashScreen(),
         '/login': (context) => const Login(),

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../../services/api_client.dart';
 import '../../services/auth_service.dart';
+import '../../services/motion_service.dart';
 import '../../services/warga_service.dart';
 import '../../theme/app_colors.dart';
 import '../../theme/app_typography.dart';
@@ -1254,6 +1255,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                 onTap: () => EcoScanModal.show(context),
                               ),
                             ],
+                            _buildDivider(),
+                            _buildMotionToggle(),
                           ],
                         ),
                       ),
@@ -1481,6 +1484,58 @@ class _ProfileScreenState extends State<ProfileScreen> {
           ),
         ),
       ),
+    );
+  }
+
+  Widget _buildMotionToggle() {
+    return ValueListenableBuilder<bool>(
+      valueListenable: MotionService().reduceMotion,
+      builder: (context, reduceMotion, _) {
+        return Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+          child: Row(
+            children: [
+              Container(
+                width: 40,
+                height: 40,
+                decoration: BoxDecoration(
+                  color: AppColors.mintWash,
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: const Icon(
+                  Icons.animation_rounded,
+                  color: AppColors.accentGreen,
+                  size: 22,
+                ),
+              ),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Kurangi Animasi',
+                      style: AppTypography.bodyMedium().copyWith(
+                        fontWeight: FontWeight.w600,
+                        color: AppColors.textPrimary,
+                      ),
+                    ),
+                    Text(
+                      'Matikan efek gerak untuk kenyamanan',
+                      style: AppTypography.caption(color: AppColors.textMuted),
+                    ),
+                  ],
+                ),
+              ),
+              Switch.adaptive(
+                value: reduceMotion,
+                activeTrackColor: AppColors.accentGreen,
+                onChanged: (v) => MotionService().setReduceMotion(v),
+              ),
+            ],
+          ),
+        );
+      },
     );
   }
 
