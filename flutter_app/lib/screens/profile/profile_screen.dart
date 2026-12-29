@@ -11,6 +11,7 @@ import '../../widgets/eco_button.dart';
 import '../../widgets/eco_illustration.dart';
 import '../../widgets/eco_responsive_body.dart';
 import '../../widgets/eco_scan_modal.dart';
+import '../../widgets/eco_skeleton.dart';
 import '../../widgets/eco_snackbar.dart';
 import '../../widgets/eco_text_field.dart';
 
@@ -744,10 +745,30 @@ class _ProfileScreenState extends State<ProfileScreen> {
   @override
   Widget build(BuildContext context) {
     if (_isLoading) {
-      return const Scaffold(
+      return Scaffold(
         backgroundColor: AppColors.canvasWarm,
-        body: Center(
-          child: CircularProgressIndicator(color: AppColors.accentGreen),
+        body: EcoResponsiveBody(
+          currentIndex: 4,
+          onTap: _onNavTap,
+          onScanTap: _onCenterTap,
+          centerLabel: _centerLabel,
+          centerIcon: _centerIcon,
+          child: Padding(
+            padding: const EdgeInsets.all(20),
+            child: Column(
+              children: [
+                const EcoSkeletonAvatar(size: 60),
+                const SizedBox(height: 16),
+                const EcoSkeleton(height: 24, width: 200),
+                const SizedBox(height: 8),
+                const EcoSkeleton(height: 16, width: 150),
+                const SizedBox(height: 24),
+                const EcoSkeletonCard(),
+                const SizedBox(height: 16),
+                const EcoSkeletonCard(),
+              ],
+            ),
+          ),
         ),
       );
     }

@@ -8,10 +8,11 @@ import '../../theme/app_colors.dart';
 import '../../theme/app_typography.dart';
 import '../../widgets/eco_bottom_nav.dart';
 import '../../widgets/eco_illustration.dart';
-import '../../utils/kategori_icon.dart';
 import '../../widgets/eco_responsive_body.dart';
+import '../../widgets/eco_skeleton.dart';
 import '../../widgets/eco_scan_modal.dart';
 import '../../widgets/eco_snackbar.dart';
+import '../../utils/kategori_icon.dart';
 
 /// Pilihan urutan di tombol filter.
 enum _Urutan { bawaan, termurah, termahal }
@@ -1009,10 +1010,19 @@ class _KatalogScreenState extends State<KatalogScreen> {
   List<Widget> _buildIsi(bool reduceMotion) {
     if (_isLoading) {
       return [
-        const SliverFillRemaining(
-          hasScrollBody: false,
-          child: Center(
-            child: CircularProgressIndicator(color: AppColors.accentGreen),
+        SliverPadding(
+          padding: const EdgeInsets.all(16),
+          sliver: SliverGrid(
+            gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+              crossAxisCount: 2,
+              mainAxisSpacing: 16,
+              crossAxisSpacing: 16,
+              childAspectRatio: 0.75,
+            ),
+            delegate: SliverChildBuilderDelegate(
+              (context, index) => const EcoSkeletonCard(),
+              childCount: 6,
+            ),
           ),
         ),
       ];
