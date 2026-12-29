@@ -20,9 +20,11 @@ class RiwayatMutasiScreen extends StatefulWidget {
   State<RiwayatMutasiScreen> createState() => _RiwayatMutasiScreenState();
 }
 
-class _RiwayatMutasiScreenState extends State<RiwayatMutasiScreen> {
+class _RiwayatMutasiScreenState extends State<RiwayatMutasiScreen>
+    with SingleTickerProviderStateMixin {
   final WargaService _api = WargaService();
   final ScrollController _scrollController = ScrollController();
+  late AnimationController _staggerController;
   bool _isLoading = true;
   bool _isLoadingMore = false;
   bool _hasMore = false;
@@ -39,16 +41,24 @@ class _RiwayatMutasiScreenState extends State<RiwayatMutasiScreen> {
   String? get _tipeParam =>
       _activeFilter == 'semua' ? null : _activeFilter;
 
+  bool get _reduceMotion =>
+      MediaQuery.maybeOf(context)?.disableAnimations ?? false;
+
   @override
   void initState() {
     super.initState();
     _scrollController.addListener(_onScroll);
+    _staggerController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 600),
+    );
     _loadMutasi();
   }
 
   @override
   void dispose() {
     _scrollController.dispose();
+    _staggerController.dispose();
     super.dispose();
   }
 
@@ -97,6 +107,11 @@ class _RiwayatMutasiScreenState extends State<RiwayatMutasiScreen> {
         _page++;
       } else {
         _page = 1;
+        // Trigger stagger animation on full refresh
+        if (!_reduceMotion) {
+          _staggerController.reset();
+          _staggerController.forward();
+        }
       }
       _hasMore = res['hasMore'] == true;
     });
@@ -173,7 +188,8 @@ class _RiwayatMutasiScreenState extends State<RiwayatMutasiScreen> {
                   else if (filteredList.isEmpty)
                     _buildEmptyStateFiltered()
                   else ...[
-                    ...filteredList.map(_buildMutasiCard),
+                    for (int i = 0; i < filteredList.length; i++)
+                      _buildMutasiCard(filteredList[i], i),
                     if (_hasMore || _isLoadingMore)
                       EcoInfiniteScrollLoader(),
                   ],
@@ -554,15 +570,27 @@ class _RiwayatMutasiScreenState extends State<RiwayatMutasiScreen> {
     );
   }
 
-  Widget _buildMutasiCard(Map<String, dynamic> item) {
+  Widget _buildMutasiCard(Map<String, dynamic> item, int index) {
     final isKredit = item['tipe'] == 'kredit';
     final nominal = (item['nominal'] as num?)?.toDouble() ?? 0.0;
     final saldoSetelah = (item['saldo_setelah'] as num?)?.toDouble() ?? 0.0;
+
+    // Stagger animation
+    final itemAnimation = Tween<double>(begin: 0, end: 1).animate(
+      CurvedAnimation(
+        parent: _staggerController,
+        curve: Interval(
+          (index * 0.08).clamp(0.0, 0.5),
+          ((index * 0.08) + 0.4).clamp(0.4, 1.0),
+          curve: Curves.easeOut,
+        ),
+      ),
+    );
     final ket = item['keterangan']?.toString() ?? 'Transaksi Saldo';
     final tgl = item['tanggal']?.toString() ?? '-';
     final accentColor = isKredit ? AppColors.accentGreen : AppColors.error;
 
-    return Container(
+    final child = Container(
       margin: const EdgeInsets.only(bottom: 12),
       padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
@@ -659,6 +687,26 @@ class _RiwayatMutasiScreenState extends State<RiwayatMutasiScreen> {
           ),
         ],
       ),
+    );
+
+    if (_reduceMotion) {
+      return child;
+    }
+
+    return AnimatedBuilder(
+      animation: itemAnimation,
+      builder: (context, _) {
+        return FadeTransition(
+          opacity: itemAnimation,
+          child: SlideTransition(
+            position: Tween<Offset>(
+              begin: const Offset(0, 0.15),
+              end: Offset.zero,
+            ).animate(itemAnimation),
+            child: child,
+          ),
+        );
+      },
     );
   }
 }
