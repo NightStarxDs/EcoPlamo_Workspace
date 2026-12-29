@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
+import 'package:icons_d2/icons_d2.dart';
 
 /// Ilustrasi SVG unDraw (license MIT, tanpa atribusi) dengan fallback ikon.
 ///
@@ -8,7 +9,7 @@ import 'package:flutter_svg/flutter_svg.dart';
 class EcoIllustration extends StatelessWidget {
   final String asset;
   final double size;
-  final IconData fallbackIcon;
+  final SolarIconData fallbackIcon;
   final Color? fallbackColor;
   final String? semanticsLabel;
 
@@ -16,7 +17,7 @@ class EcoIllustration extends StatelessWidget {
     super.key,
     required this.asset,
     this.size = 140,
-    this.fallbackIcon = Icons.image_outlined,
+    this.fallbackIcon = SolarIcons.galleryWideBold,
     this.fallbackColor,
     this.semanticsLabel,
   });
@@ -26,7 +27,7 @@ class EcoIllustration extends StatelessWidget {
 
   static String assetOf(String file) => '$_dir/$file.svg';
 
-  Widget _fallback() => Icon(
+  Widget _fallback() => SolarIcon(
         fallbackIcon,
         size: size * 0.6,
         color: fallbackColor ?? const Color(0xFF10B981),
