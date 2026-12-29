@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:icons_d2/icons_d2.dart';
 import '../../services/pengurus_service.dart';
 import '../../theme/app_colors.dart';
 import '../../theme/app_typography.dart';
@@ -195,7 +196,7 @@ class _CatatSetoranScreenState extends State<CatatSetoranScreen> {
           IconButton(
             tooltip: 'Muat ulang',
             onPressed: _loadData,
-            icon: const Icon(Icons.refresh_rounded),
+            icon: SolarIcon(SolarIcons.refreshBold),
           ),
         ],
       ),
@@ -258,8 +259,8 @@ class _CatatSetoranScreenState extends State<CatatSetoranScreen> {
                     Timer(const Duration(milliseconds: 400), _loadData);
               },
               decoration: InputDecoration(
-                prefixIcon: const Icon(
-                  Icons.search_rounded,
+                prefixIcon: SolarIcon(
+                  SolarIcons.magnifierBold,
                   color: AppColors.textSecondary,
                 ),
                 hintText: 'Cari nama, alamat, pintu, atau kode QR...',
@@ -455,7 +456,7 @@ class _CatatSetoranScreenState extends State<CatatSetoranScreen> {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Icon(Icons.cloud_off_rounded, size: 44, color: AppColors.error),
+            SolarIcon(SolarIcons.cloudCrossBold, size: 44, color: AppColors.error),
             const SizedBox(height: 12),
             Text(
               _errorMessage ?? 'Terjadi kesalahan.',
@@ -527,12 +528,12 @@ class _CatatSetoranScreenState extends State<CatatSetoranScreen> {
                         Expanded(
                           child: Text(namaWarga, style: AppTypography.h3()),
                         ),
-                        Icon(
+                        SolarIcon(
                           status == 'disetujui'
-                              ? Icons.check_circle_rounded
+                              ? SolarIcons.checkCircleBold
                               : (status == 'ditolak'
-                                  ? Icons.cancel_rounded
-                                  : Icons.hourglass_top_rounded),
+                                  ? SolarIcons.closeCircleBold
+                                  : SolarIcons.clockCircleBold),
                           size: 20,
                           color: status == 'disetujui'
                               ? AppColors.accentGreen
@@ -642,7 +643,7 @@ class _CatatSetoranScreenState extends State<CatatSetoranScreen> {
                       ),
                     ),
                     onPressed: () => _prosesValidasi(item, aksi: 'setujui'),
-                    icon: const Icon(Icons.check_rounded, size: 18),
+                    icon: SolarIcon(SolarIcons.checkBold, size: 18),
                     label: const Text('Setujui'),
                   ),
                 ),
