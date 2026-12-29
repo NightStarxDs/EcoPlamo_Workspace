@@ -435,34 +435,22 @@ class _WargaDashboardState extends State<WargaDashboard>
             opacity: _bodyFade,
             child: SlideTransition(
               position: _bodySlide,
-              child: CustomScrollView(
+              child: ListView(
                 physics: const AlwaysScrollableScrollPhysics(
                   parent: BouncingScrollPhysics(),
                 ),
-                slivers: [
-                  SliverPersistentHeader(
-                    pinned: true,
-                    delegate: _StickyGreetingDelegate(
-                      builder: _buildGreeting,
-                      color: AppColors.canvasWarm,
-                    ),
-                  ),
-                  SliverPadding(
-                    padding: const EdgeInsets.only(bottom: 32),
-                    sliver: SliverList(
-                      delegate: SliverChildListDelegate([
-                        EcoReveal(delayMs: 60, child: _buildPocketCard()),
-                        const SizedBox(height: 16),
-                        EcoReveal(delayMs: 120, child: _buildCta()),
-                        const SizedBox(height: 32),
-                        EcoReveal(delayMs: 180, child: _buildKontribusi()),
-                        const SizedBox(height: 32),
-                        EcoReveal(delayMs: 240, child: _buildAktivitas()),
-                        const SizedBox(height: 32),
-                        EcoReveal(delayMs: 300, child: _buildKlasemen()),
-                      ]),
-                    ),
-                  ),
+                padding: const EdgeInsets.only(bottom: 32),
+                children: [
+                  EcoReveal(child: _buildGreeting()),
+                  EcoReveal(delayMs: 60, child: _buildPocketCard()),
+                  const SizedBox(height: 16),
+                  EcoReveal(delayMs: 120, child: _buildCta()),
+                  const SizedBox(height: 32),
+                  EcoReveal(delayMs: 180, child: _buildKontribusi()),
+                  const SizedBox(height: 32),
+                  EcoReveal(delayMs: 240, child: _buildAktivitas()),
+                  const SizedBox(height: 32),
+                  EcoReveal(delayMs: 300, child: _buildKlasemen()),
                 ],
               ),
             ),
@@ -2475,42 +2463,6 @@ class _KontribusiItem {
     required this.unit,
     required this.accent,
   });
-}
-
-/// Header greeting yang menempel (pinned) saat scroll — tinggi tetap
-/// agar tidak ada gap; kelebihan extent hanya mengenai padding bawah.
-class _StickyGreetingDelegate extends SliverPersistentHeaderDelegate {
-  _StickyGreetingDelegate({
-    required this.builder,
-    required this.color,
-  });
-
-  final Widget Function() builder;
-  final Color color;
-
-  static const double _extent = 132;
-
-  @override
-  double get minExtent => _extent;
-
-  @override
-  double get maxExtent => _extent;
-
-  @override
-  Widget build(
-    BuildContext context,
-    double shrinkOffset,
-    bool overlapsContent,
-  ) {
-    return Container(
-      color: color,
-      alignment: Alignment.topCenter,
-      child: builder(),
-    );
-  }
-
-  @override
-  bool shouldRebuild(covariant _StickyGreetingDelegate oldDelegate) => true;
 }
 
 class _AktivitasData {
