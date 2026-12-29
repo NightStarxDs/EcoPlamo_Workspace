@@ -1,5 +1,4 @@
 import 'dart:convert';
-import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:http/http.dart' as http;
@@ -89,35 +88,21 @@ class ApiClient {
 
   /// Mendapatkan Default Base URL sesuai platform yang digunakan
   static String getDefaultBaseUrl() {
-    if (kIsWeb) {
-      return 'http://127.0.0.1:8000/api';
-    } else if (!kIsWeb && Platform.isAndroid) {
-      // 10.0.2.2 adalah localhost khusus untuk emulator Android
-      return 'http://10.0.2.2:8000/api';
-    } else {
-      // Windows Desktop, iOS Simulator, macOS, Linux
+    // Debug build: backend lokal untuk development
+    // Release build: production URL untuk user
+    if (kDebugMode) {
       return 'http://127.0.0.1:8000/api';
     }
+    return 'https://ecoplamo.my.id/api';
   }
 
   /// Mendapatkan URL Web Dashboard DLH
   static String getDlhWebUrl() {
-    // Use the same base URL as the API server for consistency
-    // This ensures the DLH web is accessible from the same server
-    String apiUrl = '';
-
-    if (kIsWeb) {
-      apiUrl = 'http://localhost:8000';
-    } else if (!kIsWeb && Platform.isAndroid) {
-      // 10.0.2.2 adalah localhost khusus untuk emulator Android
-      apiUrl = 'http://10.0.2.2:8000';
-    } else {
-      // Windows Desktop, iOS Simulator, macOS, Linux
-      apiUrl = 'http://127.0.0.1:8000';
+    // Debug build: lokal, Release build: production
+    if (kDebugMode) {
+      return 'http://127.0.0.1:8000/dlh_web/';
     }
-
-    // DLH web is now served from Laravel's public directory
-    return '$apiUrl/dlh_web/';
+    return 'https://ecoplamo.my.id/dlh_web/';
   }
 
   /// Mendapatkan Base URL saat ini (bisa custom atau default)
@@ -180,7 +165,11 @@ class ApiClient {
     return {
       'Content-Type': 'application/json',
       'Accept': 'application/json',
+<<<<<<< Updated upstream
       'User-Agent': 'EcoPlamoApp/1.0 (Flutter)',
+=======
+      if (!kIsWeb) 'User-Agent': 'EcoPlamoApp/1.0 (Flutter)',
+>>>>>>> Stashed changes
       if (token != null) 'Authorization': 'Bearer $token',
     };
   }
