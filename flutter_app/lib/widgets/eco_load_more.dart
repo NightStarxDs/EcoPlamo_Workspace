@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:icons_d2/icons_d2.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_typography.dart';
 
@@ -35,7 +34,7 @@ class EcoLoadMoreButton extends StatelessWidget {
                     color: AppColors.accentGreen,
                   ),
                 )
-              : const SolarIcon(SolarIcons.altArrowDownBold, size: 20),
+              : const Icon(Icons.expand_more_rounded, size: 20),
           label: Text(
             isLoading ? 'Memuat…' : label,
             style: AppTypography.button(color: AppColors.accentGreen),

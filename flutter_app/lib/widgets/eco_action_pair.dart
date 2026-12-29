@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:icons_d2/icons_d2.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_typography.dart';
 
@@ -41,7 +40,7 @@ class EcoActionPair extends StatelessWidget {
               onPressed: isProcessing ? null : onReject,
               icon: isProcessing
                   ? _spinner(AppColors.error)
-                  : const SolarIcon(SolarIcons.closeBold, size: 18),
+                  : const Icon(Icons.close_rounded, size: 18),
               label: Text(
                 rejectLabel,
                 maxLines: 1,
@@ -68,7 +67,7 @@ class EcoActionPair extends StatelessWidget {
               onPressed: isProcessing ? null : onApprove,
               icon: isProcessing
                   ? _spinner(Colors.white)
-                  : const SolarIcon(SolarIcons.checkBold, size: 18),
+                  : const Icon(Icons.check_rounded, size: 18),
               label: Text(
                 approveLabel,
                 maxLines: 1,

@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:qr_flutter/qr_flutter.dart';
-import 'package:icons_d2/icons_d2.dart';
 import '../../theme/app_colors.dart';
 import '../../theme/app_typography.dart';
 import '../../utils/qr_payload.dart';
@@ -84,7 +83,7 @@ class RegisterSuccessScreen extends StatelessWidget {
                       child: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: const [
-                          SolarIcon(SolarIcons.clockCircleBold,
+                          Icon(Icons.access_time_filled_rounded,
                               color: AppColors.prestigeGold, size: 16),
                           SizedBox(width: 6),
                           Text(
@@ -152,7 +151,7 @@ class RegisterSuccessScreen extends StatelessWidget {
                         minimumSize: const Size.fromHeight(50),
                         backgroundColor: Colors.white,
                       ),
-                      icon: SolarIcon(SolarIcons.copyBold, size: 18),
+                      icon: const Icon(Icons.copy_rounded, size: 18),
                       label: const Text(
                         'Salin Nomor Tiket',
                         style: TextStyle(
@@ -294,7 +293,7 @@ class RegisterSuccessScreen extends StatelessWidget {
                 IconButton(
                   tooltip: 'Salin nomor tiket',
                   onPressed: () => _copyToClipboard(context),
-                  icon: SolarIcon(SolarIcons.copyBold, color: AppColors.primary, size: 20),
+                  icon: const Icon(Icons.copy_rounded, color: AppColors.primary, size: 20),
                 ),
               ],
             ),
@@ -347,7 +346,7 @@ class RegisterSuccessScreen extends StatelessWidget {
             child: Row(
               mainAxisAlignment: MainAxisAlignment.center,
               children: const [
-                SolarIcon(SolarIcons.qrCodeBold, size: 22, color: AppColors.brandEmerald),
+                Icon(Icons.qr_code_2_rounded, size: 22, color: AppColors.brandEmerald),
                 SizedBox(width: 8),
                 Text(
                   'Tunjukkan nomor ini kepada Pengurus di Posko',
@@ -411,7 +410,7 @@ class RegisterSuccessScreen extends StatelessWidget {
         children: [
           Row(
             children: const [
-              SolarIcon(SolarIcons.clipboardTextBold,
+              Icon(Icons.assignment_turned_in_rounded,
                   color: AppColors.primary, size: 22),
               SizedBox(width: 8),
               Text(

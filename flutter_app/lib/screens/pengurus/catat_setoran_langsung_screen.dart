@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:icons_d2/icons_d2.dart';
 import '../../services/masterdata_service.dart';
 import '../../services/pengurus_service.dart';
 import '../../theme/app_colors.dart';
@@ -211,7 +210,7 @@ class _CatatSetoranLangsungScreenState
           IconButton(
             tooltip: 'Muat ulang',
             onPressed: _loadData,
-            icon: SolarIcon(SolarIcons.refreshBold),
+            icon: const Icon(Icons.refresh_rounded),
           ),
         ],
       ),
@@ -248,7 +247,7 @@ class _CatatSetoranLangsungScreenState
                                   color: Colors.white,
                                 ),
                               )
-                            : SolarIcon(SolarIcons.checkCircleBold),
+                            : const Icon(Icons.check_circle_outline),
                         label: Text(
                           _isSubmitting ? 'Menyimpan...' : 'Catat Setoran',
                           style: AppTypography.bodyMedium(
@@ -323,7 +322,7 @@ class _CatatSetoranLangsungScreenState
                   ),
                   IconButton(
                     tooltip: 'Ganti warga',
-                    icon: SolarIcon(SolarIcons.closeBold,
+                    icon: const Icon(Icons.close_rounded,
                         color: AppColors.textSecondary),
                     onPressed: () => setState(() => _selectedWarga = null),
                   ),
@@ -335,7 +334,7 @@ class _CatatSetoranLangsungScreenState
               controller: _searchCtrl,
               onChanged: (_) => setState(() {}),
               decoration: InputDecoration(
-                prefixIcon: SolarIcon(SolarIcons.magnifierBold,
+                prefixIcon: const Icon(Icons.search_rounded,
                     color: AppColors.textSecondary),
                 hintText: 'Cari nama, alamat, atau WhatsApp...',
                 filled: true,
@@ -360,7 +359,7 @@ class _CatatSetoranLangsungScreenState
                           const EcoIllustration(
                             asset: 'people_ka7y',
                             size: 72,
-                            fallbackIcon: SolarIcons.userBold,
+                            fallbackIcon: Icons.people_outline_rounded,
                             fallbackColor: AppColors.textSecondary,
                           ),
                           const SizedBox(height: 8),
@@ -453,7 +452,7 @@ class _CatatSetoranLangsungScreenState
                     kategori: _katalog.isNotEmpty ? _katalog.first : null,
                   ));
                 }),
-                icon: SolarIcon(SolarIcons.addBold, size: 18),
+                icon: const Icon(Icons.add_rounded, size: 18),
                 label: const Text('Tambah'),
               ),
             ],
@@ -480,7 +479,7 @@ class _CatatSetoranLangsungScreenState
         children: [
           Row(
             children: [
-              SolarIcon(
+              Icon(
                 kategoriIconFor(
                     d.kategori?['nama_kategori']?.toString() ?? ''),
                 color: AppColors.accentGreen,
@@ -523,7 +522,7 @@ class _CatatSetoranLangsungScreenState
               if (_draftItems.length > 1)
                 IconButton(
                   tooltip: 'Hapus item',
-                  icon: SolarIcon(SolarIcons.closeCircleBold,
+                  icon: const Icon(Icons.remove_circle_outline,
                       color: AppColors.error, size: 20),
                   onPressed: () => setState(() {
                     d.beratCtrl.dispose();
@@ -629,7 +628,7 @@ class _CatatSetoranLangsungScreenState
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            SolarIcon(SolarIcons.cloudCrossBold,
+            const Icon(Icons.cloud_off_rounded,
                 size: 44, color: AppColors.error),
             const SizedBox(height: 12),
             Text(_errorMessage ?? 'Terjadi kesalahan.',

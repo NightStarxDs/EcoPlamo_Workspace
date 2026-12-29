@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:icons_d2/icons_d2.dart';
 import 'package:flutter/services.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../../services/api_client.dart';
@@ -345,7 +344,7 @@ class _DlhDashboardState extends State<DlhDashboard>
         onTap: onNavTap,
         onScanTap: () => EcoScanModal.show(context),
         centerLabel: 'QR',
-        centerIcon: SolarIcons.qrCodeBold,
+        centerIcon: Icons.qr_code_rounded,
         child: RefreshIndicator(
           color: AppColors.primary,
           onRefresh: _loadData,
@@ -401,7 +400,7 @@ class _DlhDashboardState extends State<DlhDashboard>
           fit: BoxFit.contain,
           excludeFromSemantics: true,
           errorBuilder: (_, _, _) =>
-              const SolarIcon(SolarIcons.leafBold, color: Colors.white, size: 28),
+              const Icon(Icons.eco_rounded, color: Colors.white, size: 28),
         ),
       ),
       titleSpacing: 6,
@@ -410,7 +409,7 @@ class _DlhDashboardState extends State<DlhDashboard>
         IconButton(
           tooltip: 'Muat ulang',
           onPressed: _loadData,
-          icon: const SolarIcon(SolarIcons.refreshBold, color: Colors.white, size: 24),
+          icon: const Icon(Icons.refresh_rounded, color: Colors.white, size: 24),
         ),
         const EcoNotifBell(iconSize: 26),
         Padding(
@@ -435,8 +434,8 @@ class _DlhDashboardState extends State<DlhDashboard>
                   width: 1.5,
                 ),
               ),
-              child: const SolarIcon(
-                SolarIcons.userBold,
+              child: const Icon(
+                Icons.person_rounded,
                 color: Colors.white,
                 size: 20,
               ),
@@ -457,8 +456,8 @@ class _DlhDashboardState extends State<DlhDashboard>
                 value: 'logout',
                 child: Row(
                   children: [
-                    const SolarIcon(
-                      SolarIcons.logoutBold,
+                    const Icon(
+                      Icons.logout_rounded,
                       color: AppColors.error,
                       size: 20,
                     ),
@@ -700,8 +699,8 @@ class _DlhDashboardState extends State<DlhDashboard>
               onPressed: (_semuaPeriode || verified || _isSubmitting)
                   ? null
                   : () => _handleVerifikasi(),
-              icon: SolarIcon(
-                verified ? SolarIcons.verifiedCheckBold : SolarIcons.clipboardCheckBold,
+              icon: Icon(
+                verified ? Icons.verified_rounded : Icons.task_alt_rounded,
                 size: 20,
               ),
               label: Text(
@@ -799,7 +798,7 @@ class _DlhDashboardState extends State<DlhDashboard>
                 ),
               ),
               onPressed: () => _exportFile('berita-acara'),
-              icon: const SolarIcon(SolarIcons.documentTextBold, size: 20),
+              icon: const Icon(Icons.picture_as_pdf_outlined, size: 20),
               label: const Text('Ekspor PDF'),
             ),
           ),
@@ -817,7 +816,7 @@ class _DlhDashboardState extends State<DlhDashboard>
                 ),
               ),
               onPressed: () => _exportFile('excel'),
-              icon: const SolarIcon(SolarIcons.widgetBold, size: 20),
+              icon: const Icon(Icons.table_view_outlined, size: 20),
               label: const Text('Ekspor Excel'),
             ),
           ),
@@ -826,7 +825,7 @@ class _DlhDashboardState extends State<DlhDashboard>
     );
   }
 
-  Widget _sectionHeader(String title, {required SolarIconData icon}) {
+  Widget _sectionHeader(String title, {required IconData icon}) {
     return Row(
       children: [
         Container(
@@ -836,7 +835,7 @@ class _DlhDashboardState extends State<DlhDashboard>
             color: AppColors.primaryLight,
             borderRadius: BorderRadius.circular(8),
           ),
-          child: SolarIcon(icon, color: AppColors.primary, size: 18),
+          child: Icon(icon, color: AppColors.primary, size: 18),
         ),
         const SizedBox(width: 10),
         Expanded(child: Text(title, style: AppTypography.h3())),
@@ -844,26 +843,26 @@ class _DlhDashboardState extends State<DlhDashboard>
     );
   }
 
-  SolarIconData _kategoriIcon(String nama) {
+  IconData _kategoriIcon(String nama) {
     final lower = nama.toLowerCase();
-    if (lower.contains('plastik')) return SolarIcons.cupPaperBold;
+    if (lower.contains('plastik')) return Icons.local_drink_rounded;
     if (lower.contains('kertas') || lower.contains('kardus')) {
-      return SolarIcons.boxBold;
+      return Icons.inventory_2_rounded;
     }
     if (lower.contains('logam') || lower.contains('kaleng')) {
-      return SolarIcons.settingsBold;
+      return Icons.build_circle_rounded;
     }
     if (lower.contains('minyak') || lower.contains('jelantah')) {
-      return SolarIcons.waterdropBold;
+      return Icons.water_drop_rounded;
     }
-    return SolarIcons.refreshSquareBold;
+    return Icons.recycling_rounded;
   }
 
   Widget _buildKategoriSection() {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        _sectionHeader('Rincian per Kategori', icon: SolarIcons.grid2x2Bold),
+        _sectionHeader('Rincian per Kategori', icon: Icons.category_rounded),
         const SizedBox(height: 6),
         Text(
           'Cocokkan berat fisik sampah yang disetor pengurus dengan data di bawah ini.',
@@ -894,7 +893,7 @@ class _DlhDashboardState extends State<DlhDashboard>
                           const EcoIllustration(
                             asset: 'no-data_ig65',
                             size: 90,
-                            fallbackIcon: SolarIcons.chartSquareBold,
+                            fallbackIcon: Icons.bar_chart_rounded,
                           ),
                           const SizedBox(height: 8),
                           Text(
@@ -937,7 +936,7 @@ class _DlhDashboardState extends State<DlhDashboard>
               color: AppColors.primaryLight,
               borderRadius: BorderRadius.circular(12),
             ),
-            child: SolarIcon(_kategoriIcon(nama), color: AppColors.primary, size: 22),
+            child: Icon(_kategoriIcon(nama), color: AppColors.primary, size: 22),
           ),
           const SizedBox(width: 12),
           Expanded(
@@ -982,7 +981,7 @@ class _DlhDashboardState extends State<DlhDashboard>
       children: [
         _sectionHeader(
           'Riwayat Verifikasi Laporan',
-          icon: SolarIcons.verifiedCheckBold,
+          icon: Icons.verified_rounded,
         ),
         const SizedBox(height: 12),
         Container(
@@ -995,7 +994,7 @@ class _DlhDashboardState extends State<DlhDashboard>
                       const EcoIllustration(
                         asset: 'no-data_ig65',
                         size: 90,
-                        fallbackIcon: SolarIcons.verifiedCheckBold,
+                        fallbackIcon: Icons.verified_rounded,
                       ),
                       const SizedBox(height: 8),
                       Text(
@@ -1128,7 +1127,7 @@ class _DlhDashboardState extends State<DlhDashboard>
         ),
         child: Row(
           children: [
-            const SolarIcon(SolarIcons.globalBold, color: AppColors.primary),
+            const Icon(Icons.open_in_browser_rounded, color: AppColors.primary),
             const SizedBox(width: 12),
             Expanded(
               child: Column(
@@ -1146,7 +1145,7 @@ class _DlhDashboardState extends State<DlhDashboard>
                 ],
               ),
             ),
-            const SolarIcon(SolarIcons.arrowRightBold,
+            const Icon(Icons.chevron_right_rounded,
                 color: AppColors.textSecondary),
           ],
         ),

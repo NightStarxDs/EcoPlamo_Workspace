@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:icons_d2/icons_d2.dart';
 import 'package:flutter/services.dart';
 import '../../services/pengurus_service.dart';
 import '../../theme/app_colors.dart';
@@ -137,10 +136,10 @@ class _KelolaPencairanScreenState extends State<KelolaPencairanScreen>
                 color: color.withValues(alpha: 0.12),
                 borderRadius: BorderRadius.circular(12),
               ),
-              child: SolarIcon(
+              child: Icon(
                 aksi == 'setujui'
-                    ? SolarIcons.checkCircleBold
-                    : SolarIcons.closeCircleBold,
+                    ? Icons.check_circle_outline_rounded
+                    : Icons.cancel_outlined,
                 color: color,
                 size: 22,
               ),
@@ -229,7 +228,7 @@ class _KelolaPencairanScreenState extends State<KelolaPencairanScreen>
         systemOverlayStyle: SystemUiOverlayStyle.light,
         actions: [
           IconButton(
-            icon: const SolarIcon(SolarIcons.tuningSquareBold),
+            icon: const Icon(Icons.tune_rounded),
             tooltip: 'Aturan & Batas Pencairan',
             onPressed: () async {
               final msg = await showModalBottomSheet<String>(
@@ -245,7 +244,7 @@ class _KelolaPencairanScreenState extends State<KelolaPencairanScreen>
             },
           ),
           IconButton(
-            icon: const SolarIcon(SolarIcons.refreshBold),
+            icon: const Icon(Icons.refresh_rounded),
             tooltip: 'Muat ulang',
             onPressed: () => _loadTab(_statuses[_tabCtrl.index]),
           ),
@@ -326,19 +325,19 @@ class _KelolaPencairanScreenState extends State<KelolaPencairanScreen>
     final isProcessing = _processingIds.contains(id);
 
     Color statusColor;
-    SolarIconData statusIcon;
+    IconData statusIcon;
     switch (status) {
       case 'disetujui':
         statusColor = AppColors.accentGreen;
-        statusIcon = SolarIcons.checkCircleBold;
+        statusIcon = Icons.check_circle_rounded;
         break;
       case 'ditolak':
         statusColor = AppColors.error;
-        statusIcon = SolarIcons.closeCircleBold;
+        statusIcon = Icons.cancel_rounded;
         break;
       default:
         statusColor = AppColors.warningDark;
-        statusIcon = SolarIcons.hourglassBold;
+        statusIcon = Icons.hourglass_top_rounded;
     }
 
     return Container(
@@ -366,7 +365,7 @@ class _KelolaPencairanScreenState extends State<KelolaPencairanScreen>
                   borderRadius: BorderRadius.circular(16),
                 ),
                 child:
-                    const SolarIcon(SolarIcons.userBold, color: AppColors.accentGreen, size: 28),
+                    const Icon(Icons.person_rounded, color: AppColors.accentGreen, size: 28),
               ),
               const SizedBox(width: 14),
               Expanded(
@@ -416,7 +415,7 @@ class _KelolaPencairanScreenState extends State<KelolaPencairanScreen>
               Column(
                 crossAxisAlignment: CrossAxisAlignment.end,
                 children: [
-                  SolarIcon(statusIcon, color: statusColor, size: 22),
+                  Icon(statusIcon, color: statusColor, size: 22),
                   const SizedBox(height: 4),
                   Text(status.toUpperCase(),
                       style: AppTypography.caption(color: statusColor)

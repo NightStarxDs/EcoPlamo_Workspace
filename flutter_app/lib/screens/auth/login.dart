@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:url_launcher/url_launcher.dart';
-import 'package:icons_d2/icons_d2.dart';
 import '../../services/api_client.dart';
 import '../../services/auth_service.dart';
 import '../../theme/app_colors.dart';
@@ -259,8 +258,8 @@ class _LoginState extends State<Login> with TickerProviderStateMixin {
                 color: AppColors.surface,
                 borderRadius: BorderRadius.circular(12),
               ),
-              child: SolarIcon(
-                SolarIcons.monitorBold,
+              child: const Icon(
+                Icons.desktop_windows_rounded,
                 color: AppColors.primary,
                 size: 24,
               ),
@@ -300,8 +299,8 @@ class _LoginState extends State<Login> with TickerProviderStateMixin {
               ),
               child: Row(
                 children: [
-                  SolarIcon(
-                    SolarIcons.linkBold,
+                  const Icon(
+                    Icons.link_rounded,
                     size: 18,
                     color: AppColors.link,
                   ),
@@ -379,7 +378,7 @@ class _LoginState extends State<Login> with TickerProviderStateMixin {
                       );
                     }
                   },
-                  icon: SolarIcon(SolarIcons.globalBold, size: 18),
+                  icon: const Icon(Icons.open_in_browser_rounded, size: 18),
                   label: Text(
                     'Buka Web',
                     style: AppTypography.button(color: Colors.white).copyWith(
@@ -573,8 +572,8 @@ class _LoginState extends State<Login> with TickerProviderStateMixin {
                     controller: _whatsappController,
                     keyboardType: TextInputType.phone,
                     textInputAction: TextInputAction.next,
-                    prefixIcon: SolarIcon(
-                      SolarIcons.smartphoneBold,
+                    prefixIcon: const Icon(
+                      Icons.phone_android_rounded,
                       color: AppColors.accentGreen,
                       size: 20,
                     ),
@@ -606,8 +605,8 @@ class _LoginState extends State<Login> with TickerProviderStateMixin {
                     obscureText: !_isPasswordVisible,
                     textInputAction: TextInputAction.done,
                     onFieldSubmitted: (_) => _handleLogin(),
-                    prefixIcon: SolarIcon(
-                      SolarIcons.lockBold,
+                    prefixIcon: const Icon(
+                      Icons.lock_outline_rounded,
                       color: AppColors.accentGreen,
                       size: 20,
                     ),
@@ -621,10 +620,10 @@ class _LoginState extends State<Login> with TickerProviderStateMixin {
                             : const Duration(milliseconds: 180),
                         transitionBuilder: (child, anim) =>
                             ScaleTransition(scale: anim, child: child),
-                        child: SolarIcon(
+                        child: Icon(
                           _isPasswordVisible
-                              ? SolarIcons.eyeBold
-                              : SolarIcons.eyeClosedBold,
+                              ? Icons.visibility_rounded
+                              : Icons.visibility_off_rounded,
                           key: ValueKey(_isPasswordVisible),
                           color: AppColors.textSecondary,
                           size: 20,
@@ -658,8 +657,8 @@ class _LoginState extends State<Login> with TickerProviderStateMixin {
                     height: 50,
                     borderRadius: 50,
                     backgroundColor: AppColors.accentGreen,
-                    icon: SolarIcon(
-                      SolarIcons.arrowRightBold,
+                    icon: const Icon(
+                      Icons.arrow_forward_rounded,
                       color: Colors.white,
                       size: 18,
                     ),
@@ -711,8 +710,8 @@ class _LoginState extends State<Login> with TickerProviderStateMixin {
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      SolarIcon(
-                        SolarIcons.shieldCheckBold,
+                      const Icon(
+                        Icons.verified_user_outlined,
                         size: 14,
                         color: AppColors.textSecondary,
                       ),
@@ -814,8 +813,8 @@ class _LoginState extends State<Login> with TickerProviderStateMixin {
         ),
         child: Row(
           children: [
-            SolarIcon(
-              SolarIcons.dangerTriangleBold,
+            const Icon(
+              Icons.error_outline_rounded,
               color: AppColors.error,
               size: 20,
             ),

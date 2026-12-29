@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:icons_d2/icons_d2.dart';
 import 'package:flutter/services.dart';
 import '../../services/pengurus_service.dart';
 import '../../theme/app_colors.dart';
@@ -381,8 +380,8 @@ class _PengaturanPencairanSheetState extends State<PengaturanPencairanSheet> {
         const CircleAvatar(
           radius: 21,
           backgroundColor: AppColors.mintWash,
-          child: SolarIcon(
-            SolarIcons.settingsBold,
+          child: Icon(
+            Icons.tune_rounded,
             color: AppColors.accentGreen,
             size: 20,
           ),
@@ -407,8 +406,8 @@ class _PengaturanPencairanSheetState extends State<PengaturanPencairanSheet> {
         IconButton(
           tooltip: 'Tutup',
           onPressed: () => Navigator.pop(context),
-          icon: SolarIcon(
-            SolarIcons.closeBold,
+          icon: const Icon(
+            Icons.close_rounded,
             size: 20,
             color: AppColors.textSecondary,
           ),
@@ -528,7 +527,7 @@ class _PengaturanPencairanSheetState extends State<PengaturanPencairanSheet> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         // ── BAGIAN 1: RENTANG JADWAL ─────────────────────────────────────────
-        _sectionLabel('1. Periode Jadwal Pencairan', SolarIcons.calendarBold),
+        _sectionLabel('1. Periode Jadwal Pencairan', Icons.calendar_month_rounded),
         const SizedBox(height: 8),
         Container(
           padding: const EdgeInsets.all(14),
@@ -575,7 +574,7 @@ class _PengaturanPencairanSheetState extends State<PengaturanPencairanSheet> {
         const SizedBox(height: 18),
 
         // ── BAGIAN 2: SYARAT SALDO & BATAS PER ORANG ────────────────────────
-        _sectionLabel('2. Syarat & Batas Maksimal Pencairan Warga', SolarIcons.shieldCheckBold),
+        _sectionLabel('2. Syarat & Batas Maksimal Pencairan Warga', Icons.shield_outlined),
         const SizedBox(height: 8),
         Container(
           padding: const EdgeInsets.all(14),
@@ -654,7 +653,7 @@ class _PengaturanPencairanSheetState extends State<PengaturanPencairanSheet> {
         const SizedBox(height: 18),
 
         // ── BAGIAN 3: KUOTA ORANG & PLAFON KAS JADWAL ─────────────────────────
-        _sectionLabel('3. Kuota Antrean & Plafon Kas Posko', SolarIcons.userBold),
+        _sectionLabel('3. Kuota Antrean & Plafon Kas Posko', Icons.people_outline_rounded),
         const SizedBox(height: 8),
         Container(
           padding: const EdgeInsets.all(14),
@@ -743,7 +742,7 @@ class _PengaturanPencairanSheetState extends State<PengaturanPencairanSheet> {
         const SizedBox(height: 18),
 
         // ── BAGIAN 4: CATATAN & OTOMASI PENGUMUMAN ───────────────────────────
-        _sectionLabel('4. Catatan & Publikasi ke Warga', SolarIcons.bellBold),
+        _sectionLabel('4. Catatan & Publikasi ke Warga', Icons.campaign_outlined),
         const SizedBox(height: 8),
         Container(
           padding: const EdgeInsets.all(14),
@@ -766,8 +765,8 @@ class _PengaturanPencairanSheetState extends State<PengaturanPencairanSheet> {
               SwitchListTile.adaptive(
                 contentPadding: EdgeInsets.zero,
                 activeThumbColor: AppColors.accentGreen,
-                secondary: SolarIcon(
-                  SolarIcons.bellBold,
+                secondary: const Icon(
+                  Icons.notifications_active_outlined,
                   color: AppColors.accentGreen,
                   size: 22,
                 ),
@@ -802,7 +801,7 @@ class _PengaturanPencairanSheetState extends State<PengaturanPencairanSheet> {
             ),
             child: Row(
               children: [
-                SolarIcon(SolarIcons.dangerTriangleBold, color: AppColors.error, size: 20),
+                const Icon(Icons.error_outline_rounded, color: AppColors.error, size: 20),
                 const SizedBox(width: 10),
                 Expanded(
                   child: Text(
@@ -827,7 +826,7 @@ class _PengaturanPencairanSheetState extends State<PengaturanPencairanSheet> {
                       HapticFeedback.selectionClick();
                       setState(() => _idPengaturan = null);
                     },
-              icon: SolarIcon(SolarIcons.addCircleBold, size: 18),
+              icon: const Icon(Icons.add_circle_outline_rounded, size: 18),
               label: const Text('Buat Jadwal Baru'),
               style: TextButton.styleFrom(
                 foregroundColor: AppColors.accentGreen,
@@ -881,10 +880,10 @@ class _PengaturanPencairanSheetState extends State<PengaturanPencairanSheet> {
     setState(() => ctrl.text = v);
   }
 
-  Widget _sectionLabel(String title, SolarIconData icon) {
+  Widget _sectionLabel(String title, IconData icon) {
     return Row(
       children: [
-        SolarIcon(icon, size: 16, color: AppColors.accentGreen),
+        Icon(icon, size: 16, color: AppColors.accentGreen),
         const SizedBox(width: 8),
         Text(
           title,
@@ -945,8 +944,8 @@ class _PengaturanPencairanSheetState extends State<PengaturanPencairanSheet> {
             labelText: label,
             floatingLabelBehavior: FloatingLabelBehavior.always,
             hintText: 'Pilih tanggal',
-            suffixIcon: SolarIcon(
-              SolarIcons.calendarBold,
+            suffixIcon: const Icon(
+              Icons.calendar_today_outlined,
               size: 18,
               color: AppColors.accentGreen,
             ),
@@ -968,7 +967,7 @@ class _PengaturanPencairanSheetState extends State<PengaturanPencairanSheet> {
   Widget _buildLoadFailed() {
     return Column(
       children: [
-        SolarIcon(SolarIcons.dangerTriangleBold, size: 48, color: AppColors.error),
+        const Icon(Icons.error_outline_rounded, size: 48, color: AppColors.error),
         const SizedBox(height: 12),
         Text('Gagal memuat aturan pencairan', style: AppTypography.h3()),
         const SizedBox(height: 6),

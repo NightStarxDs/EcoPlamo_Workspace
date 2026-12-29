@@ -1,7 +1,6 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:icons_d2/icons_d2.dart';
 import '../../services/pengurus_service.dart';
 import '../../theme/app_colors.dart';
 import '../../theme/app_typography.dart';
@@ -177,7 +176,7 @@ class _CatatSetoranScreenState extends State<CatatSetoranScreen> {
     if (success) _loadData();
   }
 
-  SolarIconData _kategoriIcon(String nama) => kategoriIconFor(nama);
+  IconData _kategoriIcon(String nama) => kategoriIconFor(nama);
 
   @override
   Widget build(BuildContext context) {
@@ -196,7 +195,7 @@ class _CatatSetoranScreenState extends State<CatatSetoranScreen> {
           IconButton(
             tooltip: 'Muat ulang',
             onPressed: _loadData,
-            icon: SolarIcon(SolarIcons.refreshBold),
+            icon: const Icon(Icons.refresh_rounded),
           ),
         ],
       ),
@@ -259,8 +258,8 @@ class _CatatSetoranScreenState extends State<CatatSetoranScreen> {
                     Timer(const Duration(milliseconds: 400), _loadData);
               },
               decoration: InputDecoration(
-                prefixIcon: SolarIcon(
-                  SolarIcons.magnifierBold,
+                prefixIcon: const Icon(
+                  Icons.search_rounded,
                   color: AppColors.textSecondary,
                 ),
                 hintText: 'Cari nama, alamat, pintu, atau kode QR...',
@@ -456,7 +455,7 @@ class _CatatSetoranScreenState extends State<CatatSetoranScreen> {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            SolarIcon(SolarIcons.cloudCrossBold, size: 44, color: AppColors.error),
+            const Icon(Icons.cloud_off_rounded, size: 44, color: AppColors.error),
             const SizedBox(height: 12),
             Text(
               _errorMessage ?? 'Terjadi kesalahan.',
@@ -528,12 +527,12 @@ class _CatatSetoranScreenState extends State<CatatSetoranScreen> {
                         Expanded(
                           child: Text(namaWarga, style: AppTypography.h3()),
                         ),
-                        SolarIcon(
+                        Icon(
                           status == 'disetujui'
-                              ? SolarIcons.checkCircleBold
+                              ? Icons.check_circle_rounded
                               : (status == 'ditolak'
-                                  ? SolarIcons.closeCircleBold
-                                  : SolarIcons.clockCircleBold),
+                                  ? Icons.cancel_rounded
+                                  : Icons.hourglass_top_rounded),
                           size: 20,
                           color: status == 'disetujui'
                               ? AppColors.accentGreen
@@ -564,7 +563,7 @@ class _CatatSetoranScreenState extends State<CatatSetoranScreen> {
             if (i > 0) const SizedBox(height: 8),
             Row(
               children: [
-                SolarIcon(
+                Icon(
                   _kategoriIcon(
                       details[i]['nama_kategori']?.toString() ?? ''),
                   size: 18,
@@ -643,7 +642,7 @@ class _CatatSetoranScreenState extends State<CatatSetoranScreen> {
                       ),
                     ),
                     onPressed: () => _prosesValidasi(item, aksi: 'setujui'),
-                    icon: SolarIcon(SolarIcons.checkBold, size: 18),
+                    icon: const Icon(Icons.check_rounded, size: 18),
                     label: const Text('Setujui'),
                   ),
                 ),

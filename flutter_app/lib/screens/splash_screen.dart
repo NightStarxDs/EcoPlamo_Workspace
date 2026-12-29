@@ -1,7 +1,6 @@
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:icons_d2/icons_d2.dart';
 import '../theme/app_typography.dart';
 import '../services/auth_service.dart';
 
@@ -568,8 +567,8 @@ class _SplashScreenState extends State<SplashScreen>
           child: Image.asset(
             'assets/images/Logo-Without-BG.png',
             fit: BoxFit.contain,
-            errorBuilder: (context, error, stackTrace) => SolarIcon(
-              SolarIcons.leafBold,
+            errorBuilder: (context, error, stackTrace) => const Icon(
+              Icons.eco_rounded,
               color: Colors.white,
               size: 72,
             ),

@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:url_launcher/url_launcher.dart';
-import 'package:icons_d2/icons_d2.dart';
 import '../../services/pengurus_service.dart';
 import '../../theme/app_colors.dart';
 import '../../theme/app_typography.dart';
@@ -158,19 +157,19 @@ class _LaporanPengurusScreenState extends State<LaporanPengurusScreen> {
     if (ok) await _loadLaporan();
   }
 
-  SolarIconData _kategoriIcon(String nama) {
+  IconData _kategoriIcon(String nama) {
     final lower = nama.toLowerCase();
-    if (lower.contains('plastik')) return SolarIcons.cupBold;
+    if (lower.contains('plastik')) return Icons.local_drink_rounded;
     if (lower.contains('kertas') || lower.contains('kardus')) {
-      return SolarIcons.boxBold;
+      return Icons.inventory_2_rounded;
     }
     if (lower.contains('logam') || lower.contains('kaleng')) {
-      return SolarIcons.settingsBold;
+      return Icons.build_circle_rounded;
     }
     if (lower.contains('minyak') || lower.contains('jelantah')) {
-      return SolarIcons.bottleBold;
+      return Icons.water_drop_rounded;
     }
-    return SolarIcons.leafBold;
+    return Icons.recycling_rounded;
   }
 
   @override
@@ -193,7 +192,7 @@ class _LaporanPengurusScreenState extends State<LaporanPengurusScreen> {
           IconButton(
             tooltip: 'Muat ulang',
             onPressed: _loadLaporan,
-            icon: SolarIcon(SolarIcons.refreshBold),
+            icon: const Icon(Icons.refresh_rounded),
           ),
         ],
       ),
@@ -415,7 +414,7 @@ class _LaporanPengurusScreenState extends State<LaporanPengurusScreen> {
           ),
         ),
         onPressed: _isSending ? null : _kirimKeDlh,
-        icon: SolarIcon(SolarIcons.deliveryBold, size: 22),
+        icon: const Icon(Icons.send_rounded, size: 22),
         label: Text(
           _isSending ? 'Mengirim...' : 'Kirim Laporan ke DLH',
         ),
@@ -438,7 +437,7 @@ class _LaporanPengurusScreenState extends State<LaporanPengurusScreen> {
                 ),
               ),
               onPressed: () => _exportFile('pdf'),
-              icon: SolarIcon(SolarIcons.fileBold, size: 22),
+              icon: const Icon(Icons.picture_as_pdf_rounded, size: 22),
               label: const Text('Ekspor PDF'),
             ),
           ),
@@ -456,7 +455,7 @@ class _LaporanPengurusScreenState extends State<LaporanPengurusScreen> {
                 ),
               ),
               onPressed: () => _exportFile('excel'),
-              icon: SolarIcon(SolarIcons.tableBold, size: 22),
+              icon: const Icon(Icons.table_view_rounded, size: 22),
               label: const Text('Ekspor Excel'),
             ),
           ),
@@ -465,7 +464,7 @@ class _LaporanPengurusScreenState extends State<LaporanPengurusScreen> {
     );
   }
 
-  Widget _sectionHeader(String title, {required SolarIconData icon}) {
+  Widget _sectionHeader(String title, {required IconData icon}) {
     return Row(
       children: [
         Container(
@@ -475,7 +474,7 @@ class _LaporanPengurusScreenState extends State<LaporanPengurusScreen> {
             color: AppColors.mintWash,
             borderRadius: BorderRadius.circular(12),
           ),
-          child: SolarIcon(icon, color: AppColors.accentGreen, size: 20),
+          child: Icon(icon, color: AppColors.accentGreen, size: 20),
         ),
         const SizedBox(width: 12),
         Expanded(child: Text(title, style: AppTypography.h3())),
@@ -489,7 +488,7 @@ class _LaporanPengurusScreenState extends State<LaporanPengurusScreen> {
       children: [
         _sectionHeader(
           'Grafik Berat per Kategori',
-          icon: SolarIcons.chartSquareBold,
+          icon: Icons.bar_chart_rounded,
         ),
         const SizedBox(height: 12),
         Container(
@@ -503,7 +502,7 @@ class _LaporanPengurusScreenState extends State<LaporanPengurusScreen> {
                         const EcoIllustration(
                           asset: 'no-data_ig65',
                           size: 90,
-                          fallbackIcon: SolarIcons.chartSquareBold,
+                          fallbackIcon: Icons.bar_chart_rounded,
                         ),
                         const SizedBox(height: 8),
                         Text(
@@ -570,7 +569,7 @@ class _LaporanPengurusScreenState extends State<LaporanPengurusScreen> {
       children: [
         _sectionHeader(
           'Tabel Rekapitulasi Kategori',
-          icon: SolarIcons.tableBold,
+          icon: Icons.table_rows_rounded,
         ),
         const SizedBox(height: 12),
         Container(
@@ -588,7 +587,7 @@ class _LaporanPengurusScreenState extends State<LaporanPengurusScreen> {
                           const EcoIllustration(
                             asset: 'no-data_ig65',
                             size: 90,
-                            fallbackIcon: SolarIcons.tableBold,
+                            fallbackIcon: Icons.table_rows_rounded,
                           ),
                           const SizedBox(height: 8),
                           Text(
@@ -631,7 +630,7 @@ class _LaporanPengurusScreenState extends State<LaporanPengurusScreen> {
               color: AppColors.mintWash,
               borderRadius: BorderRadius.circular(14),
             ),
-            child: SolarIcon(_kategoriIcon(nama), color: AppColors.accentGreen, size: 24),
+            child: Icon(_kategoriIcon(nama), color: AppColors.accentGreen, size: 24),
           ),
           const SizedBox(width: 12),
           Expanded(

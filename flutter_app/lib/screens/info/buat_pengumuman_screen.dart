@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:icons_d2/icons_d2.dart';
 import '../../services/masterdata_service.dart';
 import '../../theme/app_colors.dart';
 import '../../theme/app_typography.dart';
@@ -177,7 +176,7 @@ class _BuatPengumumanScreenState extends State<BuatPengumumanScreen> {
           runSpacing: 8,
           children: [
             _quickTemplatePill(
-              icon: SolarIcons.calendarBold,
+              icon: Icons.event_available_rounded,
               label: 'Jadwal Penimbangan',
               onTap: () => _applyTemplate(
                 'Agenda',
@@ -186,7 +185,7 @@ class _BuatPengumumanScreenState extends State<BuatPengumumanScreen> {
               ),
             ),
             _quickTemplatePill(
-              icon: SolarIcons.walletMoneyBold,
+              icon: Icons.savings_outlined,
               label: 'Jadwal Kas',
               onTap: () => _applyTemplate(
                 'Aturan Kas',
@@ -195,7 +194,7 @@ class _BuatPengumumanScreenState extends State<BuatPengumumanScreen> {
               ),
             ),
             _quickTemplatePill(
-              icon: SolarIcons.lightbulbBold,
+              icon: Icons.lightbulb_outline_rounded,
               label: 'Tips Pemilahan',
               onTap: () => _applyTemplate(
                 'Edukasi',
@@ -210,7 +209,7 @@ class _BuatPengumumanScreenState extends State<BuatPengumumanScreen> {
   }
 
   Widget _quickTemplatePill({
-    required SolarIconData icon,
+    required IconData icon,
     required String label,
     required VoidCallback onTap,
   }) {
@@ -227,7 +226,7 @@ class _BuatPengumumanScreenState extends State<BuatPengumumanScreen> {
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            SolarIcon(icon, size: 15, color: AppColors.accentGreen),
+            Icon(icon, size: 15, color: AppColors.accentGreen),
             const SizedBox(width: 6),
             Text(
               label,

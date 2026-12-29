@@ -1,7 +1,6 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:icons_d2/icons_d2.dart';
 import '../../services/pengurus_service.dart';
 import '../../theme/app_colors.dart';
 import '../../theme/app_typography.dart';
@@ -18,9 +17,7 @@ import '../../widgets/eco_snackbar.dart';
 // ─────────────────────────────────────────────────────────────────────────────
 
 class VerifikasiWargaScreen extends StatefulWidget {
-  final String? initialSearch;
-
-  const VerifikasiWargaScreen({super.key, this.initialSearch});
+  const VerifikasiWargaScreen({super.key});
 
   @override
   State<VerifikasiWargaScreen> createState() => _VerifikasiWargaScreenState();
@@ -51,10 +48,6 @@ class _VerifikasiWargaScreenState extends State<VerifikasiWargaScreen>
   void initState() {
     super.initState();
     _tabCtrl = TabController(length: _tabs.length, vsync: this);
-    final initial = widget.initialSearch?.trim();
-    if (initial != null && initial.isNotEmpty) {
-      _searchCtrl.text = initial;
-    }
     _tabCtrl.addListener(() {
       if (!_tabCtrl.indexIsChanging) _loadData();
     });
@@ -235,10 +228,10 @@ class _VerifikasiWargaScreenState extends State<VerifikasiWargaScreen>
         decoration: InputDecoration(
           hintText: 'Cari nama, nomor tiket, atau alamat…',
           hintStyle: AppTypography.bodyMedium(color: AppColors.textSecondary),
-          prefixIcon: SolarIcon(SolarIcons.magnifierBold, color: AppColors.primary),
+          prefixIcon: const Icon(Icons.search_rounded, color: AppColors.primary),
           suffixIcon: _searchCtrl.text.isNotEmpty
               ? IconButton(
-                  icon: SolarIcon(SolarIcons.closeBold, size: 18),
+                  icon: const Icon(Icons.clear_rounded, size: 18),
                   onPressed: () {
                     _searchCtrl.clear();
                     _loadData();
@@ -347,8 +340,8 @@ class _WargaCard extends StatelessWidget {
                     color: AppColors.primaryLight,
                     shape: BoxShape.circle,
                   ),
-                  child: SolarIcon(
-                    SolarIcons.userBold,
+                  child: const Icon(
+                    Icons.person_rounded,
                     color: AppColors.primary,
                     size: 24,
                   ),
@@ -387,22 +380,22 @@ class _WargaCard extends StatelessWidget {
             child: Column(
               children: [
                 _InfoRow(
-                  icon: SolarIcons.mapPointBold,
+                  icon: Icons.location_on_outlined,
                   label: 'Alamat',
                   value: warga['alamat'] as String? ?? '-',
                 ),
                 _InfoRow(
-                  icon: SolarIcons.smartphoneBold,
+                  icon: Icons.phone_android_rounded,
                   label: 'WhatsApp',
                   value: warga['no_whatsapp'] as String? ?? '-',
                 ),
                 _InfoRow(
-                  icon: SolarIcons.homeBold,
+                  icon: Icons.home_outlined,
                   label: 'Tipe Hunian',
                   value: _fmtHunian(tipeHunian),
                 ),
                 _InfoRow(
-                  icon: SolarIcons.walletMoneyBold,
+                  icon: Icons.payments_outlined,
                   label: 'Biaya Pendaftaran',
                   value: formatRupiah(biaya),
                   valueColor: pembayaran == 'lunas'
@@ -411,13 +404,13 @@ class _WargaCard extends StatelessWidget {
                 ),
                 if (warga['created_at'] != null)
                   _InfoRow(
-                    icon: SolarIcons.calendarBold,
+                    icon: Icons.calendar_today_outlined,
                     label: 'Daftar',
                     value: warga['created_at'] as String,
                   ),
                 if (catatan != null && catatan.isNotEmpty)
                   _InfoRow(
-                    icon: SolarIcons.notesBold,
+                    icon: Icons.notes_rounded,
                     label: 'Catatan',
                     value: catatan,
                   ),
@@ -458,7 +451,7 @@ class _WargaCard extends StatelessWidget {
                                 borderRadius: BorderRadius.circular(10),
                               ),
                             ),
-                            icon: SolarIcon(SolarIcons.closeBold, size: 18),
+                            icon: const Icon(Icons.close_rounded, size: 18),
                             label: Text(
                               'Tolak',
                               style: AppTypography.button(color: AppColors.error),
@@ -480,7 +473,7 @@ class _WargaCard extends StatelessWidget {
                               ),
                               elevation: 0,
                             ),
-                            icon: SolarIcon(SolarIcons.checkBold, size: 18),
+                            icon: const Icon(Icons.check_rounded, size: 18),
                             label: Text(
                               'Setujui & Konfirmasi',
                               style: AppTypography.button(color: Colors.white),
@@ -522,7 +515,7 @@ class _InfoRow extends StatelessWidget {
     required this.value,
     this.valueColor,
   });
-  final SolarIconData icon;
+  final IconData icon;
   final String label;
   final String value;
   final Color? valueColor;
@@ -534,7 +527,7 @@ class _InfoRow extends StatelessWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          SolarIcon(icon, size: 16, color: AppColors.textSecondary),
+          Icon(icon, size: 16, color: AppColors.textSecondary),
           const SizedBox(width: 8),
           SizedBox(
             width: 90,
@@ -698,7 +691,7 @@ class _SetujuiDialogState extends State<_SetujuiDialog> {
               color: AppColors.primaryLight,
               borderRadius: BorderRadius.circular(8),
             ),
-            child: SolarIcon(SolarIcons.checkCircleBold,
+            child: const Icon(Icons.check_circle_outline_rounded,
                 color: AppColors.primary, size: 22),
           ),
           const SizedBox(width: 12),
@@ -734,7 +727,7 @@ class _SetujuiDialogState extends State<_SetujuiDialog> {
                 ),
                 child: Row(
                   children: [
-                    SolarIcon(SolarIcons.userBold,
+                    const Icon(Icons.person_rounded,
                         color: AppColors.primary, size: 20),
                     const SizedBox(width: 10),
                     Expanded(
@@ -855,7 +848,7 @@ class _SetujuiDialogState extends State<_SetujuiDialog> {
               });
             }
           },
-          icon: SolarIcon(SolarIcons.checkBold, size: 18),
+          icon: const Icon(Icons.check_rounded, size: 18),
           label: Text('Setujui', style: AppTypography.button(color: Colors.white)),
         ),
       ],
@@ -895,7 +888,7 @@ class _TolakDialogState extends State<_TolakDialog> {
               color: AppColors.error.withValues(alpha: 0.1),
               borderRadius: BorderRadius.circular(8),
             ),
-            child: SolarIcon(SolarIcons.closeCircleBold,
+            child: const Icon(Icons.cancel_outlined,
                 color: AppColors.error, size: 22),
           ),
           const SizedBox(width: 12),
@@ -930,7 +923,7 @@ class _TolakDialogState extends State<_TolakDialog> {
               ),
               child: Row(
                 children: [
-                  SolarIcon(SolarIcons.userBold,
+                  const Icon(Icons.person_rounded,
                       color: AppColors.textSecondary, size: 20),
                   const SizedBox(width: 10),
                   Expanded(
@@ -1018,7 +1011,7 @@ class _TolakDialogState extends State<_TolakDialog> {
               Navigator.pop(context, _alasanCtrl.text.trim());
             }
           },
-          icon: SolarIcon(SolarIcons.closeBold, size: 18),
+          icon: const Icon(Icons.close_rounded, size: 18),
           label: Text('Tolak', style: AppTypography.button(color: Colors.white)),
         ),
       ],

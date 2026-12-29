@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:icons_d2/icons_d2.dart';
 import '../../services/auth_service.dart';
 import '../../theme/app_colors.dart';
 import '../../theme/app_typography.dart';
@@ -396,10 +395,10 @@ class _RegisterScreenState extends State<RegisterScreen> {
               tooltip: _isPasswordVisible
                   ? 'Sembunyikan kata sandi'
                   : 'Tampilkan kata sandi',
-              icon: SolarIcon(
+              icon: Icon(
                 _isPasswordVisible
-                    ? SolarIcons.eyeBold
-                    : SolarIcons.eyeClosedBold,
+                    ? Icons.visibility_rounded
+                    : Icons.visibility_off_rounded,
                 color: AppColors.textSecondary,
                 size: 20,
               ),
@@ -418,8 +417,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
             children: [
               Row(
                 children: [
-                  SolarIcon(
-                    SolarIcons.walletMoneyBold,
+                  const Icon(
+                    Icons.payments_outlined,
                     size: 18,
                     color: AppColors.accentGreen,
                   ),
@@ -468,8 +467,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          SolarIcon(
-            SolarIcons.shieldCheckBold,
+          const Icon(
+            Icons.verified_user_rounded,
             color: AppColors.accentGreen,
             size: 20,
           ),
