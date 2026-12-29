@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
+import 'package:icons_d2/icons_d2.dart';
 import 'package:flutter/services.dart';
 import '../../services/auth_service.dart';
 import '../../services/masterdata_service.dart';
@@ -160,9 +161,9 @@ class _InfoScreenState extends State<InfoScreen> {
   String get _centerLabel =>
       _isPengurus ? 'Scan' : (_isDlh ? 'QR' : 'Ajukan');
 
-  IconData get _centerIcon => _isPengurus
-      ? Icons.qr_code_scanner
-      : (_isDlh ? Icons.qr_code_rounded : Icons.recycling_rounded);
+  SolarIconData get _centerIcon => _isPengurus
+      ? SolarIcons.qrCodeBold
+      : (_isDlh ? SolarIcons.qrCodeBold : SolarIcons.leafBold);
 
   PreferredSizeWidget _buildAppBar() {
     return AppBar(
@@ -181,7 +182,7 @@ class _InfoScreenState extends State<InfoScreen> {
           fit: BoxFit.contain,
           excludeFromSemantics: true,
           errorBuilder: (_, _, _) =>
-              const Icon(Icons.eco_rounded, color: Colors.white, size: 28),
+              SolarIcon(SolarIcons.leafBold, color: Colors.white, size: 28),
         ),
       ),
       titleSpacing: 6,
@@ -254,7 +255,7 @@ class _InfoScreenState extends State<InfoScreen> {
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(50),
               ),
-              icon: const Icon(Icons.add_rounded),
+              icon: SolarIcon(SolarIcons.addBold),
               label: const Text('Tambah Info'),
               onPressed: () async {
                 final published = await Navigator.push<bool>(
@@ -293,15 +294,15 @@ class _InfoScreenState extends State<InfoScreen> {
                         decoration: InputDecoration(
                           hintText: 'Cari agenda, pengumuman, atau tips...',
                           hintStyle: AppTypography.formHint(),
-                          prefixIcon: const Icon(
-                            Icons.search_rounded,
+                          prefixIcon: SolarIcon(
+                            SolarIcons.magnifierBold,
                             color: AppColors.textHint,
                             size: 22,
                           ),
                           suffixIcon: _searchQuery.isNotEmpty
                               ? IconButton(
-                                  icon: const Icon(
-                                    Icons.clear_rounded,
+                                  icon: SolarIcon(
+                                    SolarIcons.closeBold,
                                     size: 18,
                                   ),
                                   onPressed: () {
@@ -454,7 +455,7 @@ class _InfoScreenState extends State<InfoScreen> {
                         const EcoIllustration(
                           asset: 'search-engines_k649',
                           size: 110,
-                          fallbackIcon: Icons.search_off_rounded,
+                          fallbackIcon: SolarIcons.magnifierBold,
                         ),
                         const SizedBox(height: 12),
                         Text('Tidak Ada Informasi', style: AppTypography.h3()),
@@ -560,8 +561,8 @@ class _InfoScreenState extends State<InfoScreen> {
                       ),
                     ),
                     const Spacer(),
-                    Icon(
-                      Icons.calendar_today_rounded,
+                    SolarIcon(
+                      SolarIcons.calendarBold,
                       size: 13,
                       color: Colors.white.withValues(alpha: 0.8),
                     ),
@@ -602,10 +603,10 @@ class _InfoScreenState extends State<InfoScreen> {
                       ).copyWith(fontSize: 13),
                     ),
                     const SizedBox(width: 4),
-                    const Icon(
-                      Icons.arrow_forward_rounded,
+                    SolarIcon(
+                      SolarIcons.arrowRightBold,
                       size: 16,
-                      color: Color(0xFF5EE3A0),
+                      color: const Color(0xFF5EE3A0),
                     ),
                   ],
                 ),
@@ -625,29 +626,29 @@ class _InfoScreenState extends State<InfoScreen> {
 
     Color badgeBg;
     Color badgeColor;
-    IconData icon;
+    SolarIconData icon;
 
     switch (kategori) {
       case 'Agenda':
         badgeBg = const Color(0xFFEFF6FF);
         badgeColor = const Color(0xFF1D4ED8);
-        icon = Icons.event_rounded;
+        icon = SolarIcons.calendarBold;
         break;
       case 'Edukasi':
         badgeBg = const Color(0xFFECFDF5);
         badgeColor = const Color(0xFF047857);
-        icon = Icons.school_outlined;
+        icon = SolarIcons.book2Bold;
         break;
       case 'Aturan Kas':
       case 'Aturan':
         badgeBg = const Color(0xFFFEF3C7);
         badgeColor = const Color(0xFFB45309);
-        icon = Icons.rule_rounded;
+        icon = SolarIcons.notesBold;
         break;
       default:
         badgeBg = AppColors.primaryLight;
         badgeColor = AppColors.primary;
-        icon = Icons.campaign_outlined;
+        icon = SolarIcons.bellBold;
     }
 
     return Container(
@@ -674,7 +675,7 @@ class _InfoScreenState extends State<InfoScreen> {
                 CircleAvatar(
                   radius: 21,
                   backgroundColor: badgeBg,
-                  child: Icon(icon, color: badgeColor, size: 20),
+                  child: SolarIcon(icon, color: badgeColor, size: 20),
                 ),
                 const SizedBox(width: 14),
                 // Texts
@@ -702,8 +703,8 @@ class _InfoScreenState extends State<InfoScreen> {
                           if (_isPengurus) ...[
                             const SizedBox(width: 6),
                             IconButton(
-                              icon: const Icon(
-                                Icons.delete_outline_rounded,
+                              icon: SolarIcon(
+                                SolarIcons.trashBinTrashBold,
                                 color: AppColors.error,
                                 size: 20,
                               ),
