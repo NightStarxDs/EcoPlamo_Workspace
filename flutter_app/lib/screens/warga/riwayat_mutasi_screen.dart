@@ -22,6 +22,7 @@ class RiwayatMutasiScreen extends StatefulWidget {
 
 class _RiwayatMutasiScreenState extends State<RiwayatMutasiScreen> {
   final WargaService _api = WargaService();
+  final ScrollController _scrollController = ScrollController();
   bool _isLoading = true;
   bool _isLoadingMore = false;
   bool _hasMore = false;
@@ -41,7 +42,23 @@ class _RiwayatMutasiScreenState extends State<RiwayatMutasiScreen> {
   @override
   void initState() {
     super.initState();
+    _scrollController.addListener(_onScroll);
     _loadMutasi();
+  }
+
+  @override
+  void dispose() {
+    _scrollController.dispose();
+    super.dispose();
+  }
+
+  void _onScroll() {
+    if (_scrollController.position.pixels >=
+        _scrollController.position.maxScrollExtent - 200) {
+      if (_hasMore && !_isLoadingMore) {
+        _loadMutasi(append: true);
+      }
+    }
   }
 
   Future<void> _loadMutasi({bool append = false}) async {
@@ -76,7 +93,11 @@ class _RiwayatMutasiScreenState extends State<RiwayatMutasiScreen> {
       }
       final items = List<Map<String, dynamic>>.from(res['data'] ?? []);
       _mutasiList = append ? [..._mutasiList, ...items] : items;
-      _page = append ? _page + 1 : 1;
+      if (append) {
+        _page++;
+      } else {
+        _page = 1;
+      }
       _hasMore = res['hasMore'] == true;
     });
   }
@@ -132,6 +153,7 @@ class _RiwayatMutasiScreenState extends State<RiwayatMutasiScreen> {
               color: AppColors.accentGreen,
               onRefresh: _loadMutasi,
               child: ListView(
+                controller: _scrollController,
                 physics: const AlwaysScrollableScrollPhysics(parent: BouncingScrollPhysics()),
                 padding: const EdgeInsets.all(16),
                 children: [
@@ -152,11 +174,8 @@ class _RiwayatMutasiScreenState extends State<RiwayatMutasiScreen> {
                     _buildEmptyStateFiltered()
                   else ...[
                     ...filteredList.map(_buildMutasiCard),
-                    if (_hasMore)
-                      EcoLoadMoreButton(
-                        isLoading: _isLoadingMore,
-                        onPressed: () => _loadMutasi(append: true),
-                      ),
+                    if (_hasMore || _isLoadingMore)
+                      EcoInfiniteScrollLoader(),
                   ],
                 ],
               ),

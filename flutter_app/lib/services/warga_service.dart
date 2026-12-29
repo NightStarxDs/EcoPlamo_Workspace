@@ -117,12 +117,22 @@ class WargaService {
   }
 
   /// GET /api/warga/mutasi
-  Future<Map<String, dynamic>> getMutasiSaldoWarga() async {
+  Future<Map<String, dynamic>> getMutasiSaldoWarga({
+    String? tipe,
+    int page = 1,
+    int perPage = 20,
+  }) async {
     try {
       final baseUrl = await _api.getBaseUrl();
       final headers = await _api.authHeaders();
+      final queryParams = <String, String>{};
+      if (tipe != null) queryParams['tipe'] = tipe;
+      if (page > 1) queryParams['page'] = page.toString();
+      if (perPage != 20) queryParams['per_page'] = perPage.toString();
+      
+      final uri = Uri.parse('$baseUrl/warga/mutasi').replace(queryParameters: queryParams);
       final response = await http
-          .get(Uri.parse('$baseUrl/warga/mutasi'), headers: headers)
+          .get(uri, headers: headers)
           .timeout(const Duration(seconds: 10));
       _api.checkAuth(response);
       if (response.statusCode == 200) {
@@ -131,11 +141,13 @@ class WargaService {
           'saldo_sekarang':
               (data['saldo_sekarang'] ?? data['data']?['saldo'] ?? 0),
           'data': data['data'] is List ? data['data'] : (data['mutasi'] ?? []),
+          'hasMore': data['hasMore'] == true,
+          'counts': data['counts'] ?? {'semua': 0, 'kredit': 0, 'debit': 0},
         };
       }
-      return {'saldo_sekarang': 0, 'data': []};
+      return {'saldo_sekarang': 0, 'data': [], 'hasMore': false, 'counts': {'semua': 0, 'kredit': 0, 'debit': 0}};
     } catch (_) {
-      return {'saldo_sekarang': 0, 'data': []};
+      return {'saldo_sekarang': 0, 'data': [], 'hasMore': false};
     }
   }
 }
