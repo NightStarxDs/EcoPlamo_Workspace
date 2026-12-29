@@ -1011,18 +1011,11 @@ class _KatalogScreenState extends State<KatalogScreen> {
     if (_isLoading) {
       return [
         SliverPadding(
-          padding: const EdgeInsets.all(16),
-          sliver: SliverGrid(
-            gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-              crossAxisCount: 2,
-              mainAxisSpacing: 16,
-              crossAxisSpacing: 16,
-              childAspectRatio: 0.75,
-            ),
-            delegate: SliverChildBuilderDelegate(
-              (context, index) => const EcoSkeletonCard(),
-              childCount: 6,
-            ),
+          padding: EdgeInsets.fromLTRB(16, 4, 16, _isPengurus ? 88 : 24),
+          sliver: SliverList.separated(
+            itemCount: 6,
+            separatorBuilder: (_, _) => const SizedBox(height: 10),
+            itemBuilder: (context, index) => const _SkeletonKartu(),
           ),
         ),
       ];
@@ -1395,6 +1388,46 @@ class _KatalogScreenState extends State<KatalogScreen> {
             ],
           ],
         ),
+      ),
+    );
+  }
+}
+
+/// Skeleton kartu katalog — meniru layout [_KatalogScreenState._buildKartu]:
+/// avatar bulat 44 di kiri + tiga baris teks di kanan.
+class _SkeletonKartu extends StatelessWidget {
+  const _SkeletonKartu();
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: AppColors.line),
+      ),
+      child: const Row(
+        children: [
+          EcoSkeleton(
+            width: 44,
+            height: 44,
+            borderRadius: BorderRadius.all(Radius.circular(22)),
+          ),
+          SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                EcoSkeleton(height: 14, width: 140),
+                SizedBox(height: 6),
+                EcoSkeleton(height: 12, width: double.infinity),
+                SizedBox(height: 8),
+                EcoSkeleton(height: 14, width: 90),
+              ],
+            ),
+          ),
+        ],
       ),
     );
   }

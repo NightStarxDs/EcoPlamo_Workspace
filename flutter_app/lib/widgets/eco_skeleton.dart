@@ -141,12 +141,14 @@ class EcoSkeletonAvatar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      width: size,
-      height: size,
-      decoration: BoxDecoration(
-        color: AppColors.line.withValues(alpha: 0.3),
-        shape: BoxShape.circle,
+    return _ShimmerLoading(
+      child: Container(
+        width: size,
+        height: size,
+        decoration: BoxDecoration(
+          color: AppColors.line.withValues(alpha: 0.3),
+          shape: BoxShape.circle,
+        ),
       ),
     );
   }

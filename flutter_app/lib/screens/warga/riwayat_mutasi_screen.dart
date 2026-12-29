@@ -152,17 +152,15 @@ class _RiwayatMutasiScreenState extends State<RiwayatMutasiScreen>
     ],
   ),
       body: _isLoading
-          ? Padding(
+          ? ListView(
+              physics: const NeverScrollableScrollPhysics(),
               padding: const EdgeInsets.all(16),
-              child: Column(
-                children: [
-                  const EcoSkeletonCard(),
-                  const SizedBox(height: 16),
-                  const EcoSkeletonCard(),
-                  const SizedBox(height: 16),
-                  const EcoSkeletonCard(),
-                ],
-              ),
+              children: const [
+                _SkeletonMutasiCard(),
+                _SkeletonMutasiCard(),
+                _SkeletonMutasiCard(),
+                _SkeletonMutasiCard(),
+              ],
             )
           : RefreshIndicator(
               color: AppColors.accentGreen,
@@ -707,6 +705,59 @@ class _RiwayatMutasiScreenState extends State<RiwayatMutasiScreen>
           ),
         );
       },
+    );
+  }
+}
+
+/// Skeleton kartu mutasi — meniru [_RiwayatMutasiScreenState._buildMutasiCard]:
+/// icon box 48 + badge/tanggal + keterangan + nominal di kanan.
+class _SkeletonMutasiCard extends StatelessWidget {
+  const _SkeletonMutasiCard();
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      margin: const EdgeInsets.only(bottom: 12),
+      padding: const EdgeInsets.all(18),
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(20),
+      ),
+      child: const Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          EcoSkeleton(
+            width: 48,
+            height: 48,
+            borderRadius: BorderRadius.all(Radius.circular(14)),
+          ),
+          SizedBox(width: 16),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    EcoSkeleton(
+                      width: 64,
+                      height: 22,
+                      borderRadius: BorderRadius.all(Radius.circular(12)),
+                    ),
+                    SizedBox(width: 8),
+                    EcoSkeleton(height: 12, width: 90),
+                  ],
+                ),
+                SizedBox(height: 10),
+                EcoSkeleton(height: 14, width: double.infinity),
+                SizedBox(height: 6),
+                EcoSkeleton(height: 12, width: 140),
+              ],
+            ),
+          ),
+          SizedBox(width: 12),
+          EcoSkeleton(height: 16, width: 90),
+        ],
+      ),
     );
   }
 }
